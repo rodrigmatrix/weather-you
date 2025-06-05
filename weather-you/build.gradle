@@ -16,6 +16,9 @@ buildscript {
         // in the individual module build.gradle files
     }
 }
+plugins {
+    alias(libs.plugins.compose.compiler) apply false
+}
 
 tasks.register('clean', Delete) {
     delete rootProject.buildDir

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:horizonos="http://schemas.horizonos/sdk"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.rodrigmatrix.weatheryou.quest"
+    android:versionCode="1"
+    android:versionName="1.0"
+    android:installLocation="auto">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+<!--    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="32"-->
+<!--        tools:ignore="ExpiredTargetSdkVersion" />-->
+<!--    &lt;!&ndash; Tell the system this app works in either 3dof or 6dof mode &ndash;&gt;-->
+<!--    <uses-feature-->
+<!--        android:name="android.hardware.vr.headtracking"-->
+<!--        android:required="true"-->
+<!--        />-->
+<!--    <horizonos:uses-horizonos-sdk-->
+<!--        horizonos:minSdkVersion="69"-->
+<!--        horizonos:targetSdkVersion="69"-->
+<!--        />-->
+<!--    <uses-feature-->
+<!--        android:name="oculus.software.handtracking"-->
+<!--        android:required="false"-->
+<!--        />-->
+<!--    <uses-permission android:name="com.oculus.permission.HAND_TRACKING" />-->
+<!--    &lt;!&ndash; Tell the system this app can render passthrough &ndash;&gt;-->
+<!--    <uses-feature-->
+<!--        android:name="com.oculus.feature.PASSTHROUGH"-->
+<!--        android:required="false"-->
+<!--        />-->
+<!--    &lt;!&ndash; Tell the system this app uses the virtual keyboard extensions &ndash;&gt;-->
+<!--    <uses-feature-->
+<!--        android:name="com.oculus.feature.VIRTUAL_KEYBOARD"-->
+<!--        android:required="false"-->
+<!--        />-->
+<!--    <uses-feature android:glEsVersion="0x00030001" />-->
+<!--    <uses-feature-->
+<!--        android:name="oculus.software.overlay_keyboard"-->
+<!--        android:required="false"-->
+<!--        />-->
+<!--    <uses-feature-->
+<!--        android:name="com.oculus.feature.RENDER_MODEL"-->
+<!--        android:required="false"-->
+<!--        />-->
+<!--    <uses-permission android:name="com.oculus.permission.RENDER_MODEL" />-->
+<!--    &lt;!&ndash; Volume Control &ndash;&gt;-->
+<!--    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />-->
+<!--    <meta-data-->
+<!--        android:name="com.oculus.supportedDevices"-->
+<!--        android:value="quest2|questpro|quest3"-->
+<!--        />-->
+<!--    <meta-data-->
+<!--        android:name="com.oculus.handtracking.version"-->
+<!--        android:value="V2.0"-->
+<!--        />-->
+<!--    <meta-data android:name="com.oculus.vr.focusaware" android:value="true" />-->
+<!--    <uses-native-library-->
+<!--        android:name="libossdk.oculus.so"-->
+<!--        android:required="false"-->
+<!--        />-->
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.WeatherYou">
+        <property
+            android:name="android.adservices.AD_SERVICES_CONFIG"
+            android:resource="@xml/gma_ad_services_config"
+            tools:replace="android:resource" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.WeatherYou">
+            <layout
+                android:defaultHeight="640dp"
+                android:defaultWidth="1024dp"
+                tools:targetApi="24" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

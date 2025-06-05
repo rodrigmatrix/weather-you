@@ -53,6 +53,7 @@ jwtVersion = "0.12.6"
 material3AdaptiveAndroid = "1.1.0-alpha08"
 reorderable = "2.4.2"
 androidxBrowserVersion = "1.8.0"
+agp = "8.7.3"
 
 [libraries]
 # Android
@@ -180,7 +181,9 @@ composeUiTooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 composeTestManifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 
 [plugins]
 org-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlinVersion" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinVersion" }
+android-application = { id = "com.android.application", version.ref = "agp" }
