@@ -74,6 +74,7 @@ import ir.ehsannarmani.compose_charts.models.ZeroLineProperties
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.getViewModel
+import org.koin.androidx.compose.koinViewModel
 import kotlin.math.roundToInt
 
 @ExperimentalMaterial3Api
@@ -84,13 +85,28 @@ fun WeatherDetailsScreen(
     onCloseClick: () -> Unit,
     onDeleteLocationClicked: () -> Unit,
     onFullScreenModeChange: (Boolean) -> Unit,
-    viewModel: WeatherDetailsViewModel = getViewModel(),
-    conditionsViewModel: ConditionsViewModel = getViewModel(),
+    modifier: Modifier = Modifier,
+    viewModel: WeatherDetailsViewModel = koinViewModel(),
+    conditionsViewModel: ConditionsViewModel = koinViewModel(),
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
     scaffoldState: SheetState = WeatherYouAppState.conditionsScaffoldState ?: rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     ),
-    modifier: Modifier = Modifier,
+    toolbar: @Composable (
+        WeatherDetailsViewState,
+        onCloseClick: () -> Unit,
+        onDeleteButtonClick: () -> Unit,
+        onFullScreenModeChange: (Boolean) -> Unit,
+    ) -> Unit = { viewState, onCloseClick, onDeleteButtonClick, onFullScreenModeChange ->
+        SmallScreenTopAppBar(
+            title = viewState.weatherLocation?.name.orEmpty(),
+            onCloseClick = onCloseClick,
+            onDeleteButtonClick = onDeleteLocationClicked,
+            onFullScreenModeChange = onFullScreenModeChange,
+            isFullScreenMode = viewState.isFullScreenMode,
+            showDeleteButton = viewState.weatherLocation?.isCurrentLocation?.not() == true,
+        )
+    },
 ) {
     val viewState by viewModel.viewState.collectAsState()
     val conditionsViewState by conditionsViewModel.viewState.collectAsState()
@@ -124,6 +140,7 @@ fun WeatherDetailsScreen(
                 viewModel.onFullScreenModeChange(it)
                 onFullScreenModeChange(it)
             },
+            toolbar = toolbar,
             modifier = modifier,
         )
     }
@@ -162,6 +179,12 @@ fun WeatherDetailsScreen(
     onFullScreenModeChange: (Boolean) -> Unit,
     onCloseClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    toolbar: @Composable (
+        WeatherDetailsViewState,
+        onCloseClick: () -> Unit,
+        onDeleteButtonClick: () -> Unit,
+        onFullScreenModeChange: (Boolean) -> Unit,
+    ) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -188,6 +211,7 @@ fun WeatherDetailsScreen(
             onDeleteClick = onDeleteClick,
             paddingValues = paddingValues,
             onFullScreenModeChange = onFullScreenModeChange,
+            toolbar = toolbar,
         )
     }
 }
@@ -203,6 +227,12 @@ private fun WeatherDetailsContent(
     onCloseClick: () -> Unit,
     onDeleteClick: () -> Unit,
     paddingValues: PaddingValues,
+    toolbar: @Composable (
+        WeatherDetailsViewState,
+        onCloseClick: () -> Unit,
+        onDeleteButtonClick: () -> Unit,
+        onFullScreenModeChange: (Boolean) -> Unit,
+    ) -> Unit,
 ) {
     val scrollState = rememberLazyListState()
     LazyColumn(
@@ -210,14 +240,7 @@ private fun WeatherDetailsContent(
         state = scrollState,
     ) {
         item {
-            SmallScreenTopAppBar(
-                title = viewState.weatherLocation?.name.orEmpty(),
-                onCloseClick = onCloseClick,
-                onDeleteButtonClick = onDeleteClick,
-                onFullScreenModeChange = onFullScreenModeChange,
-                isFullScreenMode = viewState.isFullScreenMode,
-                showDeleteButton = viewState.weatherLocation?.isCurrentLocation?.not() == true,
-            )
+            toolbar(viewState, onCloseClick, onDeleteClick, onFullScreenModeChange)
         }
         if (isUpdating) {
             item {
@@ -495,6 +518,7 @@ fun WeatherDetailsScreenPreview() {
             onDeleteClick = {},
             onExpandDay = { },
             onFullScreenModeChange = { },
+            toolbar = { _, _, _, _ -> },
             modifier = Modifier.background(WeatherYouTheme.colorScheme.background)
         )
     }

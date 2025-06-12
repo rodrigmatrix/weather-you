@@ -1,59 +1,59 @@
 [versions]
-desugar_jdk_libs = "2.1.4"
-firebaseCrashlyticsGradle = "3.0.2"
+desugar_jdk_libs = "2.1.5"
+firebaseCrashlyticsGradle = "3.0.4"
 googleServices = "4.4.2"
-gradle = "8.7.3"
-ktx = "1.15.0"
+gradle = "8.10.1"
+ktx = "1.16.0"
 composeCompilerVersion = "1.5.15"
-kotlinVersion = "2.0.20"
-coroutinesVersion = "1.9.0"
-composeBomVersion = "2024.12.01"
-composeTvFoundation = "1.0.0-alpha11"
+kotlinVersion = "2.1.21"
+coroutinesVersion = "1.10.2"
+composeBomVersion = "2025.06.00"
+composeTvFoundation = "1.0.0-alpha12"
 composeTvMaterial = "1.0.0"
-accompanistNavigation = "0.16.1"
-composeNavigation = "2.8.5"
-accompanistPermissions = "0.34.0"
+accompanistNavigation = "0.36.0"
+composeNavigation = "2.9.0"
+accompanistPermissions = "0.37.3"
 accompanistAdaptive = "0.31.1-alpha"
-appCompat = "1.7.0"
-lifecycle = "2.8.7"
-androidxWindow = "1.3.0"
+appCompat = "1.7.1"
+lifecycle = "2.9.1"
+androidxWindow = "1.4.0"
+metaSpatialSdk = "0.6.1"
 splashScreen = "1.0.1"
 multidex = "2.0.1"
-kotlinSerialization = "1.6.3"
-koinAndroid = "3.4.2"
-koinCompose = "3.4.5"
+kotlinSerialization = "1.8.1"
+koinAndroid = "4.0.4"
+koinCompose = "4.0.4"
 glanceAppWidget = "1.1.1"
-firebaseBom = "33.7.0"
-retrofit = "2.11.0"
-okHttp = "4.11.0"
+firebaseBom = "33.15.0"
+retrofit = "3.0.0"
+okHttp = "4.12.0"
 retrofitKotlinx = "1.0.0"
-room = "2.6.1"
-wearWatchface = "1.3.0-alpha04"
-workManager = "2.10.0"
-jodaTime = "2.12.5"
-gson = "2.10.1"
+room = "2.7.1"
+wearWatchface = "1.3.0-alpha07"
+workManager = "2.10.1"
+jodaTime = "2.14.0"
+gson = "2.13.1"
 coil = "2.7.0"
 playServicesLocation = "21.3.0"
-lottieCompose = "6.2.0"
-composeConstraintLayout = "1.1.0"
+lottieCompose = "6.6.6"
+composeConstraintLayout = "1.1.1"
 material = "1.12.0"
 junit = "4.13.2"
 testExtJunit = "1.2.1"
-composeJunit4 = "1.7.6"
+composeJunit4 = "1.8.2"
 espressoCore = "3.6.1"
-mockk = "1.13.10"
-turbine = "1.1.0"
+mockk = "1.14.2"
+turbine = "1.2.0"
 playServicesWearable = "19.0.0"
-composeWearOS = "1.4.0"
+composeWearOS = "1.4.1"
 playReview = "2.0.2"
-datastoreVersion = "1.1.1"
+datastoreVersion = "1.1.7"
 playBilling = "7.1.1"
 googlePlayAds = "23.6.0"
 jwtVersion = "0.12.6"
 material3AdaptiveAndroid = "1.1.0-alpha08"
 reorderable = "2.4.2"
 androidxBrowserVersion = "1.8.0"
-agp = "8.7.3"
 
 [libraries]
 # Android
@@ -139,6 +139,13 @@ firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics
 firebase-database = { group = "com.google.firebase", name = "firebase-database-ktx" }
 
 # Retrofit
+meta-spatial-sdk = { module = "com.meta.spatial:meta-spatial-sdk", version.ref = "metaSpatialSdk" }
+meta-spatial-sdk-isdk = { module = "com.meta.spatial:meta-spatial-sdk-isdk", version.ref = "metaSpatialSdk" }
+meta-spatial-sdk-mruk = { module = "com.meta.spatial:meta-spatial-sdk-mruk", version.ref = "metaSpatialSdk" }
+meta-spatial-sdk-vr = { module = "com.meta.spatial:meta-spatial-sdk-vr", version.ref = "metaSpatialSdk" }
+meta-spatial-sdk-toolkit = { module = "com.meta.spatial:meta-spatial-sdk-toolkit", version.ref = "metaSpatialSdk" }
+meta-spatial-sdk-physics = { module = "com.meta.spatial:meta-spatial-sdk-physics", version.ref = "metaSpatialSdk" }
+meta-spatial-sdk-ovrmetrics = { module = "com.meta.spatial:meta-spatial-sdk-ovrmetrics", version.ref = "metaSpatialSdk" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 okHttp = { group = "com.squareup.okhttp3", name = "okhttp-bom", version.ref = "okHttp" }
 retrofit-kotlinx-converter = { group = "com.jakewharton.retrofit", name = "retrofit2-kotlinx-serialization-converter", version.ref = "retrofitKotlinx" }
@@ -186,4 +193,3 @@ androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 [plugins]
 org-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlinVersion" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinVersion" }
-android-application = { id = "com.android.application", version.ref = "agp" }

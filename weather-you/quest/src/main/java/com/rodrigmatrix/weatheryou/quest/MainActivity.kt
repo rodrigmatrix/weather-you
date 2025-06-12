@@ -1,14 +1,23 @@
 package com.rodrigmatrix.weatheryou.quest
 
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -58,6 +67,7 @@ import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeEntry
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeNavigationRail
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeNavigationSuite
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntries
+import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.WeatherDetailsViewState
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
 import com.rodrigmatrix.weatheryou.quest.ui.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.SettingsScreen
@@ -66,6 +76,7 @@ import com.rodrigmatrix.weatheryou.widgets.weather.CurrentWeatherWidget
 import com.rodrigmatrix.weatheryou.widgets.weather.animated.CurrentAnimatedWeatherWidget
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.getViewModel
+import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 class MainActivity : ComponentActivity() {
@@ -98,7 +109,7 @@ fun WeatherYouMobileApp(
     var currentDestination by remember {
         mutableStateOf(navController.currentDestination?.route.orEmpty())
     }
-    val homeViewModel = getViewModel<HomeViewModel>()
+    val homeViewModel = koinViewModel<HomeViewModel>()
     val homeViewState by homeViewModel.viewState.collectAsState()
     val coroutineScope = rememberCoroutineScope()
     val conditionsScaffoldState = rememberModalBottomSheetState(
@@ -241,6 +252,11 @@ fun WeatherHomeNavHost(
                 onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
                 onOrderChanged = homeViewModel::orderLocations,
                 onNavigateToLocation = onNavigateToLocation,
+                locationToolbar = { viewState, _, _, _ ->
+                    LocationToolbar(
+                        viewState = viewState,
+                    )
+                },
             )
             LaunchedEffect(homeViewModel) {
                 homeViewModel.viewEffect.collect { viewEffect ->
@@ -273,4 +289,37 @@ fun WeatherHomeNavHost(
             AddLocationScreen(navController)
         }
     }
+}
+
+@Composable
+fun LocationToolbar(
+    viewState: WeatherDetailsViewState,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    Row {
+        IconButton(
+            onClick = {
+                viewState.weatherLocation?.id?.let {
+                    context.openNewPanel(it)
+                }
+            }
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                contentDescription = null,
+            )
+        }
+    }
+}
+
+private fun Context.openNewPanel(locationId: Int) {
+    val intent = Intent(this, WeatherLocationActivity::class.java)
+    intent.putExtra("locationId", locationId)
+    intent.addFlags(
+        Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+                or Intent.FLAG_ACTIVITY_NEW_TASK
+                or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+    )
+    startActivity(intent)
 }

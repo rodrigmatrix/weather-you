@@ -86,10 +86,12 @@ import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.SmallScreenTopAppBar
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.WeatherDetailsScreen
+import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.WeatherDetailsViewState
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     navController: NavController,
@@ -131,6 +133,21 @@ fun HomeScreen(
         }
     ),
     onNavigateToLocation: (Int) -> Unit,
+    locationToolbar: @Composable (
+        WeatherDetailsViewState,
+        onCloseClick: () -> Unit,
+        onDeleteButtonClick: () -> Unit,
+        onFullScreenModeChange: (Boolean) -> Unit,
+    ) -> Unit = { viewState, onCloseClick, onDeleteButtonClick, onFullScreenModeChange ->
+        SmallScreenTopAppBar(
+            title = viewState.weatherLocation?.name.orEmpty(),
+            onCloseClick = onCloseClick,
+            onDeleteButtonClick = onDeleteButtonClick,
+            onFullScreenModeChange = onFullScreenModeChange,
+            isFullScreenMode = viewState.isFullScreenMode,
+            showDeleteButton = viewState.weatherLocation?.isCurrentLocation?.not() == true,
+        )
+    },
 ) {
 
     BackHandler(enabled = homeUiState.isLocationSelected()) {
@@ -174,6 +191,7 @@ fun HomeScreen(
         onRequestPermission = locationPermissionState::launchMultiplePermissionRequest,
         onOrderChanged = onOrderChanged,
         onNavigateToLocation = onNavigateToLocation,
+        locationToolbar = locationToolbar,
     )
     LaunchedEffect(homeUiState.selectedWeatherLocation, navigator.canNavigateBack()) {
         if (homeUiState.selectedWeatherLocation == null && navigator.canNavigateBack()) {
@@ -285,6 +303,12 @@ fun HomeScreen(
     onRequestPermission: () -> Unit,
     onOrderChanged: (List<WeatherLocation>) -> Unit,
     onNavigateToLocation: (Int) -> Unit,
+    locationToolbar: @Composable (
+        WeatherDetailsViewState,
+        onCloseClick: () -> Unit,
+        onDeleteButtonClick: () -> Unit,
+        onFullScreenModeChange: (Boolean) -> Unit,
+    ) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -353,6 +377,7 @@ fun HomeScreen(
                             }
                         },
                         onDeleteLocationClicked = onDeleteLocationClicked,
+                        toolbar = locationToolbar,
                     )
                 }
             }
@@ -382,6 +407,7 @@ fun HomeScreen(
                             state = paneExpansionState,
                             minTouchTargetSize = 0.dp,
                             interactionSource = paneInteractionSource,
+                            semanticsProperties = { },
                         ),
                 ) { }
             }
@@ -559,7 +585,8 @@ fun HomeScreenPreview() {
             onAddLocation = { },
             onRequestPermission = { },
             onOrderChanged = { },
-            onNavigateToLocation = { }
+            onNavigateToLocation = { },
+            locationToolbar = { _, _, _, _ -> },
         )
     }
 }
@@ -585,7 +612,8 @@ fun HomeScreenWithLocationPreview() {
             onAddLocation = { },
             onRequestPermission = { },
             onOrderChanged = { },
-            onNavigateToLocation = { }
+            onNavigateToLocation = { },
+            locationToolbar = { _, _, _, _ -> },
         )
     }
 }

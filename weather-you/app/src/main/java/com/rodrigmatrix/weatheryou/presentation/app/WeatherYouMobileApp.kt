@@ -42,6 +42,7 @@ import com.rodrigmatrix.weatheryou.widgets.weather.CurrentWeatherWidget
 import com.rodrigmatrix.weatheryou.widgets.weather.animated.CurrentAnimatedWeatherWidget
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.getViewModel
+import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,7 +62,7 @@ fun WeatherYouMobileApp(
     var currentDestination by remember {
         mutableStateOf(navController.currentDestination?.route.orEmpty())
     }
-    val homeViewModel = getViewModel<HomeViewModel>()
+    val homeViewModel = koinViewModel<HomeViewModel>()
     val homeViewState by homeViewModel.viewState.collectAsState()
     val coroutineScope = rememberCoroutineScope()
     val conditionsScaffoldState = rememberModalBottomSheetState(

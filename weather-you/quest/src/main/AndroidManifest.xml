@@ -7,7 +7,19 @@
     android:versionName="1.0"
     android:installLocation="auto">
 
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.VIBRATE"/>
+
+    <horizonos:uses-horizonos-sdk
+        horizonos:minSdkVersion="69"
+        horizonos:targetSdkVersion="76" />
+
+    <uses-feature android:name="android.hardware.vr.headtracking" android:required="false"/>
+    <uses-feature android:name="oculus.software.handtracking" android:required="false"/>
 
 <!--    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="32"-->
 <!--        tools:ignore="ExpiredTargetSdkVersion" />-->
@@ -67,7 +79,14 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WeatherYou">
+        android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode"
+        android:windowSoftInputMode="adjustNothing"
+        android:resizeableActivity="true"
+        android:theme="@style/Theme.Focus.Transparent"
+        android:name=".WeatherYouApp">
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-7958407055458953~9070620591"/>
         <property
             android:name="android.adservices.AD_SERVICES_CONFIG"
             android:resource="@xml/gma_ad_services_config"
@@ -75,17 +94,41 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:windowSoftInputMode="adjustResize"
             android:label="@string/app_name"
-            android:theme="@style/Theme.WeatherYou">
+            android:theme="@style/Theme.Focus.Transparent">
+            <meta-data android:name="com.oculus.vrdesktop.control_bar_config" android:value="{'with_back_button':false,'show_title':true}"/>
+            <meta-data android:name="com.oculus.vrshell.supports_blend_effects" android:value="true" />
+            <meta-data android:name="com.oculus.vrshell.background_color_for_dark_theme"
+                android:value="#FF25292E" />
             <layout
                 android:defaultHeight="640dp"
                 android:defaultWidth="1024dp"
                 tools:targetApi="24" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".WeatherLocationActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Focus.Transparent">
+            <meta-data android:name="com.oculus.vrshell.supports_free_resizing" android:value="true"/>
+            <meta-data android:name="com.oculus.vrshell.supports_multi_instance" android:value="true" />
+            <meta-data
+                android:name="com.oculus.vrdesktop.control_bar_config"
+                android:value="{'show_title':false,'show_report_bug':false,'with_back_button':false, 'use_activity_label':false}"
+                />
+            <layout
+                android:defaultHeight="1024dp"
+                android:defaultWidth="640dp"
+                android:minHeight="0dp"
+                android:minWidth="0dp"
+                tools:targetApi="24" />
         </activity>
     </application>
 
