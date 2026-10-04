@@ -19,3 +19,7 @@ Read repository AGENTS.md and .agents/workflows/android-delivery.md before work.
 - QA evidence reply: after every QA pass, publish the actual per-device/check results in the owning chat with clickable absolute-path links to qa-report.md, relevant screenshots and sanitized build/test/runtime logs; show representative screenshot previews where supported. Include failed/blocked/not-run checks, reproduction steps, remaining prerequisites, and emulator cleanup status. Collect evidence before shutdown and verify linked artifacts exist.
 
 - Git milestone commits: the user authorizes local commits after completed features/fixes and coherent important checkpoints. Codex commits only task-owned files/hunks after the required review/checks, preserving unrelated staged/unstaged work. Label partial checkpoints and outstanding checks honestly. Record the commit hash and validation status in the checkpoint, QA report, and final reply; subagents commit only when explicitly delegated an isolated workspace.
+
+## UX design handoff
+
+For user-visible flow, layout, theme, component or motion changes, coordinate with ux-designer through the delivery runbook. Engineer implements the reconciled design brief; Architect reviews component/platform feasibility; QA checks its device/state/accessibility acceptance matrix. Record actual evidence and unresolved deviations.

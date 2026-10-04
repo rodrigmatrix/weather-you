@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('android-engineer','android-architect','android-qa','backend-engineer','release-deploy','weather-you-multidevice')][string]$Agent,
+    [Parameter(Mandatory)][ValidateSet('ux-designer','android-engineer','android-architect','android-qa','backend-engineer','release-deploy','weather-you-multidevice')][string]$Agent,
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$TaskId,
     [Parameter(Mandatory)][string]$PromptFile,
     [ValidateSet('plan','accept-edits')][string]$Mode = 'plan',

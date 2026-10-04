@@ -11,6 +11,8 @@ These Antigravity workspace agents are shared between WeatherYou and Material Pl
 - backend-engineer: API/backend contracts and service changes where source exists.
 - release-deploy: release preparation with an explicit per-release human go-ahead before external production changes.
 
+- ux-designer: Material 3 Expressive, Apple Liquid Glass literacy, adaptive layouts, accessibility, design briefs and implementation review.
+
 ## Model and delegation
 
 Select Gemini 3.8 Flash in Antigravity’s model selector for these workspace agents. Antigravity agent Markdown frontmatter does not pin the reasoning model. Keep Codex as the project orchestrator: ask it to delegate bounded codebase audits or review work to these Antigravity specialists, then have Codex reconcile results and own final integration/review.

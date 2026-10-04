@@ -23,6 +23,14 @@ The installed CLI's `agents` listing has returned empty even while an explicit `
 
 Run the wrapper through the normal command tool, which may return a running execution session ID while the PowerShell process waits. Retain that tool session ID and poll it at bounded intervals; do not confuse it with the CLI conversation ID returned at the end. The wrapper returns structured Status, NeedsAttention, exit code, process/conversation ID, and artifact paths for terminal waits/errors as well as success. `SUCCESS` plus a usable response means the CLI returned; `WAITING`, `RUNNING`, timeout, nonzero exit, or empty/malformed output requires inspection. Use `-ConversationId <id>` to resume a known conversation after resolving its wait. Record permission/authentication waits, retry a recoverable failure once, and retain the task checkpoint. Never report an agent review that did not return findings. If CLI execution remains unavailable, continue safe preflight and Codex review, explicitly mark the independent review incomplete, and report the concrete blocker.
 
+## UX design and implementation handoff
+
+For new or substantially changed user-visible flows, layouts, themes, components or motion, Codex invokes `ux-designer` in plan mode before implementation. Small UI fixes may use a focused design review; backend-only work does not require this role. Invoke `.agents/scripts/invoke-android-specialist.ps1 -Agent ux-designer -TaskId <id> -PromptFile <file> -Mode plan` with the affected screens, user goal, device targets, constraints and expected deliverable.
+
+The designer provides a Material 3 Expressive brief with screen/state layouts, reusable tokens/components, motion, accessibility and per-device acceptance criteria. It also understands Apple Liquid Glass and can compare or specify that direction when requested, identifying native Apple behavior versus custom Android treatments and their fallbacks. Consult current official Material and Apple guidance. Codex reconciles the brief with Android Architect for feasibility and hands it to Android Engineer for implementation under the existing below-40% usage routing rule.
+
+After implementation, UX Designer reviews actual screenshots/layouts against the brief and Android QA exercises the affected flows, adaptive states, navigation, accessibility and performance criteria. Resolve material deviations or report the blocker before Done. Save the design brief, review findings and actual QA evidence with the task artifacts; present useful previews/links in the owning chat. Preserve existing QA evidence, emulator cleanup and milestone commit rules. Design-only deliverables need a completed brief/review; do not claim app runtime checks without execution.
+
 ## Completion checks for implementation
 
 ### Firebase configuration in CI
