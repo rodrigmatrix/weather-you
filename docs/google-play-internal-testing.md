@@ -8,22 +8,24 @@ The workflow at `.github/workflows/google-play-internal.yml` is manually trigger
 2. Restrict that environment to the `main` and `dev` branches. Add required reviewers if your GitHub plan supports environment approvals.
 3. Add these values as **environment secrets** for `google-play-internal`:
 
-   - `WEATHER_YOU_GOOGLE_SERVICES_JSON_BASE64`: Base64-encoded Google Services configuration JSON for the Google Play Firebase app. The workflow materializes it only for the build and removes it afterwards.
    - `WEATHER_YOU_UPLOAD_KEYSTORE_BASE64`: Base64-encoded **upload** keystore registered in Play Console. Do not use the Google-held Play app-signing key.
    - `WEATHER_YOU_UPLOAD_KEY_ALIAS`: Alias for the upload key.
    - `WEATHER_YOU_UPLOAD_KEY_PASSWORD`: Password for the key.
    - `WEATHER_YOU_UPLOAD_STORE_PASSWORD`: Keystore password.
 
-   Enter these directly in GitHub's environment secret editor. Never commit them, add them to Remote Config, paste them into issues/chat, or store them in workflow files. The workflow creates temporary Firebase config and upload-key files on the hosted runner and removes them after the job. Google authentication uses short-lived OIDC federation, not a stored service-account JSON key.
+   Enter these directly in GitHub's environment secret editor. Never commit them, add them to Remote Config, paste them into issues/chat, or store them in workflow files. The workflow creates the Firebase config with Firebase CLI and creates a temporary upload-key file on the hosted runner; both are removed after the job. Google authentication uses short-lived OIDC federation, not a stored service-account JSON key.
 
-4. Add these **environment variables** to `google-play-internal`. They are already configured for WeatherYou:
+4. Add these **environment variables** to `google-play-internal`:
 
    - `GCP_WORKLOAD_IDENTITY_PROVIDER`: `projects/139154958049/locations/global/workloadIdentityPools/github-actions-for-weatheryou/providers/weatheryou-github-actions`
    - `GCP_WEATHER_YOU_PLAY_SERVICE_ACCOUNT`: `weather-you-play@weatheryou-cfaf5.iam.gserviceaccount.com`
+   - `GCP_WEATHER_YOU_FIREBASE_SERVICE_ACCOUNT`: dedicated service account used only by Firebase CLI to read Android app configuration.
+   - `FIREBASE_PROJECT_ID`: `weatheryou-cfaf5`.
+   - `FIREBASE_ANDROID_APP_ID`: Firebase Android App ID for package `com.rodrigmatrix.weatheryou` in the Google Play Firebase project.
 
-   These are resource identifiers, not credentials. The workflow uses GitHub OIDC federation instead of storing a long-lived Google service-account JSON key.
+   These are resource identifiers, not credentials. The workflow uses GitHub OIDC federation instead of storing a long-lived Google service-account JSON key. Grant the Firebase CLI service account read access to Firebase project/app configuration (including the Firebase Management API); keep its permissions separate from the Play upload account.
 
-5. The Google Cloud side is set up in project `weatheryou-cfaf5` (WeatherYou): the Google Play Android Developer API is enabled, and the dedicated `weather-you-play` service account has no user-managed key. Its Workload Identity Pool is `github-actions-for-weatheryou`; provider `weatheryou-github-actions` trusts `https://token.actions.githubusercontent.com` and maps the GitHub subject, repository, ref, and environment claims. The provider condition only accepts `rodrigmatrix/weather-you`, the `main` or `dev` branches, and the `google-play-internal` environment. The repository principal set can impersonate only this service account with `roles/iam.workloadIdentityUser`.
+5. The Google Cloud side is set up in project `weatheryou-cfaf5` (WeatherYou): the Google Play Android Developer API is enabled. The Workload Identity Pool is `github-actions-for-weatheryou`; provider `weatheryou-github-actions` trusts `https://token.actions.githubusercontent.com` and maps the GitHub subject, repository, ref, and environment claims. The provider condition only accepts `rodrigmatrix/weather-you`, the `main` or `dev` branches, and the `google-play-internal` environment. Configure the repository principal set to impersonate both workflow service accounts with `roles/iam.workloadIdentityUser`; neither service account should have a user-managed key.
 
 6. The service account is active in Play Console with permissions scoped to the Weather You app: read-only app information plus **Release apps to testing tracks**. It has no production release, financial, store-presence, or tester-list permissions.
 7. Play App Signing is configured with an upload key. CI must use the registered **upload key**; Google Play uses its app-signing key for delivered APKs. The upload keystore was not present in the local workspace when this guide was written, so its GitHub secrets still need to be supplied.

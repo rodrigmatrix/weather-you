@@ -87,17 +87,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
 
-      - name: Prepare Google Play Firebase configuration
+      - name: Set up Firebase CLI
+        run: npm install --global firebase-tools@15.15.0
+
+      - name: Authenticate Firebase CLI with GitHub OIDC
+        id: firebase-auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_WEATHER_YOU_FIREBASE_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      - name: Fetch Google Services configuration with Firebase CLI
         shell: bash
         env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.WEATHER_YOU_GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.firebase-auth.outputs.credentials_file_path }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_ANDROID_APP_ID: ${{ vars.FIREBASE_ANDROID_APP_ID }}
         run: |
           set -euo pipefail
-          : "${GOOGLE_SERVICES_JSON_BASE64:?Missing WEATHER_YOU_GOOGLE_SERVICES_JSON_BASE64 environment secret}"
+          : "${FIREBASE_PROJECT_ID:?Missing FIREBASE_PROJECT_ID environment variable}"
+          : "${FIREBASE_ANDROID_APP_ID:?Missing FIREBASE_ANDROID_APP_ID environment variable}"
           config_path="weather-you/app/src/googlePlay/google-services.json"
           mkdir -p "$(dirname "$config_path")"
-          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > "$config_path"
+          firebase apps:sdkconfig android "$FIREBASE_ANDROID_APP_ID" --project "$FIREBASE_PROJECT_ID" > "$config_path"
           chmod 600 "$config_path"
+          jq -e --arg project "$FIREBASE_PROJECT_ID" \
+            '(.project_info.project_id == $project) and any(.client[]; .client_info.android_client_info.package_name == "com.rodrigmatrix.weatheryou")' \
+            "$config_path" > /dev/null
 
       - name: Prepare upload signing key
         shell: bash
@@ -161,7 +178,7 @@ jobs:
         shell: bash
         run: bash ./gradlew --no-daemon :app:bundleGooglePlayRelease
 
-      - name: Authenticate to Google Cloud using GitHub OIDC
+      - name: Authenticate Play upload to Google Cloud using GitHub OIDC
         id: google-auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
