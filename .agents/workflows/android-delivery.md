@@ -59,6 +59,16 @@ Before each commit:
 Create the local commit, verify its resulting hash and changed-path list, and confirm unrelated staged work remains intact. Save the hash in the task checkpoint/QA report. The user-facing completion reply must include each new commit's short hash, purpose, and validation status alongside the QA evidence and emulator cleanup result. A failed commit remains pending with its concrete error; do not report it as saved. Remote pushes, publishing, history rewrites, and unrelated repository changes follow the user's explicit task authorization.
 
 
+## Light and dark mode UI QA
+
+Every UI QA pass must exercise the affected screens and flows in both light and dark mode on each affected device target (phone, tablet, foldable, TV and Wear OS where supported). Dark mode is a required acceptance check, not an optional screenshot. Backend-only changes with no affected UI can record this check as not applicable with a reason.
+
+Record the app's theme preference (system/light/dark, where available), device theme and effective rendered mode. Use the app's own controls when present and the device/system setting for follow-system behavior. Verify that changing a setting actually changes the rendered app; a system toggle alone is not evidence of dark mode. Exercise switching light to dark and back, including follow-system behavior when supported, and check that the selected preference survives relaunch. Preserve/restore the original settings on shared devices and coordinate changes with their owner.
+
+In each mode inspect affected normal/loading/empty/error/disabled/selected states, text and icon contrast, semantic colors, surfaces/cards/dialogs, navigation and system bars, artwork/image overlays, translucent/glass surfaces and TV focus indicators. Check for hardcoded colors, invisible controls, unreadable text and flashes or stale theme state after switching. Cover adaptive layouts and text scaling where relevant. UX Designer compares both modes against the brief; QA exercises the actual flows. Screenshots alone do not prove interaction checks or measured contrast passed.
+
+Capture matching light/dark screenshots for representative affected screens and failures before emulator cleanup; include device, screen/state and mode in file names/captions. Record separate per-device/per-mode Pass, Fail, Blocked or Not run results and actual commands/actions in the QA report and owning chat. If a target intentionally has a fixed theme, inspect that rendered UI, explain the design constraint and mark the unavailable mode not applicable rather than passed. Missing/blocked required dark-mode checks keep UI acceptance incomplete; do not claim full QA completion.
+
 ## QA evidence in the final reply
 
 After each QA pass, reply in the owning task chat with evidence the user can inspect. Do this for passing, failing, and partially blocked runs. Saving files or receiving a subagent response alone does not satisfy the reporting step: Codex must present the results and evidence to the user.

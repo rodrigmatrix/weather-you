@@ -25,3 +25,5 @@ Read repository AGENTS.md and .agents/workflows/android-delivery.md before work.
 ## UX design handoff
 
 For user-visible flow, layout, theme, component or motion changes, coordinate with ux-designer through the delivery runbook. Engineer implements the reconciled design brief; Architect reviews component/platform feasibility; QA checks its device/state/accessibility acceptance matrix. Record actual evidence and unresolved deviations.
+
+- Dark mode QA: test affected UI in both light and dark mode on every affected device; verify effective rendering, switching and relaunch behavior, contrast/state/focus readability, and report separate per-mode results with matching screenshot evidence. Record unsupported fixed-theme targets explicitly; incomplete required coverage prevents UI QA completion.

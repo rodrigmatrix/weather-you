@@ -8,9 +8,13 @@ Overall result: <Pass / Fail / Partially blocked>
 
 ## Results
 
-| Case | Device / API | Check type | Expected | Observed | Status | Evidence |
-| --- | --- | --- | --- | --- | --- | --- |
-| <actual case> | <actual device> | <automated / manual emulator / external> | <expected> | <observed> | <Pass / Fail / Blocked / Not run> | <absolute Markdown artifact links> |
+| Case | Device / API | Theme preference / effective mode | Check type | Expected | Observed | Status | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <actual case> | <actual device> | <system/light/dark preference; actual light/dark rendering> | <automated / manual emulator / external> | <expected> | <observed> | <Pass / Fail / Blocked / Not run> | <absolute Markdown artifact links> |
+
+## Theme coverage
+
+Record separate light/dark rows for each affected device and flow, switching and relaunch outcomes, matching screenshot links, original settings/restoration, and fixed-theme exceptions with reasons. Flag missing or blocked required coverage. Caption screenshots with device, screen/state and mode.
 
 ## Commands and logs
 
