@@ -22,7 +22,7 @@ fun WeatherEntity.toWeatherLocation(
     latitude = latitude,
     longitude = longitude,
     currentWeather = currentWeather,
-    currentCondition = WeatherCondition.valueOf(currentCondition),
+    currentCondition = currentCondition.toSafeWeatherCondition(),
     maxTemperature = maxTemperature,
     lowestTemperature = lowestTemperature,
     feelsLike = feelsLike,
@@ -48,7 +48,7 @@ fun WeatherEntity.toWeatherLocation(
     minWeekTemperature = minWeekTemperature,
     maxWeekTemperature = maxWeekTemperature,
     cloudCover = cloudCover,
-    pressureTrend = PressureTrend.valueOf(pressureTrend),
+    pressureTrend = pressureTrend.toSafePressureTrend(),
     windGust = windGust,
 )
 
@@ -56,7 +56,7 @@ fun WeatherDayEntity.toWeatherDay(timeZone: String) = WeatherDay(
     dateTime = dateTime.toDateTime(timeZone),
     maxTemperature = maxTemperature,
     minTemperature = minTemperature,
-    weatherCondition = WeatherCondition.valueOf(weatherCondition),
+    weatherCondition = weatherCondition.toSafeWeatherCondition(),
     hours = hours.map { it.toWeatherHour(timeZone) },
     precipitationProbability = precipitationProbability,
     precipitationType = precipitationType.toPrecipitationType(),
@@ -80,7 +80,7 @@ fun WeatherDayEntity.toWeatherDay(timeZone: String) = WeatherDay(
 
 fun WeatherHourEntity.toWeatherHour(timeZone: String) = WeatherHour(
     temperature = temperature,
-    weatherCondition = WeatherCondition.valueOf(weatherCondition),
+    weatherCondition = weatherCondition.toSafeWeatherCondition(),
     isDaylight = isDaylight,
     dateTime = dateTime.toDateTime(),
     precipitationProbability = precipitationProbability,
@@ -94,7 +94,7 @@ fun WeatherHourEntity.toWeatherHour(timeZone: String) = WeatherHour(
     windDirection = windDirection,
     uvIndex = uvIndex,
     snowfallIntensity = snowfallIntensity,
-    pressureTrend = PressureTrend.valueOf(pressureTrend),
+    pressureTrend = pressureTrend.toSafePressureTrend(),
     pressure = pressure,
     windGust = windGust,
 )
@@ -190,3 +190,11 @@ fun WeatherHour.toWeatherHour() = WeatherHourEntity(
     pressureTrend = pressureTrend.name,
     windGust = windGust,
 )
+
+private fun String.toSafeWeatherCondition(): WeatherCondition {
+    return runCatching { WeatherCondition.valueOf(this) }.getOrDefault(WeatherCondition.Clear)
+}
+
+private fun String.toSafePressureTrend(): PressureTrend {
+    return runCatching { PressureTrend.valueOf(this) }.getOrDefault(PressureTrend.Steady)
+}

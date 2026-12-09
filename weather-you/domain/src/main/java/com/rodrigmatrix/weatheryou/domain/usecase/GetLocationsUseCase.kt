@@ -10,9 +10,11 @@ class GetLocationsUseCase(
 ) {
 
     operator fun invoke(): Flow<List<WeatherLocation>> {
-        return weatherRepository.getLocationsList().map {
-            it.sortedBy { it.isCurrentLocation }
-                .sortedBy { it.orderIndex }
+        return weatherRepository.getLocationsList().map { locations ->
+            locations.sortedWith(
+                compareByDescending<WeatherLocation> { it.isCurrentLocation }
+                    .thenBy { it.orderIndex }
+            )
         }
     }
 }

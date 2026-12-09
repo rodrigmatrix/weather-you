@@ -48,7 +48,7 @@ fun WeatherYouTvNavHost(
         }
 
         composable<TvRoutes.About> {
-            AboutScreen(showTvDonationNotice = true)
+            AboutScreen()
         }
     }
 }

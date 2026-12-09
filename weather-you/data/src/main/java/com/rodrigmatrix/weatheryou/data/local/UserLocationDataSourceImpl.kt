@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.joda.time.DateTime
 import java.util.TimeZone
 
@@ -51,7 +51,7 @@ class UserLocationDataSourceImpl(
     private fun getPlayServicesLocation(): Flow<Location?> {
         return flow {
             emit(
-                withTimeout(10000) {
+                withTimeoutOrNull(10000) {
                     locationServices
                         .getCurrentLocation(
                             Priority.PRIORITY_BALANCED_POWER_ACCURACY,
@@ -73,12 +73,16 @@ class UserLocationDataSourceImpl(
         } else null
     }
 
-    private fun Address.toCurrentLocation(): CurrentLocation {
+    internal fun Address.toCurrentLocation(): CurrentLocation {
+        val locationName = listOfNotNull(subAdminArea, adminArea, countryName)
+            .filter { it.isNotBlank() }
+            .joinToString(",")
+            .ifEmpty { locality.orEmpty() }
         return CurrentLocation(
-            name = "$subAdminArea,$adminArea,$countryName",
+            name = locationName,
             latitude = this.latitude,
             longitude = this.longitude,
-            countryCode = this.countryCode,
+            countryCode = this.countryCode.orEmpty(),
             timezone = TimeZone.getDefault().id,
             lastUpdate = DateTime.now(),
         )
@@ -87,16 +91,28 @@ class UserLocationDataSourceImpl(
     private fun getGeocoderLocation(location: Location): Flow<Address?> {
         return callbackFlow {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val listener = Geocoder.GeocodeListener { addresses ->
-                    trySend(addresses.firstOrNull())
+                val listener = object : Geocoder.GeocodeListener {
+                    override fun onGeocode(addresses: MutableList<Address>) {
+                        trySend(addresses.firstOrNull())
+                        close()
+                    }
+
+                    override fun onError(errorMessage: String?) {
+                        trySend(null)
+                        close()
+                    }
+                }
+                try {
+                    geoCoder.getFromLocation(
+                        location.latitude,
+                        location.longitude,
+                        1,
+                        listener
+                    )
+                } catch (e: Exception) {
+                    trySend(null)
                     close()
                 }
-                geoCoder.getFromLocation(
-                    location.latitude,
-                    location.longitude,
-                    1,
-                    listener
-                )
             } else {
                 try {
                     @Suppress("DEPRECATION")

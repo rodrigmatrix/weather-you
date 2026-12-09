@@ -54,6 +54,33 @@ android {
         buildConfigField "String", "LOCATION_IQ_URL", "\"https://api.locationiq.com/v1/\""
         buildConfigField "String", "LOCATION_IQ_TOKEN", "\"" + locationIqToken + "\""
 
+        def requiredApiKeys = [
+            "WEATHERKIT_TOKEN / weatherkit.token": weatherKitToken,
+            "WEATHERKIT_ID / weatherkit.id"      : weatherKitId,
+            "WEATHERKIT_KID / weatherkit.kid"    : weatherKitKid,
+            "WEATHERKIT_ISS / weatherkit.iss"    : weatherKitISS,
+            "WEATHERKIT_SUB / weatherkit.sub"    : weatherKitSub,
+            "LOCATIONIQ_TOKEN / locationiq.token": locationIqToken,
+        ]
+        gradle.taskGraph.whenReady { taskGraph ->
+            def requiresApiKeys = taskGraph.allTasks.any { task ->
+                def n = task.name.toLowerCase()
+                (n.contains("googleplay") || task.project.path in [":tv", ":wearos", ":quest", ":xr"]) &&
+                    (n.startsWith("assemble") || n.startsWith("bundle") || n.startsWith("package") || n.startsWith("install"))
+            }
+            if (requiresApiKeys) {
+                def missingKeys = requiredApiKeys.findAll { _, value ->
+                    value == null || value.toString().trim().isEmpty() || value.toString().trim() == "null"
+                }.keySet()
+                if (!missingKeys.isEmpty()) {
+                    throw new GradleException(
+                        "Missing required WeatherKit/LocationIQ configuration in environment variables or weather-you/local.properties: " +
+                            missingKeys.join(", ")
+                    )
+                }
+            }
+        }
+
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
 
@@ -72,6 +99,9 @@ android {
     }
     kotlin.sourceSets.configureEach {
         languageSettings.optIn("kotlin.RequiresOptIn")
+    }
+    testOptions {
+        unitTests.returnDefaultValues = true
     }
 }
 
@@ -121,4 +151,5 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
+    testImplementation(libs.kotlin.coroutines.test)
 }

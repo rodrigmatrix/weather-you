@@ -51,6 +51,7 @@ class HomeViewModel(
         updateLocations()
         viewModelScope.launch {
             getAppSettingsUseCase()
+                .catch { }
                 .collect { settings ->
                     setState {
                         it.copy(
@@ -67,6 +68,11 @@ class HomeViewModel(
             getLocationsUseCase()
                 .flowOn(coroutineDispatcher)
                 .onStart { setState { it.copy(isLoading = true) } }
+                .catch { exception ->
+                    firebaseAnalytics.logEvent("LOAD_LOCATIONS_ERROR", bundleOf("error" to exception.localizedMessage))
+                    setState { it.copy(isLoading = false) }
+                    exception.handleError()
+                }
                 .collect { weatherLocationsList ->
                     firebaseAnalytics.logEvent("LOADED_LOCATIONS",
                         bundleOf(

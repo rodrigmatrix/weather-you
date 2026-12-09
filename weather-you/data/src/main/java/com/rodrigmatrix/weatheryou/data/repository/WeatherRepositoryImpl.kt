@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.data.repository
 
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -117,6 +118,8 @@ class WeatherRepositoryImpl(
                             hasLocationPermission = hasLocationPermission()
                         )
                         currentLocationUpdated = true
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         retryCount++
                         if (retryCount < maxRetries) {
@@ -131,26 +134,25 @@ class WeatherRepositoryImpl(
                     }
                 }
 
-                val fetchedLocations = weatherLocations.mapNotNull { weatherEntity ->
-                    getOrUpdateLocation(
-                        name = weatherEntity.name,
-                        latitude = weatherEntity.latitude,
-                        longitude = weatherEntity.longitude,
-                        countryCode = weatherEntity.countryCode,
-                        timeZone = weatherEntity.timeZone,
-                        forceUpdate = forceUpdate,
-                    )?.copy(
-                        id = weatherEntity.id,
-                        name = weatherEntity.name,
-                        orderIndex = weatherEntity.orderIndex
-                    )
-                }.toMutableList()
-
-                fetchedLocations
-                    .filter { it.isCurrentLocation.not() }
-                    .forEach {
-                        weatherLocalDataSource.upsertWeather(it.toWeatherEntity()).firstOrNull()
+                weatherLocations.forEach { weatherEntity ->
+                    try {
+                        getOrUpdateLocation(
+                            name = weatherEntity.name,
+                            latitude = weatherEntity.latitude,
+                            longitude = weatherEntity.longitude,
+                            countryCode = weatherEntity.countryCode,
+                            timeZone = weatherEntity.timeZone,
+                            forceUpdate = forceUpdate,
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        firebaseAnalytics.logEvent(
+                            "FETCH_LOCATION_ERROR",
+                            bundleOf("error" to e.localizedMessage),
+                        )
                     }
+                }
             }
     }
 
@@ -318,14 +320,14 @@ class WeatherRepositoryImpl(
             locationsList to currentLocationInfo
         }.flatMapLatest { pair ->
             val locations = pair.first.toMutableList()
-            var currentLocationFlow: Flow<WeatherLocation>? = null
+            var currentLocationFlow: Flow<WeatherLocation?>? = null
             if (pair.second != null) {
-                currentLocationFlow = weatherLocalDataSource.getCurrentLocationWeather().mapNotNull {
+                currentLocationFlow = weatherLocalDataSource.getCurrentLocationWeather().map {
                     it?.toWeatherLocation(id = -1, orderIndex = -1)
                 }
             }
             val locationDetailFlows = locations.map { location ->
-                weatherLocalDataSource.getWeather(location.latitude, location.longitude).mapNotNull {
+                weatherLocalDataSource.getWeather(location.latitude, location.longitude).map {
                     it?.toWeatherLocation(id = location.id, orderIndex = location.orderIndex)
                 }
             } + if (currentLocationFlow != null) listOf(currentLocationFlow) else emptyList()
@@ -334,7 +336,7 @@ class WeatherRepositoryImpl(
                 flowOf(emptyList())
             } else {
                 combine(locationDetailFlows) {
-                    it.asList()
+                    it.filterNotNull()
                 }
             }
         }
@@ -416,7 +418,7 @@ class WeatherRepositoryImpl(
             widgetId = widgetId,
         )?.copy(name = name)
         return if (forceUpdate || location == null || location.expirationDate.isBefore(location.timeZone.getCurrentTime())) {
-            fetchLocation(
+            val fetched = fetchLocation(
                 latitude = latitude,
                 longitude = longitude,
                 countryCode = countryCode,
@@ -425,18 +427,16 @@ class WeatherRepositoryImpl(
                 Result.success<WeatherLocation?>(it)
             }.catch {
                 firebaseAnalytics.logEvent("FETCH_LOCATION_ERROR", bundleOf("error" to it.localizedMessage))
-                emit(Result.success(location))
-            }.map {
-                it.getOrNull()
-            }
-                .firstOrNull()
-                ?.copy(
-                    name = name,
-                    widgetId = widgetId,
-                )?.also {
-                    weatherLocalDataSource.upsertWeather(it.toWeatherEntity())
-                        .firstOrNull()
-                }
+                emit(Result.failure(it))
+            }.firstOrNull()
+
+            fetched?.getOrNull()?.copy(
+                name = name,
+                widgetId = widgetId,
+            )?.also {
+                weatherLocalDataSource.upsertWeather(it.toWeatherEntity())
+                    .firstOrNull()
+            } ?: location
         } else {
             location
         }
@@ -469,7 +469,7 @@ class WeatherRepositoryImpl(
         weatherLocalDataSource.upsertCurrentLocation(currentLocation.toEntity())
             .firstOrNull()
         if (forceUpdate || currentLocationData == null || currentLocationData.expirationDate.isBefore(currentLocationData.timeZone.getCurrentTime())) {
-            val location = fetchLocation(
+            val fetched = fetchLocation(
                 latitude = currentLocation.latitude,
                 longitude = currentLocation.longitude,
                 countryCode = currentLocation.countryCode,
@@ -478,20 +478,20 @@ class WeatherRepositoryImpl(
                 Result.success<WeatherLocation?>(it)
             }.catch {
                 firebaseAnalytics.logEvent("FETCH_LOCATION_ERROR", bundleOf("error" to it.localizedMessage))
-                emit(Result.success(currentLocationData))
-            }.map {
-                it.getOrNull()
-            }.firstOrNull()?.copy(
-                    id = -1,
-                    orderIndex = -1,
-                    countryCode = currentLocation.countryCode,
-                    name = currentLocation.name,
-                    isCurrentLocation = true,
-                    widgetId = widgetId,
-                )?.also {
-                    weatherLocalDataSource.upsertCurrentWeather(it.toWeatherEntity())
-                        .firstOrNull()
-                }
+                emit(Result.failure(it))
+            }.firstOrNull()
+
+            val location = fetched?.getOrNull()?.copy(
+                id = -1,
+                orderIndex = -1,
+                countryCode = currentLocation.countryCode,
+                name = currentLocation.name,
+                isCurrentLocation = true,
+                widgetId = widgetId,
+            )?.also {
+                weatherLocalDataSource.upsertCurrentWeather(it.toWeatherEntity())
+                    .firstOrNull()
+            }
             return location ?: currentLocationData
         } else {
             return currentLocationData

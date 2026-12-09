@@ -71,7 +71,13 @@ jobs:
         run: |
           set -euo pipefail
           bash ./gradlew --no-daemon \
+            :core:testDebugUnitTest \
+            :domain:testDebugUnitTest \
             :data:testDebugUnitTest \
+            :features:home:testDebugUnitTest \
+            :features:addlocation:testDebugUnitTest \
+            :features:locationdetails:testDebugUnitTest \
+            :features:settings:testDebugUnitTest \
             :features:widgets:testDebugUnitTest \
             :features:widgets:compileDebugKotlin \
             :app:assembleFDroidDebug
