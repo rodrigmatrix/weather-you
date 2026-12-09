@@ -20,13 +20,14 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +40,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.components.WeatherLocationCardContent
 import com.rodrigmatrix.weatheryou.components.WeatherYouCard
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
@@ -150,10 +150,16 @@ fun WeatherLocationList(
         }
 
         item {
-            if (adaptiveInfo.windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.COMPACT) {
-                Spacer(Modifier.height(100.dp))
+            val systemBottomPadding = WindowInsets.systemBars
+                .only(WindowInsetsSides.Bottom)
+                .asPaddingValues()
+                .calculateBottomPadding()
+            val showFloatingBottomBar =
+                NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo) != NavigationSuiteType.NavigationRail
+            if (showFloatingBottomBar) {
+                Spacer(Modifier.height(100.dp + systemBottomPadding))
             } else {
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars.only(WindowInsetsSides.Bottom)))
+                Spacer(Modifier.height(systemBottomPadding))
             }
         }
     }
