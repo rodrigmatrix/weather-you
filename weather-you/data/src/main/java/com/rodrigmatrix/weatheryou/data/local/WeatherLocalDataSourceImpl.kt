@@ -11,6 +11,7 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 
@@ -23,6 +24,7 @@ class WeatherLocalDataSourceImpl(
 
     override fun getAllLocations(): Flow<List<WeatherLocationEntity>> {
         return locationsDAO.getAllLocations()
+            .distinctUntilChanged()
             .flowOn(coroutineDispatcher)
     }
 
@@ -47,6 +49,8 @@ class WeatherLocalDataSourceImpl(
 
     override fun getWidgetLocation(widgetId: String): Flow<WeatherWidgetLocationEntity?> {
         return widgetDataDao.getWidgetLocation(widgetId)
+            .distinctUntilChanged()
+            .flowOn(coroutineDispatcher)
     }
 
     override fun deleteLocation(weatherLocation: WeatherLocation): Flow<Unit> {
@@ -58,13 +62,13 @@ class WeatherLocalDataSourceImpl(
 
     override fun getCurrentLocation(): Flow<CurrentLocationEntity?> {
         return locationsDAO.getCurrentLocation()
+            .distinctUntilChanged()
             .flowOn(coroutineDispatcher)
     }
 
     override fun upsertCurrentWeather(weatherEntity: WeatherEntity): Flow<Unit> {
         return flow {
-            weatherDAO.deleteCurrentLocationWeather()
-            emit(weatherDAO.upsertWeather(weatherEntity))
+            emit(weatherDAO.replaceCurrentLocationWeather(weatherEntity))
         }.flowOn(coroutineDispatcher)
     }
 
@@ -76,11 +80,13 @@ class WeatherLocalDataSourceImpl(
 
     override fun getWeather(latitude: Double, longitude: Double): Flow<WeatherEntity?> {
         return weatherDAO.getLocationWeather(latitude, longitude)
+            .distinctUntilChanged()
             .flowOn(coroutineDispatcher)
     }
 
     override fun getCurrentLocationWeather(): Flow<WeatherEntity?> {
         return weatherDAO.getCurrentLocationWeather()
+            .distinctUntilChanged()
             .flowOn(coroutineDispatcher)
     }
 

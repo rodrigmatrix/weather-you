@@ -123,6 +123,46 @@ class WeatherRepositoryImplTest {
     }
 
     @Test
+    fun `getLocationsList does not resubscribe inner flows when currentLocation lastUpdate changes`() = runTest {
+        val localDataSource = mockk<WeatherLocalDataSource>()
+        val savedEntity = locationEntity(id = 1, name = "Sao Paulo", lat = -23.55, lon = -46.63)
+        val initialCurrent = CurrentLocationEntity(
+            name = "Current City",
+            latitude = -23.50,
+            longitude = -46.60,
+            countryCode = "BR",
+            timeZone = "America/Sao_Paulo",
+            lastUpdate = "2026-12-09 09:00:00",
+        )
+        val currentLocationFlow = MutableStateFlow<CurrentLocationEntity?>(initialCurrent)
+        val savedWeather = weatherEntity(name = "Sao Paulo", lat = -23.55, lon = -46.63)
+        val currentWeather = weatherEntity(
+            name = "Current City",
+            lat = -23.50,
+            lon = -46.60,
+            isCurrentLocation = true,
+        )
+
+        every { localDataSource.getAllLocations() } returns MutableStateFlow(listOf(savedEntity))
+        every { localDataSource.getCurrentLocation() } returns currentLocationFlow
+        every { localDataSource.getCurrentLocationWeather() } returns MutableStateFlow(currentWeather)
+        every { localDataSource.getWeather(-23.55, -46.63) } returns MutableStateFlow(savedWeather)
+
+        val repository = createRepository(localDataSource = localDataSource)
+
+        repository.getLocationsList().test {
+            assertEquals(2, awaitItem().size)
+
+            currentLocationFlow.value = initialCurrent.copy(lastUpdate = "2026-12-09 09:05:00")
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        verify(exactly = 1) { localDataSource.getWeather(-23.55, -46.63) }
+        verify(exactly = 1) { localDataSource.getCurrentLocationWeather() }
+    }
+
+    @Test
     fun `addLocation fails and does not persist location when WeatherKit request fails`() = runTest {
         val localDataSource = mockk<WeatherLocalDataSource>(relaxed = true)
         val remoteDataSource = mockk<WeatherYouRemoteDataSource>()

@@ -66,9 +66,13 @@ fun WeatherLocationList(
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
-    var reorderableDataList by remember { mutableStateOf(emptyList<WeatherLocation>()) }
+    var reorderableDataList by remember {
+        mutableStateOf(weatherLocationList.filter { !it.isCurrentLocation })
+    }
 
-    val currentLocation = weatherLocationList.firstOrNull { it.isCurrentLocation }
+    val currentLocation = remember(weatherLocationList) {
+        weatherLocationList.firstOrNull { it.isCurrentLocation }
+    }
     LaunchedEffect(weatherLocationList) {
         reorderableDataList = weatherLocationList.filter { !it.isCurrentLocation }
     }

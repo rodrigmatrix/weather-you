@@ -25,6 +25,9 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.domain.repository.SearchRepository
 import com.rodrigmatrix.weatheryou.domain.repository.WeatherRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import org.joda.time.DateTime
@@ -107,52 +110,64 @@ class WeatherRepositoryImpl(
     override fun fetchLocationsList(forceUpdate: Boolean): Flow<Unit> {
         return weatherLocalDataSource.getAllLocations()
             .map { weatherLocations ->
-                var currentLocationUpdated = false
-                var retryCount = 0
-                val maxRetries = 3
-                
-                while (!currentLocationUpdated && retryCount < maxRetries) {
-                    try {
-                        getOrUpdateCurrentLocation(
-                            forceUpdate = forceUpdate,
-                            hasLocationPermission = hasLocationPermission()
-                        )
-                        currentLocationUpdated = true
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        retryCount++
-                        if (retryCount < maxRetries) {
-                            delay(1000L * retryCount)
-                        } else {
-                            // Log the final failure
-                            firebaseAnalytics.logEvent("CURRENT_LOCATION_RETRY_FAILED", bundleOf(
-                                "retry_count" to retryCount,
-                                "error" to e.localizedMessage
-                            ))
+                coroutineScope {
+                    val currentLocationJob = async {
+                        var currentLocationUpdated = false
+                        var retryCount = 0
+                        val maxRetries = 3
+
+                        while (!currentLocationUpdated && retryCount < maxRetries) {
+                            try {
+                                getOrUpdateCurrentLocation(
+                                    forceUpdate = forceUpdate,
+                                    hasLocationPermission = hasLocationPermission()
+                                )
+                                currentLocationUpdated = true
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                retryCount++
+                                if (retryCount < maxRetries) {
+                                    delay(1000L * retryCount)
+                                } else {
+                                    firebaseAnalytics.logEvent(
+                                        "CURRENT_LOCATION_RETRY_FAILED",
+                                        bundleOf(
+                                            "retry_count" to retryCount,
+                                            "error" to e.localizedMessage
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
-                }
 
-                weatherLocations.forEach { weatherEntity ->
-                    try {
-                        getOrUpdateLocation(
-                            name = weatherEntity.name,
-                            latitude = weatherEntity.latitude,
-                            longitude = weatherEntity.longitude,
-                            countryCode = weatherEntity.countryCode,
-                            timeZone = weatherEntity.timeZone,
-                            forceUpdate = forceUpdate,
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        firebaseAnalytics.logEvent(
-                            "FETCH_LOCATION_ERROR",
-                            bundleOf("error" to e.localizedMessage),
-                        )
+                    val savedLocationJobs = weatherLocations.map { weatherEntity ->
+                        async {
+                            try {
+                                getOrUpdateLocation(
+                                    name = weatherEntity.name,
+                                    latitude = weatherEntity.latitude,
+                                    longitude = weatherEntity.longitude,
+                                    countryCode = weatherEntity.countryCode,
+                                    timeZone = weatherEntity.timeZone,
+                                    forceUpdate = forceUpdate,
+                                )
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                firebaseAnalytics.logEvent(
+                                    "FETCH_LOCATION_ERROR",
+                                    bundleOf("error" to e.localizedMessage),
+                                )
+                            }
+                        }
                     }
+
+                    currentLocationJob.await()
+                    savedLocationJobs.awaitAll()
                 }
+                Unit
             }
     }
 
@@ -314,22 +329,24 @@ class WeatherRepositoryImpl(
 
     override fun getLocationsList(): Flow<List<WeatherLocation>> {
         return combine(
-            weatherLocalDataSource.getAllLocations(),
+            weatherLocalDataSource.getAllLocations().distinctUntilChanged(),
             weatherLocalDataSource.getCurrentLocation()
-        ) { locationsList, currentLocationInfo ->
-            locationsList to currentLocationInfo
-        }.flatMapLatest { pair ->
-            val locations = pair.first.toMutableList()
-            var currentLocationFlow: Flow<WeatherLocation?>? = null
-            if (pair.second != null) {
-                currentLocationFlow = weatherLocalDataSource.getCurrentLocationWeather().map {
-                    it?.toWeatherLocation(id = -1, orderIndex = -1)
-                }
+                .map { it != null }
+                .distinctUntilChanged(),
+        ) { locationsList, hasCurrentLocation ->
+            locationsList to hasCurrentLocation
+        }.flatMapLatest { (locations, hasCurrentLocation) ->
+            val currentLocationFlow = if (hasCurrentLocation) {
+                weatherLocalDataSource.getCurrentLocationWeather()
+                    .distinctUntilChanged()
+                    .map { it?.toWeatherLocation(id = -1, orderIndex = -1) }
+            } else {
+                null
             }
             val locationDetailFlows = locations.map { location ->
-                weatherLocalDataSource.getWeather(location.latitude, location.longitude).map {
-                    it?.toWeatherLocation(id = location.id, orderIndex = location.orderIndex)
-                }
+                weatherLocalDataSource.getWeather(location.latitude, location.longitude)
+                    .distinctUntilChanged()
+                    .map { it?.toWeatherLocation(id = location.id, orderIndex = location.orderIndex) }
             } + if (currentLocationFlow != null) listOf(currentLocationFlow) else emptyList()
 
             if (locationDetailFlows.isEmpty()) {
@@ -337,7 +354,7 @@ class WeatherRepositoryImpl(
             } else {
                 combine(locationDetailFlows) {
                     it.filterNotNull()
-                }
+                }.distinctUntilChanged()
             }
         }
     }

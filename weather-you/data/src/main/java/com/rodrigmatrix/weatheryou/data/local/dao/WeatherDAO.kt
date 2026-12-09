@@ -21,4 +21,10 @@ interface WeatherDAO {
     
     @Query("DELETE FROM weather WHERE isCurrentLocation LIKE 1")
     suspend fun deleteCurrentLocationWeather()
+
+    @Transaction
+    suspend fun replaceCurrentLocationWeather(weather: WeatherEntity) {
+        deleteCurrentLocationWeather()
+        upsertWeather(weather)
+    }
 }

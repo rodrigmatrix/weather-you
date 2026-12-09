@@ -10,19 +10,26 @@ import kotlinx.coroutines.withContext
 
 class AppThemeManagerImpl(
     private val getAppSettingsUseCase: GetAppSettingsUseCase,
-    private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.Main
+    private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AppThemeManager {
 
     override suspend fun setAppTheme(enableFollowSystem: Boolean) {
+        val preference = withContext(ioDispatcher) {
+            getAppSettingsUseCase().firstOrNull()?.appThemePreference
+        }
+        val targetNightMode = when (preference) {
+            AppThemePreference.DARK -> MODE_NIGHT_YES
+            AppThemePreference.LIGHT -> MODE_NIGHT_NO
+            else -> if (enableFollowSystem) {
+                MODE_NIGHT_FOLLOW_SYSTEM
+            } else {
+                MODE_NIGHT_YES
+            }
+        }
         withContext(coroutineDispatcher) {
-            when (getAppSettingsUseCase().firstOrNull()?.appThemePreference) {
-                AppThemePreference.DARK -> setDefaultNightMode(MODE_NIGHT_YES)
-                AppThemePreference.LIGHT -> setDefaultNightMode(MODE_NIGHT_NO)
-                else -> if (enableFollowSystem) {
-                    setDefaultNightMode(MODE_NIGHT_FOLLOW_SYSTEM)
-                } else {
-                    setDefaultNightMode(MODE_NIGHT_YES)
-                }
+            if (getDefaultNightMode() != targetNightMode) {
+                setDefaultNightMode(targetNightMode)
             }
         }
     }

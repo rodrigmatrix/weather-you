@@ -19,6 +19,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.updateAll
+import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
@@ -54,6 +56,10 @@ import com.rodrigmatrix.weatheryou.presentation.navigation.WeatherHomeNavHost
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
 import com.rodrigmatrix.weatheryou.widgets.weather.CurrentWeatherWidget
 import com.rodrigmatrix.weatheryou.widgets.weather.animated.CurrentAnimatedWeatherWidget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -96,37 +102,44 @@ fun WeatherYouMobileApp(
         }
     }
     LaunchedEffect(Unit) {
-        getAppSettingsUseCase().collect {
-            colorMode = when (it.appColorPreference) {
-                AppColorPreference.DYNAMIC -> ColorMode.Dynamic
-                AppColorPreference.DEFAULT -> ColorMode.Default
-                AppColorPreference.MOSQUE -> ColorMode.Mosque
-                AppColorPreference.DARK_FERN -> ColorMode.DarkFern
-                AppColorPreference.FRESH_EGGPLANT -> ColorMode.FreshEggplant
-                AppColorPreference.CARMINE -> ColorMode.Carmine
-                AppColorPreference.CINNAMON -> ColorMode.Cinnamon
-                AppColorPreference.PERU_TAN -> ColorMode.PeruTan
-                AppColorPreference.GIGAS -> ColorMode.Gigas
-            }
-            themeMode = when (it.appThemePreference) {
-                AppThemePreference.SYSTEM_DEFAULT -> ThemeMode.Dark
-                AppThemePreference.LIGHT -> ThemeMode.Light
-                AppThemePreference.DARK -> ThemeMode.Dark
-            }
+        getAppSettingsUseCase()
+            .flowOn(Dispatchers.IO)
+            .distinctUntilChanged()
+            .catch { }
+            .collect {
+                colorMode = when (it.appColorPreference) {
+                    AppColorPreference.DYNAMIC -> ColorMode.Dynamic
+                    AppColorPreference.DEFAULT -> ColorMode.Default
+                    AppColorPreference.MOSQUE -> ColorMode.Mosque
+                    AppColorPreference.DARK_FERN -> ColorMode.DarkFern
+                    AppColorPreference.FRESH_EGGPLANT -> ColorMode.FreshEggplant
+                    AppColorPreference.CARMINE -> ColorMode.Carmine
+                    AppColorPreference.CINNAMON -> ColorMode.Cinnamon
+                    AppColorPreference.PERU_TAN -> ColorMode.PeruTan
+                    AppColorPreference.GIGAS -> ColorMode.Gigas
+                }
+                themeMode = when (it.appThemePreference) {
+                    AppThemePreference.SYSTEM_DEFAULT -> ThemeMode.Dark
+                    AppThemePreference.LIGHT -> ThemeMode.Light
+                    AppThemePreference.DARK -> ThemeMode.Dark
+                }
 
-            appThemeManager.setAppTheme(enableFollowSystem = false)
-            appSettings = it
-        }
+                appThemeManager.setAppTheme(enableFollowSystem = false)
+                appSettings = it
+            }
     }
 
-    navController.addOnDestinationChangedListener { _, destination, _ ->
-        currentDestination = destination.route.orEmpty()
+    DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            currentDestination = destination.route.orEmpty()
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose {
+            navController.removeOnDestinationChangedListener(listener)
+        }
     }
     val homeScreenNavigator = rememberListDetailPaneScaffoldNavigator<Int>(
         calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfo())
-    )
-    val particleTick = produceParticleTick(
-        appSettings.enableWeatherAnimations && currentDestination == HomeEntry.Locations.route
     )
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val customNavSuiteType = with (adaptiveInfo) {
@@ -137,6 +150,11 @@ fun WeatherYouMobileApp(
         }
     }
     val navSuiteType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
+    val shouldAnimateParticles = appSettings.enableWeatherAnimations &&
+        currentDestination == HomeEntry.Locations.route &&
+        (navSuiteType == NavigationSuiteType.NavigationRail ||
+            homeScreenNavigator.currentDestination?.contentKey != null)
+    val particleTick = produceParticleTick(shouldAnimateParticles)
     Box(Modifier.blur(blurValue).fillMaxSize()) {
         WeatherYouAppState(
             appSettings = appSettings,
@@ -185,7 +203,7 @@ fun WeatherYouMobileApp(
                                 homeViewState = homeViewState,
                                 navController = navController,
                                 onUpdateWidgets = {
-                                    coroutineScope.launch {
+                                    coroutineScope.launch(Dispatchers.IO) {
                                         CurrentWeatherWidget().updateAll(context)
                                         CurrentAnimatedWeatherWidget().updateAll(context)
                                     }
