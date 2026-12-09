@@ -63,6 +63,9 @@ android {
             excludes += '/META-INF/versions/9/OSGI-INF/MANIFEST.MF'
         }
     }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -113,6 +116,11 @@ dependencies {
 
     debugImplementation(libs.composeUiTooling)
     debugImplementation(libs.composeTestManifest)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.turbine)
+    testImplementation(libs.kotlin.coroutines.test)
 
     androidTestImplementation(libs.composeUiTestJunit)
 }

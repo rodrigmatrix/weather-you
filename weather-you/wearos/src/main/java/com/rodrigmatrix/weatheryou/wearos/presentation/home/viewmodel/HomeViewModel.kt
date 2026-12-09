@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -20,16 +21,17 @@ class HomeViewModel(
     private val updateLocationsUseCase: UpdateLocationsUseCase,
     private val getLocationsUseCase: GetLocationsUseCase,
     private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
-): ViewModel<HomeViewState, HomeViewEffect>(HomeViewState()) {
+) : ViewModel<HomeViewState, HomeViewEffect>(HomeViewState()) {
 
     init {
         loadLocations()
-        fetchLocations()
+        fetchLocations(forceUpdate = false)
     }
 
     private fun loadLocations() {
         viewModelScope.launch {
             getLocationsUseCase()
+                .distinctUntilChanged()
                 .flowOn(coroutineDispatcher)
                 .onStart { setState { it.copy(isLoading = true, error = null) } }
                 .catch { exception ->
@@ -63,13 +65,16 @@ class HomeViewModel(
         }
     }
 
-    fun fetchLocations() {
+    fun fetchLocations(forceUpdate: Boolean = true) {
         viewModelScope.launch {
-            updateLocationsUseCase()
+            updateLocationsUseCase(forceUpdate = forceUpdate)
                 .flowOn(coroutineDispatcher)
                 .catch { exception ->
-                    exception.handleError()
-                }.collect()
+                    if (viewState.value.weatherLocations.isEmpty()) {
+                        exception.handleError()
+                    }
+                }
+                .collect()
         }
     }
 
@@ -82,5 +87,3 @@ class HomeViewModel(
         setState { it.copy(error = errorString, isLoading = false) }
     }
 }
-
-

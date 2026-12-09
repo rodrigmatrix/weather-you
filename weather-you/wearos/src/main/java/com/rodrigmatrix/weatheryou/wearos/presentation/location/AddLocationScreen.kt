@@ -43,6 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.MaterialTheme
@@ -81,15 +84,18 @@ fun AddLocationScreen(
             }
         )
     }
-    LaunchedEffect(Unit) {
-        viewModel.viewEffect.collect { viewEffect ->
-            when (viewEffect) {
-                AddLocationViewEffect.LocationAdded -> navController.navigateUp()
-                is AddLocationViewEffect.ShowError -> {
-                    errorTitle = context.getString(viewEffect.string)
-                }
-                is AddLocationViewEffect.ShowErrorString -> {
-                    errorTitle = viewEffect.string
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.viewEffect.collect { viewEffect ->
+                when (viewEffect) {
+                    AddLocationViewEffect.LocationAdded -> navController.navigateUp()
+                    is AddLocationViewEffect.ShowError -> {
+                        errorTitle = context.getString(viewEffect.string)
+                    }
+                    is AddLocationViewEffect.ShowErrorString -> {
+                        errorTitle = viewEffect.string
+                    }
                 }
             }
         }

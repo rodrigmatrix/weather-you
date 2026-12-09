@@ -54,14 +54,16 @@ class CurrentWeatherComplicationProviderService : SuspendingComplicationDataSour
     }
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
-        val currentLocation = getLocationsUseCase.invoke()
-            .firstOrNull()
-            ?.minByOrNull { it.isCurrentLocation } ?: return null
-        val appSettings = getAppSettingsUseCase.invoke().firstOrNull() ?: return null
+        val currentLocation = runCatching {
+            getLocationsUseCase.invoke()
+                .firstOrNull()
+                ?.let { locations -> locations.firstOrNull { it.isCurrentLocation } ?: locations.firstOrNull() }
+        }.getOrNull() ?: return null
+        val appSettings = runCatching { getAppSettingsUseCase.invoke().firstOrNull() }.getOrNull()
         return generateComplication(
             type = request.complicationType,
             currentLocation = currentLocation,
-            temperaturePreference = TemperaturePreference.METRIC,
+            temperaturePreference = appSettings?.temperaturePreference ?: TemperaturePreference.METRIC,
         )
     }
 
