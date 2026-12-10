@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -405,34 +408,44 @@ fun WeatherContent(
                     CurrentConditions(weatherLocation)
                 }
                 item {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp)
+                    val upcomingHours = remember(weatherLocation.hours) {
+                        weatherLocation.hours.take(24)
+                    }
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        weatherLocation.hours.take(3).forEach {
-                            WeatherHour(it)
+                        items(upcomingHours) { hour ->
+                            WeatherHour(hour)
                         }
                     }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    WearFutureDaysForecast(days = weatherLocation.days)
                 }
                 item {
+                    WearWindCard(weatherLocation = weatherLocation)
+                }
+                item {
+                    WearHumidityCard(weatherLocation = weatherLocation)
+                }
+                item {
+                    WearPressureAndVisibilityRow(weatherLocation = weatherLocation)
+                }
+                item {
+                    Spacer(modifier = Modifier.height(6.dp))
                     UvIndex(uvIndex = weatherLocation.uvIndex)
                 }
                 item {
-                    Spacer(modifier = Modifier.height(20.dp))
-                }
-                item {
+                    Spacer(modifier = Modifier.height(6.dp))
                     SunriseSunset(
                         sunrise = weatherLocation.sunrise,
-                        sunset = weatherLocation.sunset
+                        sunset = weatherLocation.sunset,
                     )
                 }
                 item {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }
