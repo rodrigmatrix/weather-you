@@ -12,8 +12,8 @@ import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import java.math.RoundingMode
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.util.Locale
-import java.util.Locale.getDefault
 
 class WeatherKitRemoteMapper(
     private val weatherKitConditionMapper: WeatherKitConditionMapper
@@ -92,7 +92,7 @@ class WeatherKitRemoteMapper(
                 windSpeed = it.windSpeedAvg ?: 0.0,
                 humidity = hours.orEmpty().maxOfOrNull { it.humidity.toPercentage() } ?: 0.0,
                 sunrise = it.sunrise.toDateTime(timezone),
-                sunset = it.sunrise.toDateTime(timezone),
+                sunset = it.sunset.toDateTime(timezone),
                 precipitationAmount = it.precipitationAmount ?: 0.0,
                 snowfallAmount = it.snowfallAmount ?: 0.0,
                 solarNoon = it.solarNoon.toDateTime(timezone),
@@ -187,7 +187,7 @@ class WeatherKitRemoteMapper(
     }
 
     private fun Double?.round(): Double {
-        val df = DecimalFormat("#.##")
+        val df = DecimalFormat("#.##", DecimalFormatSymbols(Locale.US))
         df.roundingMode = RoundingMode.CEILING
         return try {
             df.format(this ?: 0.0).toDouble()
@@ -214,7 +214,7 @@ class WeatherKitRemoteMapper(
 
     private fun String?.toPressureTrend(): PressureTrend {
         return try {
-            PressureTrend.valueOf(this.orEmpty().replaceFirstChar { if (it.isLowerCase()) it.titlecase(getDefault()) else it.toString() })
+            PressureTrend.valueOf(this.orEmpty().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() })
         } catch (_: Exception) {
             PressureTrend.Steady
         }

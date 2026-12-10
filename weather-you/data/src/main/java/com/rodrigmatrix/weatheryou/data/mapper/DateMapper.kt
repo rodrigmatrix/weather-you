@@ -6,14 +6,28 @@ import org.joda.time.format.DateTimeFormat
 
 private const val DATE_PATTERN = "yyyy-MM-dd HH:mm:ss"
 
+internal fun resolveDateTimeZone(timezone: String?): DateTimeZone {
+    val zoneId = timezone?.trim().orEmpty()
+    if (zoneId.isEmpty()) {
+        return DateTimeZone.getDefault()
+    }
+    return runCatching { DateTimeZone.forID(zoneId) }
+        .getOrElse { DateTimeZone.getDefault() }
+}
+
 fun DateTime.toEntityString(): String {
     return this.toString(DATE_PATTERN)
 }
 
 fun String.toDateTime(timezone: String): DateTime {
-    return DateTime.parse(
-        this, DateTimeFormat.forPattern(DATE_PATTERN)
-    ).toDateTime(DateTimeZone.forID(timezone.ifEmpty { java.util.TimeZone.getDefault().id }))
+    val zone = resolveDateTimeZone(timezone)
+    return try {
+        DateTime.parse(
+            this, DateTimeFormat.forPattern(DATE_PATTERN)
+        ).toDateTime(zone)
+    } catch (_: Exception) {
+        this.toDateTime().toDateTime(zone)
+    }
 }
 
 fun String.toDateTime(): DateTime {
@@ -29,5 +43,5 @@ fun String.toDateTime(): DateTime {
 }
 
 fun String?.getCurrentTime(): DateTime {
-    return DateTime.now(DateTimeZone.forID(this))
+    return DateTime.now(resolveDateTimeZone(this))
 }

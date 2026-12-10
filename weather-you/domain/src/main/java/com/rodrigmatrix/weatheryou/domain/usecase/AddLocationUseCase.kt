@@ -24,8 +24,10 @@ class AddLocationUseCase(
         countryCode: String,
     ): Flow<Unit> {
         return flow {
-            val locationsCount = weatherRepository.getLocationsSize().first()
-            var maxLocations = getRemoteConfigLongUseCase(MAX_LOCATIONS_KEY).toInt()
+            val locationsCount = weatherRepository.getLocationsSize().firstOrNull() ?: 0
+            var maxLocations = runCatching {
+                getRemoteConfigLongUseCase(MAX_LOCATIONS_KEY).toInt()
+            }.getOrDefault(4)
             if (maxLocations <= 0) {
                 maxLocations = 4
             }
@@ -33,7 +35,7 @@ class AddLocationUseCase(
             val allowedLocations = if (isPremium) 10 else maxLocations
             if (locationsCount >= allowedLocations) {
                 throw LocationLimitException(allowedLocations)
-            } else{
+            } else {
                 emitAll(weatherRepository.addLocation(name, latitude, longitude, countryCode))
             }
         }

@@ -1,7 +1,6 @@
 package com.rodrigmatrix.weatheryou.settings.presentation.settings
 
 import androidx.lifecycle.viewModelScope
-import com.rodrigmatrix.weatheryou.core.extensions.catch
 import com.rodrigmatrix.weatheryou.core.viewmodel.ViewModel
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
@@ -10,6 +9,7 @@ import com.rodrigmatrix.weatheryou.settings.presentation.settings.model.AppColor
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.model.AppThemePreferenceOption
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -26,11 +26,13 @@ class SettingsViewModel(
 
     private fun loadPreferences() {
         viewModelScope.launch {
-            getAppSettingsUseCase().collect { appSettings ->
-                setState {
-                    it.copy(appSettings = appSettings)
+            getAppSettingsUseCase()
+                .catch { }
+                .collect { appSettings ->
+                    setState {
+                        it.copy(appSettings = appSettings)
+                    }
                 }
-            }
         }
     }
 
@@ -50,7 +52,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             setAppSettingsUseCase(newSettings)
                 .flowOn(coroutineDispatcher)
-                .catch()
+                .catch { }
                 .collect()
         }
         onDialogStateChanged(SettingsDialogState.HIDDEN)
@@ -63,7 +65,7 @@ class SettingsViewModel(
             )
             setAppSettingsUseCase(appSettings)
                 .flowOn(coroutineDispatcher)
-                .catch()
+                .catch { }
                 .collect()
         }
     }
@@ -75,7 +77,7 @@ class SettingsViewModel(
             )
             setAppSettingsUseCase(appSettings)
                 .flowOn(coroutineDispatcher)
-                .catch()
+                .catch { }
                 .collect()
         }
     }
@@ -87,7 +89,7 @@ class SettingsViewModel(
             )
             setAppSettingsUseCase(appSettings)
                 .flowOn(coroutineDispatcher)
-                .catch()
+                .catch { }
                 .collect()
         }
     }

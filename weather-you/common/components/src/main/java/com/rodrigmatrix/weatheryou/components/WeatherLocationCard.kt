@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +34,15 @@ fun WeatherLocationCardContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val formattedTime = remember(
+        weatherLocation.timeZone,
+        weatherLocation.currentTime,
+        weatherLocation.expirationDate,
+    ) {
+        weatherLocation.timeZone.getTimeZoneHourAndMinutes(context).ifEmpty {
+            weatherLocation.currentTime.getHourWithMinutesString(context)
+        }
+    }
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = modifier
@@ -47,9 +57,7 @@ fun WeatherLocationCardContent(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp)
             )
             Text(
-                text = weatherLocation.timeZone.getTimeZoneHourAndMinutes(context).ifEmpty {
-                    weatherLocation.currentTime.getHourWithMinutesString(context)
-                },
+                text = formattedTime,
                 style = WeatherYouTheme.typography.bodyMedium,
                 color = WeatherYouTheme.colorScheme.weatherTextColor,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp)

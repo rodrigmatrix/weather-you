@@ -13,8 +13,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +38,8 @@ import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.input.wearableExtender
 import com.rodrigmatrix.weatheryou.domain.model.SearchAutocompleteLocation
 import com.rodrigmatrix.weatheryou.wearos.R
+import com.rodrigmatrix.weatheryou.wearos.presentation.components.ErrorDialog
+import com.rodrigmatrix.weatheryou.wearos.presentation.navigation.WeatherYouNavigation
 
 private const val SearchInputKey = "location_search_input"
 
@@ -43,7 +49,9 @@ fun SearchLocationScreen(
     navController: NavController,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val viewState by viewModel.viewState.collectAsStateWithLifecycle()
+    var errorTitle by remember { mutableStateOf("") }
     val remoteInputs: List<RemoteInput> = listOf(
         RemoteInput.Builder(SearchInputKey)
             .setLabel("Location")
@@ -80,10 +88,33 @@ fun SearchLocationScreen(
         },
         onLocationClicked = {
             viewModel.addLocation(it)
-            navController.navigateUp()
         },
         modifier = modifier,
     )
+    if (errorTitle.isNotEmpty()) {
+        ErrorDialog(
+            error = errorTitle,
+            onTimeout = { errorTitle = "" },
+        )
+    }
+    LaunchedEffect(Unit) {
+        viewModel.viewEffect.collect { viewEffect ->
+            when (viewEffect) {
+                AddLocationViewEffect.LocationAdded -> {
+                    navController.popBackStack(
+                        route = WeatherYouNavigation.Home.route,
+                        inclusive = false,
+                    )
+                }
+                is AddLocationViewEffect.ShowError -> {
+                    errorTitle = context.getString(viewEffect.string)
+                }
+                is AddLocationViewEffect.ShowErrorString -> {
+                    errorTitle = viewEffect.string
+                }
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         launcher.launch(intent)
     }
@@ -120,7 +151,7 @@ fun SearchLocationScreen(
                 }
             }
         }
-        if (viewState.isLoadingLocations) {
+        if (viewState.isLoadingLocations || viewState.isAddingLocation) {
             item {
                 CircularProgressIndicator(
                     trackColor = MaterialTheme.colors.primary,

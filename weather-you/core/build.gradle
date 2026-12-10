@@ -28,6 +28,9 @@ android {
     composeOptions {
       kotlinCompilerExtensionVersion libs.versions.composeCompilerVersion.get()
     }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -44,4 +47,8 @@ dependencies {
     implementation platform(libs.compose.bom)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.turbine)
+    testImplementation(libs.kotlin.coroutines.test)
 }

@@ -28,6 +28,7 @@ class WeatherDetailsViewModel(
     init {
         viewModelScope.launch {
             getAppSettingsUseCase()
+                .catch { }
                 .collect { settings ->
                     setState {
                         it.copy(

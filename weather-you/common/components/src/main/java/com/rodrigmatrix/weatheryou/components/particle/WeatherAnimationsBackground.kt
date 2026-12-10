@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -31,6 +32,13 @@ fun WeatherAnimationsBackground(
     )
 }
 
+private data class WeatherAnimationVisualState(
+    val gradientColors: List<Color>,
+    val condition: WeatherCondition,
+    val isDaylight: Boolean,
+    val cloudCover: Double,
+)
+
 @Composable
 fun WeatherAnimationsBackground(
     weatherLocation: WeatherLocation,
@@ -38,26 +46,62 @@ fun WeatherAnimationsBackground(
     modifier: Modifier = Modifier,
     animateParticles: Boolean = true,
 ) {
+    val gradientList = remember(
+        weatherLocation.timeZone,
+        weatherLocation.currentCondition,
+        weatherLocation.sunrise,
+        weatherLocation.sunset,
+        weatherLocation.isDaylight,
+    ) {
+        weatherLocation.getGradientList()
+    }
+
+    if (!animateParticles) {
+        val brush = remember(gradientList) { Brush.linearGradient(gradientList) }
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(brush),
+        )
+        return
+    }
+
+    val visualState = remember(
+        gradientList,
+        weatherLocation.currentCondition,
+        weatherLocation.isDaylight,
+        weatherLocation.cloudCover,
+    ) {
+        WeatherAnimationVisualState(
+            gradientColors = gradientList,
+            condition = weatherLocation.currentCondition,
+            isDaylight = weatherLocation.isDaylight,
+            cloudCover = weatherLocation.cloudCover,
+        )
+    }
+
     Crossfade(
-        targetState = weatherLocation,
+        targetState = visualState,
         animationSpec = tween(durationMillis = 1200),
         modifier = modifier,
-    ) { targetWeatherLocation ->
-        val gradientList = targetWeatherLocation.getGradientList()
+    ) { targetState ->
+        val brush = remember(targetState.gradientColors) {
+            Brush.linearGradient(targetState.gradientColors)
+        }
         val contentModifier = Modifier
             .fillMaxSize()
-            .background(Brush.linearGradient(gradientList))
+            .background(brush)
 
         var cloudCount = 0
         var starCount = 20
-        var cloudsFraction = (targetWeatherLocation.cloudCover / 100.0).toFloat()
+        var cloudsFraction = (targetState.cloudCover / 100.0).toFloat()
         var starsFraction = 0.25f
         var isRaining = false
         var isSnowing = false
         var isHailing = false
         var isThunderstorm = false
 
-        when (targetWeatherLocation.currentCondition) {
+        when (targetState.condition) {
             WeatherCondition.Clear -> {
                 starCount = 50
             }
@@ -236,7 +280,7 @@ fun WeatherAnimationsBackground(
             isSnowing = isSnowing,
             isThunderstorm = isThunderstorm,
             isHailing = isHailing,
-            isDaylight = targetWeatherLocation.isDaylight,
+            isDaylight = targetState.isDaylight,
         )
     }
 }

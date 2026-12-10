@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +16,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -46,8 +50,10 @@ import androidx.wear.compose.material.Text
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
+import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
+import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.wearos.R
 import com.rodrigmatrix.weatheryou.wearos.presentation.home.viewmodel.HomeViewModel
@@ -89,15 +95,9 @@ fun HomeScreen(
             android.Manifest.permission.ACCESS_COARSE_LOCATION,
             android.Manifest.permission.ACCESS_FINE_LOCATION,
         ),
-        onPermissionsResult = {
-            if (it.all { it.value }) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    //onDialogStateChanged(HomeDialogState.BackgroundLocation)
-                } else {
-                    //onPermissionGranted()
-                }
-            } else {
-                //onPermissionGranted()
+        onPermissionsResult = { results ->
+            if (results.values.any { it }) {
+                viewModel.fetchLocations(forceUpdate = true)
             }
         }
     ),
@@ -113,11 +113,12 @@ fun HomeScreen(
         locationPermissionState = locationPermissionState,
         pagerState = pagerState,
         particleTick = particleTick,
-        onRefreshLocation = viewModel::fetchLocations,
+        onRefreshLocation = { viewModel.fetchLocations(forceUpdate = true) },
         onAddLocationChipClicked = {
             navController.navigate(WeatherYouNavigation.AddLocation.route)
         },
         onSettingsChipClicked = {
+            navController.navigate(WeatherYouNavigation.Settings.route)
         },
         onEditLocationsChipClicked = {
             navController.navigate(WeatherYouNavigation.EditLocations.route)
@@ -147,9 +148,14 @@ fun HomeScreen(
     onSettingsChipClicked: () -> Unit,
     onEditLocationsChipClicked: () -> Unit,
 ) {
+    val hasLocationPermission = locationPermissionState.permissions.any { it.status.isGranted }
     when {
-        locationPermissionState.allPermissionsGranted.not() -> {
-            RequestLocationPermission(locationPermissionState, onRefreshLocation)
+        !hasLocationPermission && viewState.weatherLocations.isEmpty() && !viewState.isLoading -> {
+            RequestLocationPermission(
+                permissionState = locationPermissionState,
+                onLocationPermissionChanged = onRefreshLocation,
+                onAddLocationClicked = onAddLocationChipClicked,
+            )
         }
         viewState.isLoading -> {
             Loading()
@@ -177,6 +183,7 @@ fun HomeScreen(
                             onAddLocationChipClicked = onAddLocationChipClicked,
                             onSettingsChipClicked = onSettingsChipClicked,
                             onEditLocationsChipClicked = onEditLocationsChipClicked,
+                            onRefreshLocationClicked = onRefreshLocation,
                         )
                     }
                     is HomePage.Weather -> {
@@ -196,6 +203,7 @@ fun HomeSettings(
     onAddLocationChipClicked: () -> Unit,
     onEditLocationsChipClicked: () -> Unit,
     onSettingsChipClicked: () -> Unit,
+    onRefreshLocationClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ScalingLazyColumn(
@@ -262,6 +270,29 @@ fun HomeSettings(
                     Icon(
                         painter = painterResource(id = com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_settings),
                         contentDescription = "settings",
+                        modifier = Modifier
+                            .size(ChipDefaults.IconSize)
+                            .wrapContentSize(align = Alignment.Center),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        item {
+            Chip(
+                onClick = onRefreshLocationClicked,
+                colors = ChipDefaults.secondaryChipColors(),
+                label = {
+                    Text(
+                        text = stringResource(R.string.try_again),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                icon = {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_refresh),
+                        contentDescription = stringResource(R.string.try_again),
                         modifier = Modifier
                             .size(ChipDefaults.IconSize)
                             .wrapContentSize(align = Alignment.Center),
@@ -351,8 +382,9 @@ fun WeatherContent(
     ) {
         Box {
             WeatherAnimationsBackground(
-                particleTick = particleTick,
+                particleTick = rememberUpdatedState(particleTick),
                 weatherLocation = weatherLocation,
+                animateParticles = LocalWeatherYouAppSettings.current.enableWeatherAnimations,
             )
             ScalingLazyColumn(
                 modifier = Modifier
@@ -376,34 +408,44 @@ fun WeatherContent(
                     CurrentConditions(weatherLocation)
                 }
                 item {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp)
+                    val upcomingHours = remember(weatherLocation.hours) {
+                        weatherLocation.hours.take(24)
+                    }
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        weatherLocation.hours.take(3).forEach {
-                            WeatherHour(it)
+                        items(upcomingHours) { hour ->
+                            WeatherHour(hour)
                         }
                     }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    WearFutureDaysForecast(days = weatherLocation.days)
                 }
                 item {
+                    WearWindCard(weatherLocation = weatherLocation)
+                }
+                item {
+                    WearHumidityCard(weatherLocation = weatherLocation)
+                }
+                item {
+                    WearPressureAndVisibilityRow(weatherLocation = weatherLocation)
+                }
+                item {
+                    Spacer(modifier = Modifier.height(6.dp))
                     UvIndex(uvIndex = weatherLocation.uvIndex)
                 }
                 item {
-                    Spacer(modifier = Modifier.height(20.dp))
-                }
-                item {
+                    Spacer(modifier = Modifier.height(6.dp))
                     SunriseSunset(
                         sunrise = weatherLocation.sunrise,
-                        sunset = weatherLocation.sunset
+                        sunset = weatherLocation.sunset,
                     )
                 }
                 item {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }

@@ -56,9 +56,11 @@ class PrecipitationChanceComplicationProviderService : SuspendingComplicationDat
     }
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
-        val currentLocation = getLocationsUseCase.invoke()
-            .firstOrNull()
-            ?.minByOrNull { it.isCurrentLocation } ?: return null
+        val currentLocation = runCatching {
+            getLocationsUseCase.invoke()
+                .firstOrNull()
+                ?.let { locations -> locations.firstOrNull { it.isCurrentLocation } ?: locations.firstOrNull() }
+        }.getOrNull() ?: return null
         return generateComplication(
             type = request.complicationType,
             currentLocation = currentLocation,

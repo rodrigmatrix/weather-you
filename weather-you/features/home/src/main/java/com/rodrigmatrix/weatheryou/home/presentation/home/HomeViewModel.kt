@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onCompletion
@@ -51,6 +52,9 @@ class HomeViewModel(
         updateLocations()
         viewModelScope.launch {
             getAppSettingsUseCase()
+                .flowOn(coroutineDispatcher)
+                .distinctUntilChanged()
+                .catch { }
                 .collect { settings ->
                     setState {
                         it.copy(
@@ -65,8 +69,14 @@ class HomeViewModel(
     fun loadLocations() {
         viewModelScope.launch {
             getLocationsUseCase()
+                .distinctUntilChanged()
                 .flowOn(coroutineDispatcher)
                 .onStart { setState { it.copy(isLoading = true) } }
+                .catch { exception ->
+                    firebaseAnalytics.logEvent("LOAD_LOCATIONS_ERROR", bundleOf("error" to exception.localizedMessage))
+                    setState { it.copy(isLoading = false) }
+                    exception.handleError()
+                }
                 .collect { weatherLocationsList ->
                     firebaseAnalytics.logEvent("LOADED_LOCATIONS",
                         bundleOf(
@@ -195,6 +205,7 @@ class HomeViewModel(
     ) {
         viewModelScope.launch {
             getLocationByLatLongUseCase(latitude, longitude)
+                .flowOn(coroutineDispatcher)
                 .catch { }
                 .firstOrNull { weatherLocation ->
                     if (weatherLocation != null) {

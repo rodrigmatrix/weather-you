@@ -13,6 +13,7 @@ import com.rodrigmatrix.weatheryou.addlocation.AddLocationViewEffect.LocationAdd
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationViewEffect.ShowError
 import com.rodrigmatrix.weatheryou.ads.manager.AdsManager
 import com.rodrigmatrix.weatheryou.domain.exception.LocationLimitException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -45,16 +46,17 @@ class AddLocationViewModel(
         activity: Activity,
         showAds: Boolean = true,
     ) {
-        if (viewState.value.isLoading) return
+        if (location == null || viewState.value.isLoading) return
         setState { it.copy(isLoading = true) }
         viewModelScope.launch {
-            adsManager.showRewardedInterstitial(
-                activity = activity,
-                showAd = showAds && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1,
-                flagId = "location_added_rewarded_interstitial_ad_id",
-                onRewardGranted = {
-                    viewModelScope.launch {
-                        if (location != null) {
+            try {
+                val shouldShowAd = showAds && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1
+                adsManager.showRewardedInterstitial(
+                    activity = activity,
+                    showAd = shouldShowAd,
+                    flagId = "location_added_rewarded_interstitial_ad_id",
+                    onRewardGranted = {
+                        viewModelScope.launch {
                             addLocationUseCase(
                                 location.name,
                                 location.lat,
@@ -66,14 +68,19 @@ class AddLocationViewModel(
                                     exception.handleError()
                                 }
                                 .collect {
+                                    setState { it.copy(isLoading = false) }
                                     checkForReviewRequest()
                                     firebaseAnalytics.logEvent("ADDED_LOCATION", bundleOf("name" to location.name))
                                     setEffect { LocationAdded }
                                 }
                         }
                     }
-                }
-            )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (exception: Exception) {
+                exception.handleError()
+            }
         }
     }
 
@@ -94,31 +101,38 @@ class AddLocationViewModel(
         if (viewState.value.isLoading) return
         setState { it.copy(isLoading = true) }
         viewModelScope.launch {
-            adsManager.showRewardedInterstitial(
-                activity = activity,
-                showAd = true,
-                flagId = "location_added_rewarded_interstitial_ad_id",
-                onRewardGranted = {
-                    viewModelScope.launch {
-                        addLocationUseCase(
-                            activity.getString(city.name),
-                            city.lat,
-                            city.long,
-                            city.countryCode,
-                        ).flowOn(coroutineDispatcher)
-                            .onStart { setState { it.copy(isLoading = true) } }
-                            .catch { exception ->
-                                firebaseAnalytics.logEvent("ADD_FAMOUS_LOCATION_ERROR", bundleOf("error" to exception.localizedMessage))
-                                exception.handleError()
-                            }
-                            .collect {
-                                checkForReviewRequest()
-                                firebaseAnalytics.logEvent("ADDED_FAMOUS_LOCATION", bundleOf("countryCode" to city.countryCode))
-                                setEffect { LocationAdded }
-                            }
+            try {
+                adsManager.showRewardedInterstitial(
+                    activity = activity,
+                    showAd = showAds,
+                    flagId = "location_added_rewarded_interstitial_ad_id",
+                    onRewardGranted = {
+                        viewModelScope.launch {
+                            addLocationUseCase(
+                                activity.getString(city.name),
+                                city.lat,
+                                city.long,
+                                city.countryCode,
+                            ).flowOn(coroutineDispatcher)
+                                .onStart { setState { it.copy(isLoading = true) } }
+                                .catch { exception ->
+                                    firebaseAnalytics.logEvent("ADD_FAMOUS_LOCATION_ERROR", bundleOf("error" to exception.localizedMessage))
+                                    exception.handleError()
+                                }
+                                .collect {
+                                    setState { it.copy(isLoading = false) }
+                                    checkForReviewRequest()
+                                    firebaseAnalytics.logEvent("ADDED_FAMOUS_LOCATION", bundleOf("countryCode" to city.countryCode))
+                                    setEffect { LocationAdded }
+                                }
+                        }
                     }
-                }
-            )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (exception: Exception) {
+                exception.handleError()
+            }
         }
     }
 

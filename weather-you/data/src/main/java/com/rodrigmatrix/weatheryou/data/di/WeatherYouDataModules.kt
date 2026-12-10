@@ -118,7 +118,7 @@ object WeatherYouDataModules {
     }
 
     private val repositoryModule = module {
-        factory<WeatherRepository> {
+        single<WeatherRepository> {
             WeatherRepositoryImpl(
                 weatherYouRemoteDataSource = get(),
                 weatherLocalDataSource = get(),
@@ -128,15 +128,15 @@ object WeatherYouDataModules {
                 firebaseAnalytics = get(),
             )
         }
-        factory<SearchRepository> {
+        single<SearchRepository> {
             SearchRepositoryImpl(
                 searchLocalDataSource = get(),
                 searchRemoteDataSource = get(),
                 famousCitiesMapper = FamousCitiesMapper(),
             )
         }
-        factory<SettingsRepository> { SettingsRepositoryImpl(settingsLocalDataSource = get()) }
-        factory<RemoteConfigRepository> {
+        single<SettingsRepository> { SettingsRepositoryImpl(settingsLocalDataSource = get()) }
+        single<RemoteConfigRepository> {
             RemoteConfigRepositoryImpl(remoteConfigDataSource = get())
         }
     }
@@ -170,7 +170,7 @@ object WeatherYouDataModules {
 //                }
 //            }
         }
-        factory<WeatherLocalDataSource> {
+        single<WeatherLocalDataSource> {
             WeatherLocalDataSourceImpl(
                 weatherDAO = get(),
                 widgetDataDao = get(),
@@ -200,7 +200,7 @@ object WeatherYouDataModules {
         single {
             androidApplication().weatherYouDataStore
         }
-        factory<SettingsLocalDataSource> {
+        single<SettingsLocalDataSource> {
             SettingsLocalDataSourceImpl(
                 dataStore = get(),
             )

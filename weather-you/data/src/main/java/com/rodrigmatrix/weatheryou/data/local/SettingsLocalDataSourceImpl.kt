@@ -16,11 +16,16 @@ import com.rodrigmatrix.weatheryou.domain.model.PressureUnitPreference
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCard
 import com.rodrigmatrix.weatheryou.domain.model.WindUnitPreference
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import java.util.Locale
 
@@ -39,32 +44,49 @@ internal const val WEATHER_CARD_LIST_KEY = "weather_card_list_key"
 
 class SettingsLocalDataSourceImpl(
     private val dataStore: DataStore<Preferences>,
+    private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SettingsLocalDataSource {
 
-    init {
-        runBlocking {
-            migrateIfNeeded()
+    private val migrationMutex = Mutex()
+    @Volatile
+    private var migrationCompleted = false
+
+    private suspend fun ensureMigrated() {
+        if (migrationCompleted) return
+        migrationMutex.withLock {
+            if (migrationCompleted) return
+            val currentPrefs = dataStore.data.first()
+            val settingsJson = currentPrefs[stringPreferencesKey(APP_SETTINGS_KEY)]
+
+            if (settingsJson != null) {
+                val oldSettings = runCatching {
+                    Json.decodeFromString<AppSettingsEntity>(settingsJson).mapToDomain()
+                }.getOrNull()
+                if (oldSettings != null) {
+                    writeSettings(oldSettings)
+                }
+                dataStore.edit { it.remove(stringPreferencesKey(APP_SETTINGS_KEY)) }
+            }
+            migrationCompleted = true
         }
     }
 
-    private suspend fun migrateIfNeeded() {
-        val currentPrefs = dataStore.data.first()
-        val settingsJson = currentPrefs[stringPreferencesKey(APP_SETTINGS_KEY)]
-
-        if (settingsJson != null) {
-            val oldSettings = Json.decodeFromString<AppSettingsEntity>(settingsJson).mapToDomain()
-            setAppSettings(oldSettings).first()
-            dataStore.edit { it.remove(stringPreferencesKey(APP_SETTINGS_KEY)) }
-        }
-    }
-
-    override fun getAppSettings(): Flow<AppSettings> {
-        return dataStore.data.map { preferences ->
-            createSettingsFromIndividualPrefs(preferences)
-        }
-    }
+    override fun getAppSettings(): Flow<AppSettings> = flow {
+        ensureMigrated()
+        emitAll(
+            dataStore.data.map { preferences ->
+                createSettingsFromIndividualPrefs(preferences)
+            }
+        )
+    }.flowOn(coroutineDispatcher)
 
     override fun setAppSettings(settings: AppSettings): Flow<Unit> = flow {
+        ensureMigrated()
+        writeSettings(settings)
+        emit(Unit)
+    }.flowOn(coroutineDispatcher)
+
+    private suspend fun writeSettings(settings: AppSettings) {
         dataStore.edit { preferences ->
             preferences[stringPreferencesKey(TEMPERATURE_KEY)] = settings.temperaturePreference.name
             preferences[stringPreferencesKey(WIND_UNIT_KEY)] = settings.windUnitPreference.name
@@ -76,7 +98,6 @@ class SettingsLocalDataSourceImpl(
             preferences[booleanPreferencesKey(THEME_COLOR_WEATHER_ANIMATIONS_KEY)] = settings.enableThemeColorWithWeatherAnimations
             preferences[stringPreferencesKey(WEATHER_CARD_LIST_KEY)] = settings.weatherCardList.joinToString(",") { it.name }
         }
-        emit(Unit)
     }
 
     private fun createSettingsFromIndividualPrefs(preferences: Preferences): AppSettings {
@@ -161,7 +182,7 @@ class SettingsLocalDataSourceImpl(
     override fun getIsPremiumUser(): Flow<Boolean> {
         return dataStore.data.map { preferences ->
             preferences[booleanPreferencesKey(IS_PREMIUM_USER_KEY)] ?: false
-        }
+        }.flowOn(coroutineDispatcher)
     }
 
     override fun setIsPremiumUser(premium: Boolean): Flow<Unit> = flow {
@@ -169,7 +190,7 @@ class SettingsLocalDataSourceImpl(
             preferences[booleanPreferencesKey(IS_PREMIUM_USER_KEY)] = premium
         }
         emit(Unit)
-    }
+    }.flowOn(coroutineDispatcher)
 
     private inline fun <reified T : Enum<T>> safeEnumValueOf(name: String?, default: T): T {
         return try {
