@@ -22,6 +22,7 @@ class AddLocationUseCase(
         latitude: Double,
         longitude: Double,
         countryCode: String,
+        ignoreLocationLimit: Boolean = false,
     ): Flow<Unit> {
         return flow {
             val locationsCount = weatherRepository.getLocationsSize().first()
@@ -31,9 +32,9 @@ class AddLocationUseCase(
             }
             val isPremium = settingsRepository.getIsPremiumUser().firstOrNull() == true
             val allowedLocations = if (isPremium) 10 else maxLocations
-            if (locationsCount >= allowedLocations) {
+            if (!ignoreLocationLimit && locationsCount >= allowedLocations) {
                 throw LocationLimitException(allowedLocations)
-            } else{
+            } else {
                 emitAll(weatherRepository.addLocation(name, latitude, longitude, countryCode))
             }
         }

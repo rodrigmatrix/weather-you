@@ -163,3 +163,41 @@ private fun ExpressiveConditionsSheetPreview() {
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Preview(name = "Expressive Moon Page · Fullscreen Blur", device = Devices.PIXEL_7, showSystemUi = true)
+@Composable
+private fun ExpressiveMoonFullscreenPreview() {
+    val location = PreviewWeatherLocation.copy(
+        days = PreviewFutureDaysForecast,
+        hours = PreviewHourlyForecast,
+    )
+    WeatherYouTheme(
+        themeMode = ThemeMode.Dark,
+        colorMode = ColorMode.Default,
+        themeSettings = ThemeSettings(showWeatherAnimations = true, enableExpressiveUi = true),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF141C2E), Color(0xFF23324E), Color(0xFF101624)),
+                    ),
+                ),
+        ) {
+            ExpressiveConditionsSheetContent(
+                viewState = ConditionsViewState(
+                    weatherLocation = location,
+                    day = PreviewFutureDaysForecast.first(),
+                    type = ConditionType.Moon,
+                ),
+                scrollState = rememberScrollState(),
+                onClick = { },
+                onTypeChange = { },
+                onTemperatureTypeChange = { },
+                onCloseClicked = { },
+            )
+        }
+    }
+}

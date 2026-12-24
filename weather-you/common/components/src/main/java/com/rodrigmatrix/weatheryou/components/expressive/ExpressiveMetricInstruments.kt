@@ -35,12 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -530,156 +533,194 @@ fun ExpressivePrecipitationCard(
 fun ExpressiveMoonCard(
     moonPhase: MoonPhase,
     modifier: Modifier = Modifier,
+    moonrise: DateTime? = null,
+    moonset: DateTime? = null,
+    onClick: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
-    val trackColor = WeatherYouExpressiveTokens.trackColor()
-    val phaseName = moonPhase.name.replace(Regex("([a-z])([A-Z])"), "$1 $2")
-    val (illuminationPct, phaseSubtitle) = when (moonPhase) {
-        MoonPhase.New -> 0 to "New moon · Dark sky"
-        MoonPhase.WaxingCrescent -> 22 to "22% illuminated · Growing"
-        MoonPhase.FirstQuarter -> 50 to "50% illuminated · Half moon"
-        MoonPhase.WaxingGibbous -> 84 to "84% illuminated · Near full"
-        MoonPhase.Full -> 100 to "100% illuminated · Full moon"
-        MoonPhase.WaningGibbous -> 78 to "78% illuminated · Waning"
-        MoonPhase.ThirdQuarter -> 50 to "50% illuminated · Half moon"
-        MoonPhase.WaningCrescent -> 18 to "18% illuminated · Crescent"
-    }
+    val phaseName = moonPhase.displayName()
+    val illumination = moonPhase.illuminationPercent()
+    val riseText = moonrise?.getHourWithMinutesString(context) ?: "—"
+    val setText = moonset?.getHourWithMinutesString(context) ?: "—"
 
-    ExpressiveWeatherCard(modifier = modifier) {
+    ExpressiveWeatherCard(
+        onClick = onClick,
+        modifier = modifier,
+    ) {
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.moon),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.NightsStay,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(16.dp),
+                )
+            },
+            trailingAction = {
+                Text(
+                    text = "$illumination%",
+                    color = WeatherYouExpressiveTokens.accentColor(),
+                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                )
+            },
+        )
+        Spacer(Modifier.height(10.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.NightsStay,
-                        contentDescription = null,
-                        tint = mutedColor,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        text = "Moon phase",
-                        color = mutedColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
                 Text(
                     text = phaseName,
                     color = primaryColor,
-                    fontSize = 15.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                 )
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    text = phaseSubtitle,
+                    text = "${stringResource(DomainR.string.moonrise)} $riseText  ·  ${stringResource(DomainR.string.moonset)} $setText",
                     color = mutedColor,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(top = 2.dp),
+                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 13.sp),
+                    maxLines = 1,
                 )
             }
-            Canvas(modifier = Modifier.size(42.dp)) {
-                val r = size.minDimension / 2f - 2.dp.toPx()
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val moonGold = Color(0xFFF4D37B)
-                val darkDisk = Color(0xFF1A2538)
+            ExpressiveMoonSphere(
+                moonPhase = moonPhase,
+                modifier = Modifier.size(56.dp),
+            )
+        }
+    }
+}
 
-                // Base dark disk
-                drawCircle(color = trackColor, radius = r, center = center)
+fun MoonPhase.displayName(): String = when (this) {
+    MoonPhase.New -> "New Moon"
+    MoonPhase.WaxingCrescent -> "Waxing Crescent"
+    MoonPhase.FirstQuarter -> "First Quarter"
+    MoonPhase.WaxingGibbous -> "Waxing Gibbous"
+    MoonPhase.Full -> "Full Moon"
+    MoonPhase.WaningGibbous -> "Waning Gibbous"
+    MoonPhase.ThirdQuarter -> "Third Quarter"
+    MoonPhase.WaningCrescent -> "Waning Crescent"
+}
 
-                when (moonPhase) {
-                    MoonPhase.New -> {
-                        drawCircle(color = darkDisk, radius = r, center = center)
-                    }
-                    MoonPhase.Full -> {
-                        drawCircle(color = moonGold, radius = r, center = center)
-                    }
-                    MoonPhase.FirstQuarter -> {
-                        drawArc(
-                            color = moonGold,
-                            startAngle = -90f,
-                            sweepAngle = 180f,
-                            useCenter = true,
-                            topLeft = Offset(center.x - r, center.y - r),
-                            size = Size(r * 2f, r * 2f),
-                        )
-                    }
-                    MoonPhase.ThirdQuarter -> {
-                        drawArc(
-                            color = moonGold,
-                            startAngle = 90f,
-                            sweepAngle = 180f,
-                            useCenter = true,
-                            topLeft = Offset(center.x - r, center.y - r),
-                            size = Size(r * 2f, r * 2f),
-                        )
-                    }
-                    MoonPhase.WaxingCrescent -> {
-                        drawArc(
-                            color = moonGold,
-                            startAngle = -90f,
-                            sweepAngle = 180f,
-                            useCenter = true,
-                            topLeft = Offset(center.x - r, center.y - r),
-                            size = Size(r * 2f, r * 2f),
-                        )
-                        drawOval(
-                            color = darkDisk,
-                            topLeft = Offset(center.x - r * 0.55f, center.y - r),
-                            size = Size(r * 1.1f, r * 2f),
-                        )
-                    }
-                    MoonPhase.WaningCrescent -> {
-                        drawArc(
-                            color = moonGold,
-                            startAngle = 90f,
-                            sweepAngle = 180f,
-                            useCenter = true,
-                            topLeft = Offset(center.x - r, center.y - r),
-                            size = Size(r * 2f, r * 2f),
-                        )
-                        drawOval(
-                            color = darkDisk,
-                            topLeft = Offset(center.x - r * 0.55f, center.y - r),
-                            size = Size(r * 1.1f, r * 2f),
-                        )
-                    }
-                    MoonPhase.WaxingGibbous -> {
-                        drawArc(
-                            color = moonGold,
-                            startAngle = -90f,
-                            sweepAngle = 180f,
-                            useCenter = true,
-                            topLeft = Offset(center.x - r, center.y - r),
-                            size = Size(r * 2f, r * 2f),
-                        )
-                        drawOval(
-                            color = moonGold,
-                            topLeft = Offset(center.x - r * 0.55f, center.y - r),
-                            size = Size(r * 1.1f, r * 2f),
-                        )
-                    }
-                    MoonPhase.WaningGibbous -> {
-                        drawArc(
-                            color = moonGold,
-                            startAngle = 90f,
-                            sweepAngle = 180f,
-                            useCenter = true,
-                            topLeft = Offset(center.x - r, center.y - r),
-                            size = Size(r * 2f, r * 2f),
-                        )
-                        drawOval(
-                            color = moonGold,
-                            topLeft = Offset(center.x - r * 0.55f, center.y - r),
-                            size = Size(r * 1.1f, r * 2f),
-                        )
-                    }
+fun MoonPhase.illuminationPercent(): Int = when (this) {
+    MoonPhase.New -> 1
+    MoonPhase.WaxingCrescent -> 24
+    MoonPhase.FirstQuarter -> 50
+    MoonPhase.WaxingGibbous -> 84
+    MoonPhase.Full -> 100
+    MoonPhase.WaningGibbous -> 88
+    MoonPhase.ThirdQuarter -> 50
+    MoonPhase.WaningCrescent -> 20
+}
+
+/**
+ * Sculpted textured Moon sphere with lunar maria craters and accurate illumination shadow.
+ * Shared between [ExpressiveMoonCard] and the fullscreen Moon page.
+ */
+@Composable
+fun ExpressiveMoonSphere(
+    moonPhase: MoonPhase,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val r = size.minDimension / 2f - 2.dp.toPx()
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val circlePath = Path().apply {
+            addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r))
+        }
+
+        // Base lunar surface with subtle 3D sphere shading
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFE6E8EC),
+                    Color(0xFFC2C6CE),
+                    Color(0xFF8B909B),
+                ),
+                center = Offset(c.x - r * 0.22f, c.y - r * 0.22f),
+                radius = r * 1.25f,
+            ),
+            radius = r,
+            center = c,
+        )
+
+        // Subtle lunar maria & crater texture clipped to sphere
+        clipPath(circlePath) {
+            val maria = listOf(
+                Triple(-0.28f, -0.22f, 0.34f),
+                Triple(0.18f, -0.14f, 0.26f),
+                Triple(-0.12f, 0.26f, 0.28f),
+                Triple(0.32f, 0.22f, 0.20f),
+                Triple(-0.42f, 0.14f, 0.18f),
+                Triple(0.04f, -0.42f, 0.16f),
+            )
+            maria.forEach { (dx, dy, rm) ->
+                drawCircle(
+                    color = Color(0xFF5D626E).copy(alpha = 0.28f),
+                    radius = r * rm,
+                    center = Offset(c.x + dx * r, c.y + dy * r),
+                )
+            }
+            val craters = listOf(
+                Triple(0.24f, -0.30f, 0.08f),
+                Triple(-0.34f, -0.04f, 0.07f),
+                Triple(0.10f, 0.36f, 0.09f),
+                Triple(-0.18f, 0.08f, 0.06f),
+            )
+            craters.forEach { (dx, dy, rm) ->
+                drawCircle(
+                    color = Color(0xFF474C56).copy(alpha = 0.24f),
+                    radius = r * rm,
+                    center = Offset(c.x + dx * r, c.y + dy * r),
+                )
+            }
+
+            // Accurate phase shadow overlay
+            val shadow = Color(0xDF121824)
+            when (moonPhase) {
+                MoonPhase.Full -> Unit
+                MoonPhase.New -> drawCircle(color = shadow, radius = r, center = c)
+                MoonPhase.FirstQuarter -> drawRect(
+                    color = shadow,
+                    topLeft = Offset(c.x - r, c.y - r),
+                    size = Size(r, r * 2f),
+                )
+                MoonPhase.ThirdQuarter -> drawRect(
+                    color = shadow,
+                    topLeft = Offset(c.x, c.y - r),
+                    size = Size(r, r * 2f),
+                )
+                MoonPhase.WaxingCrescent -> {
+                    drawRect(color = shadow, topLeft = Offset(c.x - r, c.y - r), size = Size(r, r * 2f))
+                    drawOval(color = shadow, topLeft = Offset(c.x - r * 0.55f, c.y - r), size = Size(r * 1.1f, r * 2f))
+                }
+                MoonPhase.WaningCrescent -> {
+                    drawRect(color = shadow, topLeft = Offset(c.x, c.y - r), size = Size(r, r * 2f))
+                    drawOval(color = shadow, topLeft = Offset(c.x - r * 0.55f, c.y - r), size = Size(r * 1.1f, r * 2f))
+                }
+                MoonPhase.WaxingGibbous -> {
+                    drawOval(color = shadow, topLeft = Offset(c.x - r * 1.48f, c.y - r), size = Size(r * 1.1f, r * 2f))
+                }
+                MoonPhase.WaningGibbous -> {
+                    drawOval(color = shadow, topLeft = Offset(c.x + r * 0.38f, c.y - r), size = Size(r * 1.1f, r * 2f))
                 }
             }
         }
+
+        // Crisp subtle lunar rim
+        drawCircle(
+            color = Color.White.copy(alpha = 0.22f),
+            radius = r,
+            center = c,
+            style = Stroke(width = 1.dp.toPx()),
+        )
     }
 }

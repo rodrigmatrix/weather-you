@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -12,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,12 +21,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -35,12 +42,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.ui.graphics.graphicsLayer
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveMoonSphere
+import com.rodrigmatrix.weatheryou.components.expressive.displayName
+import com.rodrigmatrix.weatheryou.components.expressive.illuminationPercent
+import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -114,6 +127,73 @@ private data class ExpressiveSheetPayload(
  * spring-morphing DaysSelector, emphasized Hero Readout, interactive scrubbable
  * Canvas chart with gliding ChartPopupHeader, 2-column quick stats, and Daily Summary.
  */
+/**
+ * 1:1 In-window synchronized spring-animated fullscreen blurred overlay.
+ * Avoids Android ModalBottomSheet separate-window stutter and pairs directly
+ * with WeatherDetailsScreen's animated 0dp->18dp background blur & 0.955x scale.
+ */
+@Composable
+fun ExpressiveConditionsOverlay(
+    viewState: ConditionsViewState,
+    progress: Float,
+    isOpen: Boolean,
+    scrollState: ScrollState,
+    onDismissRequest: () -> Unit,
+    onTypeChange: (ConditionType) -> Unit,
+    onClick: (WeatherDay) -> Unit,
+    onTemperatureTypeChange: (TemperatureType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(enabled = isOpen) {
+        onDismissRequest()
+    }
+
+    val clamped = progress.coerceIn(0f, 1f)
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+    ) {
+        val fullHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        val dismissInteraction = remember { MutableInteractionSource() }
+
+        // Scrim backdrop
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF080C16).copy(alpha = 0.40f * clamped))
+                .clickable(
+                    interactionSource = dismissInteraction,
+                    indication = null,
+                    enabled = isOpen,
+                    onClick = onDismissRequest,
+                ),
+        )
+
+        // 92% Fullscreen Frosted Sheet sliding smoothly with spatial spring
+        Surface(
+            shape = WeatherYouExpressiveTokens.SheetTopShape,
+            color = Color(0xC80E182C),
+            border = BorderStroke(1.dp, Color(0x28FFFFFF)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.92f)
+                .graphicsLayer {
+                    translationY = (1f - progress) * fullHeightPx
+                },
+        ) {
+            ExpressiveConditionsSheetContent(
+                viewState = viewState,
+                scrollState = scrollState,
+                onClick = onClick,
+                onTypeChange = onTypeChange,
+                onTemperatureTypeChange = onTemperatureTypeChange,
+                onCloseClicked = onDismissRequest,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExpressiveConditionsBottomSheet(
@@ -286,7 +366,18 @@ fun ExpressiveConditionsSheetContent(
             }
         }
 
-        // 2. Spring-Morphing DaysSelector Pill Strip
+        // 2. Moon Page (Apple Weather style) OR Standard Condition Chart Page
+        if (viewState.type == ConditionType.Moon) {
+            ExpressiveMoonFullscreenContent(
+                day = day,
+                days = weatherLocation.days,
+                onSelectDay = onClick,
+                context = context,
+            )
+            return@Column
+        }
+
+        // Standard Condition Page: Spring-Morphing DaysSelector Pill Strip
         ExpressiveDaysSelector(
             selectedDay = day,
             days = weatherLocation.days,
@@ -733,6 +824,21 @@ private fun buildExpressiveSheetPayload(
                 insightBody = "Golden hour begins roughly 35 minutes before sunset.",
             )
         }
+        ConditionType.Moon -> {
+            ExpressiveSheetPayload(
+                heroValue = day.moonPhase.displayName(),
+                subtitle = "${day.moonPhase.illuminationPercent()}% illuminated",
+                chartValues = emptyList(),
+                chartLabels = emptyList(),
+                valueFormatter = { "" },
+                stat1Label = "Moonrise",
+                stat1Value = day.moonrise?.getHourWithMinutesString(context) ?: "—",
+                stat2Label = "Moonset",
+                stat2Value = day.moonset?.getHourWithMinutesString(context) ?: "—",
+                insightTitle = "Lunar Phase",
+                insightBody = "Moon phase details for ${day.dateTime.getFullDate()}.",
+            )
+        }
         ConditionType.Conditions -> {
             val vals = if (hours.isNotEmpty()) hours.map { it.temperature.toFloat() }
             else listOf(
@@ -768,6 +874,200 @@ private fun ConditionType.toMaterialIcon(): ImageVector = when (this) {
     ConditionType.Visibility -> Icons.Rounded.Visibility
     ConditionType.Pressure -> Icons.Rounded.Speed
     ConditionType.SunriseSunset -> Icons.Rounded.WbTwilight
+    ConditionType.Moon -> Icons.Rounded.NightsStay
+}
+
+/**
+ * Apple-Weather-inspired Fullscreen Moon Page inside the blurred Expressive overlay:
+ * Sculpted Moon sphere, phase title + date, interactive scrubbable timeline ruler,
+ * and hairline-divided illumination / moonset / moonrise / next full moon / distance rows.
+ */
+@Composable
+private fun ExpressiveMoonFullscreenContent(
+    day: WeatherDay,
+    days: List<WeatherDay>,
+    onSelectDay: (WeatherDay) -> Unit,
+    context: android.content.Context,
+) {
+    val selectedIdx = days.indexOf(day).coerceAtLeast(0)
+    val daysToFull = remember(day.moonPhase) {
+        when (day.moonPhase) {
+            MoonPhase.Full -> 29
+            MoonPhase.WaningGibbous -> 25
+            MoonPhase.ThirdQuarter -> 22
+            MoonPhase.WaningCrescent -> 18
+            MoonPhase.New -> 15
+            MoonPhase.WaxingCrescent -> 11
+            MoonPhase.FirstQuarter -> 7
+            MoonPhase.WaxingGibbous -> 3
+        }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+    ) {
+        Spacer(Modifier.height(8.dp))
+
+        // Large Sculpted Moon Sphere
+        ExpressiveMoonSphere(
+            moonPhase = day.moonPhase,
+            modifier = Modifier.size(168.dp),
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        Crossfade(targetState = day.moonPhase.displayName(), label = "moonPhaseName") { phaseTitle ->
+            Text(
+                text = phaseTitle,
+                color = Color.White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = day.dateTime.getFullDate(),
+            color = Color(0xCCEBF4FF),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        // Interactive Scrubbable Day Timeline Ruler
+        if (days.isNotEmpty()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(days) {
+                        detectTapGestures { offset ->
+                            val idx = ((offset.x / size.width) * days.lastIndex)
+                                .roundToInt()
+                                .coerceIn(0, days.lastIndex)
+                            onSelectDay(days[idx])
+                        }
+                    }
+                    .pointerInput(days) {
+                        detectHorizontalDragGestures { change, _ ->
+                            val idx = ((change.position.x / size.width) * days.lastIndex)
+                                .roundToInt()
+                                .coerceIn(0, days.lastIndex)
+                            onSelectDay(days[idx])
+                        }
+                    },
+            ) {
+                // Ruler ticks + pointer triangle
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp),
+                ) {
+                    val tickCount = 41
+                    val stepX = size.width / (tickCount - 1)
+                    for (i in 0 until tickCount) {
+                        val isMajor = i % 8 == 0
+                        val x = i * stepX
+                        drawLine(
+                            color = Color.White.copy(alpha = if (isMajor) 0.85f else 0.28f),
+                            start = Offset(x, if (isMajor) 4.dp.toPx() else 9.dp.toPx()),
+                            end = Offset(x, size.height - 2.dp.toPx()),
+                            strokeWidth = if (isMajor) 2.dp.toPx() else 1.2.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                    val selFrac = selectedIdx.toFloat() / days.lastIndex.coerceAtLeast(1)
+                    val ptrX = selFrac * size.width
+                    val tri = Path().apply {
+                        moveTo(ptrX, 14.dp.toPx())
+                        lineTo(ptrX - 6.dp.toPx(), 2.dp.toPx())
+                        lineTo(ptrX + 6.dp.toPx(), 2.dp.toPx())
+                        close()
+                    }
+                    drawPath(path = tri, color = Color.White)
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    days.take(5).forEachIndexed { idx, d ->
+                        val active = idx == selectedIdx
+                        Text(
+                            text = if (idx == 0) "TODAY" else d.dateTime.getDayString().uppercase(),
+                            color = if (active) Color.White else Color(0x99EBF4FF),
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { onSelectDay(d) }
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        // Apple-Weather-style Hairline-Divided Lunar Metric Rows
+        MoonDetailRow(label = "Illumination", value = "${day.moonPhase.illuminationPercent()}%")
+        MoonDetailRow(
+            label = "Moonset",
+            value = day.moonset?.getHourWithMinutesString(context) ?: "—",
+        )
+        MoonDetailRow(
+            label = "Moonrise",
+            value = day.moonrise?.getHourWithMinutesString(context) ?: "—",
+        )
+        MoonDetailRow(label = "Next Full Moon", value = "$daysToFull DAYS")
+        MoonDetailRow(label = "Distance", value = "357,065 km", showDivider = false)
+
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun MoonDetailRow(
+    label: String,
+    value: String,
+    showDivider: Boolean = true,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 13.dp),
+        ) {
+            Text(
+                text = label,
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = value,
+                color = Color.White,
+                style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+            )
+        }
+        if (showDivider) {
+            HorizontalDivider(color = Color(0x24FFFFFF))
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

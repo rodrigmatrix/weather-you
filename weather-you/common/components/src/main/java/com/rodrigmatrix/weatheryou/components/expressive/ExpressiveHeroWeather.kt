@@ -129,7 +129,7 @@ fun ExpressiveHeroWeather(
                     Text(
                         text = weatherLocation.name,
                         color = primaryColor,
-                        fontSize = if (compact) 18.sp else 22.sp,
+                        fontSize = if (compact) 20.sp else 24.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.4).sp,
                         maxLines = 1,
@@ -195,20 +195,20 @@ fun ExpressiveHeroWeather(
                 Text(
                     text = conditionText,
                     color = primaryColor,
-                    fontSize = if (compact) 14.sp else 16.sp,
+                    fontSize = if (compact) 15.sp else 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
 
                 Text(
                     text = "${stringResource(DomainR.string.feels_like_x, activeFeelsC.temperatureString())}  ·  " +
                         "H ${weatherLocation.maxTemperature.temperatureString()}  " +
                         "L ${weatherLocation.lowestTemperature.temperatureString()}",
                     color = mutedColor,
-                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle,
+                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

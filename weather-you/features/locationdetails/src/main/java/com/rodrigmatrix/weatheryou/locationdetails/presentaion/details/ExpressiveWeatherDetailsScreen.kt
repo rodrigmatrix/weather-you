@@ -438,6 +438,13 @@ fun ExpressiveWeatherDetailsContent(
 
                     WeatherCard.Moon -> ExpressiveMoonCard(
                         moonPhase = firstDay?.moonPhase ?: MoonPhase.Full,
+                        moonrise = firstDay?.moonrise,
+                        moonset = firstDay?.moonset,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.Moon, TemperatureType.Actual)
+                            }
+                        },
                         modifier = dragModifier,
                     )
 

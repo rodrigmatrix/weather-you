@@ -88,7 +88,7 @@ fun WeatherYouMobileApp(
     val conditionsScaffoldState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
-    val blurValue = if (conditionsScaffoldState.currentValue == SheetValue.Hidden) {
+    val blurValue = if (appSettings.enableExpressiveUi || conditionsScaffoldState.currentValue == SheetValue.Hidden) {
         0.dp
     } else {
         64.dp

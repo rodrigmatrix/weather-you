@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.addlocation
 
 import android.app.Activity
+import android.content.pm.ApplicationInfo
 import androidx.core.os.bundleOf
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -42,20 +43,22 @@ class AddLocationViewModel(
         activity: Activity,
         showAds: Boolean = true,
     ) {
+        val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         setState { it.copy(isLoading = true) }
         viewModelScope.launch {
             adsManager.showRewardedInterstitial(
                 activity = activity,
-                showAd = showAds && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1,
+                showAd = !isDebugApp && showAds && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1,
                 flagId = "location_added_rewarded_interstitial_ad_id",
                 onRewardGranted = {
                     viewModelScope.launch {
                         if (location != null) {
                             addLocationUseCase(
-                                location.name,
-                                location.lat,
-                                location.long,
-                                location.countryCode,
+                                name = location.name,
+                                latitude = location.lat,
+                                longitude = location.long,
+                                countryCode = location.countryCode,
+                                ignoreLocationLimit = isDebugApp,
                             ).flowOn(coroutineDispatcher)
                                 .onStart { setState { it.copy(isLoading = true) } }
                                 .catch { exception ->
@@ -87,19 +90,21 @@ class AddLocationViewModel(
     }
 
     fun addFamousLocation(city: City, activity: Activity, showAds: Boolean = true) {
+        val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         setState { it.copy(isLoading = true) }
         viewModelScope.launch {
             adsManager.showRewardedInterstitial(
                 activity = activity,
-                showAd = true,
+                showAd = !isDebugApp && showAds,
                 flagId = "location_added_rewarded_interstitial_ad_id",
                 onRewardGranted = {
                     viewModelScope.launch {
                         addLocationUseCase(
-                            activity.getString(city.name),
-                            city.lat,
-                            city.long,
-                            city.countryCode,
+                            name = activity.getString(city.name),
+                            latitude = city.lat,
+                            longitude = city.long,
+                            countryCode = city.countryCode,
+                            ignoreLocationLimit = isDebugApp,
                         ).flowOn(coroutineDispatcher)
                             .onStart { setState { it.copy(isLoading = true) } }
                             .catch { exception ->

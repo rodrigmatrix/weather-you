@@ -118,13 +118,12 @@ fun ExpressiveSectionHeader(
     ) {
         if (leadingIcon != null) {
             leadingIcon()
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
         }
         Text(
             text = title,
-            color = WeatherYouExpressiveTokens.mutedContentColor(),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            color = WeatherYouExpressiveTokens.primaryContentColor().copy(alpha = 0.88f),
+            style = WeatherYouExpressiveTokens.SectionTitleStyle,
             modifier = Modifier.weight(1f),
         )
         if (trailingAction != null) {

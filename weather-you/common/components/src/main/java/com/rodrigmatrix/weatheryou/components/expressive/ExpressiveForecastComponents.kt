@@ -123,7 +123,7 @@ fun ExpressiveNextHourRainCard(
                 Text(
                     text = summaryText,
                     color = accentColor,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             },
@@ -220,7 +220,7 @@ fun ExpressiveHourlyForecastCard(
                 Text(
                     text = "${stringResource(DomainR.string.conditions)} →",
                     color = accentColor,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(CircleShape)
@@ -306,7 +306,7 @@ fun ExpressiveHourlyForecastCard(
                         text = if (index == 0) "Now" else hour.dateTime.getHourString(context),
                         color = if (isSelected) primaryColor else mutedColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         ),
                         maxLines = 1,
@@ -378,9 +378,9 @@ fun ExpressiveTenDayForecastCard(
             },
             trailingAction = {
                 Text(
-                    text = "LO / HI",
+                    text = "Low / High",
                     color = mutedColor,
-                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 10.sp),
+                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 12.sp),
                 )
             },
         )
@@ -420,9 +420,9 @@ fun ExpressiveTenDayForecastCard(
                             day.dateTime.getDayString()
                         },
                         color = primaryColor,
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.width(52.dp),
+                        modifier = Modifier.width(58.dp),
                         maxLines = 1,
                     )
 
@@ -430,7 +430,7 @@ fun ExpressiveTenDayForecastCard(
                         weatherCondition = day.weatherCondition,
                         isDaylight = true,
                         alwaysStatic = alwaysStaticIcons,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(30.dp),
                     )
 
                     Spacer(Modifier.width(8.dp))
@@ -438,9 +438,9 @@ fun ExpressiveTenDayForecastCard(
                     Text(
                         text = day.minTemperature.temperatureString(),
                         color = mutedColor,
-                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 12.sp),
+                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(34.dp),
+                        modifier = Modifier.width(36.dp),
                     )
 
                     Spacer(Modifier.width(8.dp))
@@ -477,11 +477,11 @@ fun ExpressiveTenDayForecastCard(
                         text = day.maxTemperature.temperatureString(),
                         color = primaryColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(34.dp),
+                        modifier = Modifier.width(36.dp),
                     )
                 }
             }

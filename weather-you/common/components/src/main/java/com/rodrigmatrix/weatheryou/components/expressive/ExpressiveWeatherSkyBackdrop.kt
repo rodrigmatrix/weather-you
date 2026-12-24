@@ -232,25 +232,82 @@ private fun DrawScope.drawStars(pulse: Float, seeds: List<SkyParticleSeed>, coun
 }
 
 private fun DrawScope.drawCloudBands(slow: Float, isDaylight: Boolean, density: Float) {
-    val cloudColor = if (isDaylight) Color.White else Color(0xFF9EB4D4)
-    val bandCount = if (density > 0.8f) 6 else 4
-    for (i in 0 until bandCount) {
-        val speedFactor = 0.4f + i * 0.15f
-        val rawX = ((slow * speedFactor + i * 0.27f) % 1.45f) - 0.22f
-        val cx = rawX * size.width
-        val cy = size.height * (0.10f + i * 0.085f)
-        val w = size.width * (0.68f + (i % 3) * 0.18f)
-        val h = size.height * (0.11f + (i % 2) * 0.04f)
-        val alpha = (0.09f + (i % 2) * 0.04f) * density
+    val highlightColor = if (isDaylight) Color(0xFFFFFFFF) else Color(0xFFB5C7E0)
+    val bodyColor = if (isDaylight) Color(0xFFEAF2FC) else Color(0xFF7B90B0)
+    val shadeColor = if (isDaylight) Color(0xFFA9C1DE) else Color(0xFF475A78)
+
+    data class CloudSpec(
+        val startX: Float,
+        val yFrac: Float,
+        val scale: Float,
+        val speed: Float,
+        val alpha: Float,
+    )
+
+    val clouds = if (density > 0.8f) {
+        listOf(
+            CloudSpec(0.08f, 0.10f, 1.15f, 0.30f, 0.30f),
+            CloudSpec(0.55f, 0.14f, 1.35f, 0.22f, 0.28f),
+            CloudSpec(0.28f, 0.22f, 1.05f, 0.40f, 0.26f),
+            CloudSpec(0.82f, 0.26f, 1.25f, 0.26f, 0.24f),
+            CloudSpec(0.15f, 0.34f, 0.95f, 0.48f, 0.20f),
+            CloudSpec(0.64f, 0.38f, 1.10f, 0.34f, 0.18f),
+        )
+    } else {
+        listOf(
+            CloudSpec(0.12f, 0.11f, 1.08f, 0.32f, 0.28f * density),
+            CloudSpec(0.62f, 0.17f, 1.22f, 0.24f, 0.26f * density),
+            CloudSpec(0.34f, 0.26f, 0.92f, 0.44f, 0.22f * density),
+            CloudSpec(0.78f, 0.33f, 1.00f, 0.36f, 0.18f * density),
+        )
+    }
+
+    clouds.forEach { cloud ->
+        val wrapX = ((cloud.startX + slow * cloud.speed) % 1.55f) - 0.28f
+        val cx = wrapX * size.width
+        val cy = cloud.yFrac * size.height
+        val unit = size.width * 0.14f * cloud.scale
+
+        // Sculpted multi-puff cumulus silhouette: 6 overlapping billows + soft underside
+        val puffs = listOf(
+            Triple(-1.55f, 0.32f, 0.68f),
+            Triple(-0.88f, -0.05f, 0.92f),
+            Triple(-0.10f, -0.34f, 1.12f),
+            Triple(0.76f, -0.10f, 0.96f),
+            Triple(1.48f, 0.28f, 0.72f),
+            Triple(0.15f, 0.28f, 0.88f),
+        )
+
+        // Subtle atmospheric underside shadow
         drawOval(
             brush = Brush.radialGradient(
-                colors = listOf(cloudColor.copy(alpha = alpha), Color.Transparent),
-                center = Offset(cx, cy),
-                radius = w * 0.55f,
+                colors = listOf(shadeColor.copy(alpha = cloud.alpha * 0.85f), Color.Transparent),
+                center = Offset(cx, cy + unit * 0.48f),
+                radius = unit * 2.2f,
             ),
-            topLeft = Offset(cx - w / 2f, cy - h / 2f),
-            size = Size(w, h),
+            topLeft = Offset(cx - unit * 2.15f, cy + unit * 0.05f),
+            size = Size(unit * 4.3f, unit * 0.95f),
         )
+
+        // Billowing cloud puffs with soft sunlit top rim
+        puffs.forEach { (dx, dy, rMul) ->
+            val px = cx + dx * unit
+            val py = cy + dy * unit
+            val pr = unit * rMul
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        highlightColor.copy(alpha = cloud.alpha),
+                        bodyColor.copy(alpha = cloud.alpha * 0.78f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(px - pr * 0.18f, py - pr * 0.28f),
+                    radius = pr * 1.18f,
+                ),
+                radius = pr * 1.15f,
+                center = Offset(px, py),
+            )
+        }
     }
 }
 

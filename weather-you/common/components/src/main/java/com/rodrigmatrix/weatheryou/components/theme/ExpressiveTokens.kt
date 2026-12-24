@@ -61,39 +61,47 @@ object WeatherYouExpressiveTokens {
     val ChipSelectedShape = RoundedCornerShape(24.dp)
     val SheetTopShape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 
-    // Emphasized Tabular Typography
+    // Emphasized Native Android Tabular Typography (SansSerif + tnum — no thin monospace!)
     val HeroTemperatureStyle = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 76.sp,
-        lineHeight = 72.sp,
-        letterSpacing = (-3.0).sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 78.sp,
+        lineHeight = 76.sp,
+        letterSpacing = (-2.5).sp,
         fontFeatureSettings = "tnum",
     )
 
     val CompactHeroTemperatureStyle = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 52.sp,
-        lineHeight = 50.sp,
-        letterSpacing = (-2.0).sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 54.sp,
+        lineHeight = 52.sp,
+        letterSpacing = (-1.8).sp,
         fontFeatureSettings = "tnum",
     )
 
     val MetricValueStyle = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.8).sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.6).sp,
         fontFeatureSettings = "tnum",
     )
 
-    val TelemetryMonoStyle = TextStyle(
-        fontFamily = FontFamily.Monospace,
+    val SectionTitleStyle = TextStyle(
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.sp,
+    )
+
+    val TelemetryMonoStyle = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
         fontFeatureSettings = "tnum",
     )
 
