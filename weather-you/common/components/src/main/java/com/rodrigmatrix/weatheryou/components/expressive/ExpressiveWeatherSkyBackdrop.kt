@@ -14,16 +14,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.rodrigmatrix.weatheryou.components.R as ComponentsR
+import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import kotlin.math.PI
-import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private enum class SkyVisualKind {
@@ -62,7 +70,11 @@ fun ExpressiveWeatherSkyBackdrop(
         condition.toSkyVisualKind(isDaylight)
     }
     val targetStops = remember(condition, isDaylight) {
-        skyPaletteFor(condition, isDaylight)
+        expressiveSkyPalette(condition, isDaylight)
+    }
+    val resources = LocalContext.current.resources
+    val cloudBitmap = remember(resources) {
+        runCatching { ImageBitmap.imageResource(resources, ComponentsR.drawable.img_cloud_sprite) }.getOrNull()
     }
 
     val topColor by animateColorAsState(
@@ -143,22 +155,22 @@ fun ExpressiveWeatherSkyBackdrop(
             SkyVisualKind.ClearNight -> drawClearNight(pulse, slow, seeds)
             SkyVisualKind.PartlyCloudy -> {
                 if (isDaylight) drawSolarGlow(pulse, alphaScale = 0.65f) else drawStars(pulse, seeds, 24)
-                drawCloudBands(slow, isDaylight = isDaylight, density = 0.65f)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 0.65f, cloudBitmap = cloudBitmap)
             }
             SkyVisualKind.OvercastFog -> {
-                drawCloudBands(slow, isDaylight = isDaylight, density = 1.0f)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 1.0f, cloudBitmap = cloudBitmap)
             }
             SkyVisualKind.Rain -> {
-                drawCloudBands(slow, isDaylight = isDaylight, density = 0.5f)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 0.55f, cloudBitmap = cloudBitmap, stormy = true)
                 drawRainStreaks(fast, seeds, heavy = condition == WeatherCondition.HeavyRain)
             }
             SkyVisualKind.Thunderstorm -> {
-                drawCloudBands(slow, isDaylight = false, density = 0.6f)
+                drawCloudBands(slow, isDaylight = false, density = 0.72f, cloudBitmap = cloudBitmap, stormy = true)
                 drawRainStreaks(fast, seeds, heavy = true)
                 drawLightningBloom(fast)
             }
             SkyVisualKind.Snow -> {
-                drawCloudBands(slow, isDaylight = isDaylight, density = 0.45f)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 0.45f, cloudBitmap = cloudBitmap)
                 drawSnowflakes(fast, slow, seeds)
             }
             SkyVisualKind.Windy -> {
@@ -231,81 +243,76 @@ private fun DrawScope.drawStars(pulse: Float, seeds: List<SkyParticleSeed>, coun
     }
 }
 
-private fun DrawScope.drawCloudBands(slow: Float, isDaylight: Boolean, density: Float) {
-    val highlightColor = if (isDaylight) Color(0xFFFFFFFF) else Color(0xFFB5C7E0)
-    val bodyColor = if (isDaylight) Color(0xFFEAF2FC) else Color(0xFF7B90B0)
-    val shadeColor = if (isDaylight) Color(0xFFA9C1DE) else Color(0xFF475A78)
+private fun DrawScope.drawCloudBands(
+    slow: Float,
+    isDaylight: Boolean,
+    density: Float,
+    cloudBitmap: ImageBitmap?,
+    stormy: Boolean = false,
+) {
+    if (cloudBitmap == null) return
 
     data class CloudSpec(
         val startX: Float,
         val yFrac: Float,
-        val scale: Float,
+        val widthFrac: Float,
         val speed: Float,
         val alpha: Float,
+        val flipX: Boolean,
     )
 
     val clouds = if (density > 0.8f) {
         listOf(
-            CloudSpec(0.08f, 0.10f, 1.15f, 0.30f, 0.30f),
-            CloudSpec(0.55f, 0.14f, 1.35f, 0.22f, 0.28f),
-            CloudSpec(0.28f, 0.22f, 1.05f, 0.40f, 0.26f),
-            CloudSpec(0.82f, 0.26f, 1.25f, 0.26f, 0.24f),
-            CloudSpec(0.15f, 0.34f, 0.95f, 0.48f, 0.20f),
-            CloudSpec(0.64f, 0.38f, 1.10f, 0.34f, 0.18f),
+            CloudSpec(0.05f, 0.02f, 0.88f, 0.22f, 0.44f, false),
+            CloudSpec(0.55f, 0.07f, 0.96f, 0.16f, 0.40f, true),
+            CloudSpec(0.24f, 0.15f, 0.78f, 0.30f, 0.36f, false),
+            CloudSpec(0.76f, 0.21f, 0.86f, 0.20f, 0.32f, true),
+            CloudSpec(0.10f, 0.29f, 0.72f, 0.36f, 0.24f, true),
         )
     } else {
         listOf(
-            CloudSpec(0.12f, 0.11f, 1.08f, 0.32f, 0.28f * density),
-            CloudSpec(0.62f, 0.17f, 1.22f, 0.24f, 0.26f * density),
-            CloudSpec(0.34f, 0.26f, 0.92f, 0.44f, 0.22f * density),
-            CloudSpec(0.78f, 0.33f, 1.00f, 0.36f, 0.18f * density),
+            CloudSpec(0.08f, 0.03f, 0.78f, 0.24f, 0.46f * density, false),
+            CloudSpec(0.58f, 0.11f, 0.86f, 0.18f, 0.40f * density, true),
+            CloudSpec(0.28f, 0.21f, 0.66f, 0.32f, 0.32f * density, false),
+            CloudSpec(0.74f, 0.28f, 0.72f, 0.26f, 0.24f * density, true),
         )
     }
 
+    val tintFilter = when {
+        stormy && !isDaylight -> ColorFilter.tint(Color(0xFF6B7D99), androidx.compose.ui.graphics.BlendMode.Modulate)
+        stormy -> ColorFilter.tint(Color(0xFFC2CFD9), androidx.compose.ui.graphics.BlendMode.Modulate)
+        !isDaylight -> ColorFilter.tint(Color(0xFF7B90B4), androidx.compose.ui.graphics.BlendMode.Modulate)
+        else -> null
+    }
+
+    val aspect = cloudBitmap.height.toFloat() / cloudBitmap.width.toFloat().coerceAtLeast(1f)
+
     clouds.forEach { cloud ->
-        val wrapX = ((cloud.startX + slow * cloud.speed) % 1.55f) - 0.28f
-        val cx = wrapX * size.width
-        val cy = cloud.yFrac * size.height
-        val unit = size.width * 0.14f * cloud.scale
+        val wrapX = ((cloud.startX + slow * cloud.speed) % 1.75f) - 0.42f
+        val dstW = (size.width * cloud.widthFrac).roundToInt().coerceAtLeast(1)
+        val dstH = (dstW * aspect).roundToInt().coerceAtLeast(1)
+        val leftPx = (wrapX * size.width).roundToInt()
+        val topPx = (cloud.yFrac * size.height).roundToInt()
 
-        // Sculpted multi-puff cumulus silhouette: 6 overlapping billows + soft underside
-        val puffs = listOf(
-            Triple(-1.55f, 0.32f, 0.68f),
-            Triple(-0.88f, -0.05f, 0.92f),
-            Triple(-0.10f, -0.34f, 1.12f),
-            Triple(0.76f, -0.10f, 0.96f),
-            Triple(1.48f, 0.28f, 0.72f),
-            Triple(0.15f, 0.28f, 0.88f),
-        )
-
-        // Subtle atmospheric underside shadow
-        drawOval(
-            brush = Brush.radialGradient(
-                colors = listOf(shadeColor.copy(alpha = cloud.alpha * 0.85f), Color.Transparent),
-                center = Offset(cx, cy + unit * 0.48f),
-                radius = unit * 2.2f,
-            ),
-            topLeft = Offset(cx - unit * 2.15f, cy + unit * 0.05f),
-            size = Size(unit * 4.3f, unit * 0.95f),
-        )
-
-        // Billowing cloud puffs with soft sunlit top rim
-        puffs.forEach { (dx, dy, rMul) ->
-            val px = cx + dx * unit
-            val py = cy + dy * unit
-            val pr = unit * rMul
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        highlightColor.copy(alpha = cloud.alpha),
-                        bodyColor.copy(alpha = cloud.alpha * 0.78f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(px - pr * 0.18f, py - pr * 0.28f),
-                    radius = pr * 1.18f,
-                ),
-                radius = pr * 1.15f,
-                center = Offset(px, py),
+        if (cloud.flipX) {
+            val pivotX = leftPx + dstW / 2f
+            val pivotY = topPx + dstH / 2f
+            scale(scaleX = -1f, scaleY = 1f, pivot = Offset(pivotX, pivotY)) {
+                drawImage(
+                    image = cloudBitmap,
+                    dstOffset = IntOffset(leftPx, topPx),
+                    dstSize = IntSize(dstW, dstH),
+                    alpha = cloud.alpha.coerceIn(0.08f, 0.72f),
+                    colorFilter = tintFilter,
+                )
+            }
+        } else {
+            drawImage(
+                image = cloudBitmap,
+                dstOffset = IntOffset(leftPx, topPx),
+                dstSize = IntSize(dstW, dstH),
+                alpha = cloud.alpha.coerceIn(0.08f, 0.72f),
+                colorFilter = tintFilter,
             )
         }
     }
@@ -434,55 +441,4 @@ private fun WeatherCondition.toSkyVisualKind(isDaylight: Boolean): SkyVisualKind
     WeatherCondition.Hurricane,
     WeatherCondition.Tornado,
     WeatherCondition.TropicalStorm -> SkyVisualKind.Windy
-}
-
-private fun skyPaletteFor(condition: WeatherCondition, isDaylight: Boolean): List<Color> = when {
-    condition in listOf(
-        WeatherCondition.Thunderstorm,
-        WeatherCondition.Thunderstorms,
-        WeatherCondition.SevereThunderstorm,
-        WeatherCondition.ScatteredThunderstorms,
-        WeatherCondition.IsolatedThunderstorms,
-    ) -> listOf(Color(0xFF1A2233), Color(0xFF28334A), Color(0xFF39465E))
-
-    condition in listOf(
-        WeatherCondition.Snow,
-        WeatherCondition.HeavySnow,
-        WeatherCondition.Flurries,
-        WeatherCondition.Blizzard,
-        WeatherCondition.SnowShowers,
-        WeatherCondition.ScatteredSnowShowers,
-        WeatherCondition.MixedRainAndSnow,
-        WeatherCondition.BlowingSnow,
-    ) -> if (isDaylight) {
-        listOf(Color(0xFF475C75), Color(0xFF6A819B), Color(0xFF98AEC2))
-    } else {
-        listOf(Color(0xFF162030), Color(0xFF263449), Color(0xFF3A4C66))
-    }
-
-    condition in listOf(
-        WeatherCondition.Rain,
-        WeatherCondition.HeavyRain,
-        WeatherCondition.Drizzle,
-        WeatherCondition.Showers,
-        WeatherCondition.ScatteredShowers,
-        WeatherCondition.MixedRainfall,
-        WeatherCondition.Cloudy,
-        WeatherCondition.MostlyCloudy,
-    ) -> if (isDaylight) {
-        listOf(Color(0xFF475769), Color(0xFF607185), Color(0xFF8393A6))
-    } else {
-        listOf(Color(0xFF18202C), Color(0xFF232E3F), Color(0xFF313F54))
-    }
-
-    condition in listOf(
-        WeatherCondition.Fog,
-        WeatherCondition.Haze,
-        WeatherCondition.Smoke,
-        WeatherCondition.Dust,
-    ) -> listOf(Color(0xFF5A6770), Color(0xFF7B8890), Color(0xFFA2ADB3))
-
-    isDaylight -> listOf(Color(0xFF24589C), Color(0xFF3A79BC), Color(0xFF629FD8))
-
-    else -> listOf(Color(0xFF0A1024), Color(0xFF1B2444), Color(0xFF31446B))
 }

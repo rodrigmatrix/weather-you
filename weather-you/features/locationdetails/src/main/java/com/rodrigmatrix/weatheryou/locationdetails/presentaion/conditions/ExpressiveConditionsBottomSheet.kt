@@ -3,9 +3,11 @@ package com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
@@ -90,8 +92,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
+import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.core.extensions.getDayNumberString
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
 import com.rodrigmatrix.weatheryou.core.extensions.getFullDate
@@ -148,6 +153,24 @@ fun ExpressiveConditionsOverlay(
         onDismissRequest()
     }
 
+    val location = viewState.weatherLocation
+    val palette = remember(location?.currentCondition, location?.isDaylight) {
+        expressiveConditionPalette(
+            condition = location?.currentCondition ?: WeatherCondition.Clear,
+            isDaylight = location?.isDaylight ?: true,
+        )
+    }
+    val sheetGlassColor by animateColorAsState(
+        targetValue = palette.sheetGlass,
+        animationSpec = tween(420),
+        label = "sheetGlassColor",
+    )
+    val sheetBorderColor by animateColorAsState(
+        targetValue = palette.sheetBorder,
+        animationSpec = tween(420),
+        label = "sheetBorderColor",
+    )
+
     val clamped = progress.coerceIn(0f, 1f)
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
@@ -171,8 +194,8 @@ fun ExpressiveConditionsOverlay(
         // 92% Fullscreen Frosted Sheet sliding smoothly with spatial spring
         Surface(
             shape = WeatherYouExpressiveTokens.SheetTopShape,
-            color = Color(0xC80E182C),
-            border = BorderStroke(1.dp, Color(0x28FFFFFF)),
+            color = sheetGlassColor,
+            border = BorderStroke(1.dp, sheetBorderColor),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -188,6 +211,7 @@ fun ExpressiveConditionsOverlay(
                 onTypeChange = onTypeChange,
                 onTemperatureTypeChange = onTemperatureTypeChange,
                 onCloseClicked = onDismissRequest,
+                palette = palette,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -241,10 +265,34 @@ fun ExpressiveConditionsSheetContent(
     onTemperatureTypeChange: (TemperatureType) -> Unit,
     onCloseClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    palette: ExpressiveConditionPalette? = null,
 ) {
     val weatherLocation = viewState.weatherLocation ?: return
     val day = viewState.day ?: return
     val context = LocalContext.current
+    val resolvedPalette = palette ?: remember(weatherLocation.currentCondition, weatherLocation.isDaylight) {
+        expressiveConditionPalette(weatherLocation.currentCondition, weatherLocation.isDaylight)
+    }
+    val accentColor by animateColorAsState(
+        targetValue = resolvedPalette.accent,
+        animationSpec = tween(380),
+        label = "sheetAccent",
+    )
+    val onAccentColor by animateColorAsState(
+        targetValue = resolvedPalette.onAccent,
+        animationSpec = tween(380),
+        label = "sheetOnAccent",
+    )
+    val chartLineColor by animateColorAsState(
+        targetValue = resolvedPalette.chartLine,
+        animationSpec = tween(380),
+        label = "sheetChartLine",
+    )
+    val chartFillColor by animateColorAsState(
+        targetValue = resolvedPalette.chartFillTop,
+        animationSpec = tween(380),
+        label = "sheetChartFill",
+    )
 
     var expandedMenu by remember { androidx.compose.runtime.mutableStateOf(false) }
     val menuIconRotation by animateFloatAsState(
@@ -253,8 +301,8 @@ fun ExpressiveConditionsSheetContent(
         label = "conditionMenuChevron",
     )
 
-    val glassTileColor = Color(0x1EFFFFFF)
-    val glassBorder = BorderStroke(1.dp, Color(0x28FFFFFF))
+    val glassTileColor = resolvedPalette.tileGlass
+    val glassBorder = BorderStroke(1.dp, resolvedPalette.sheetBorder)
     val payload = buildExpressiveSheetPayload(
         type = viewState.type,
         location = weatherLocation,
@@ -330,14 +378,14 @@ fun ExpressiveConditionsSheetContent(
                                     text = condition.getTitle(),
                                     fontSize = 13.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) WeatherYouExpressiveTokens.SolarAmber else Color.White,
+                                    color = if (selected) accentColor else Color.White,
                                 )
                             },
                             leadingIcon = {
                                 Icon(
                                     imageVector = condition.toMaterialIcon(),
                                     contentDescription = condition.getTitle(),
-                                    tint = if (selected) WeatherYouExpressiveTokens.SolarAmber else Color.White.copy(alpha = 0.8f),
+                                    tint = if (selected) accentColor else Color.White.copy(alpha = 0.8f),
                                     modifier = Modifier.size(19.dp),
                                 )
                             },
@@ -381,6 +429,8 @@ fun ExpressiveConditionsSheetContent(
         ExpressiveDaysSelector(
             selectedDay = day,
             days = weatherLocation.days,
+            accentColor = accentColor,
+            onAccentColor = onAccentColor,
             onClick = onClick,
         )
 
@@ -454,12 +504,12 @@ fun ExpressiveConditionsSheetContent(
                             .coerceIn(0f, maxOffsetPx)
                         Surface(
                             shape = CircleShape,
-                            color = WeatherYouExpressiveTokens.SolarAmber,
+                            color = accentColor,
                             modifier = Modifier.offset { IntOffset(xPx.roundToInt(), 0) },
                         ) {
                             Text(
                                 text = "${payload.chartLabels[safeIdx]} · ${payload.valueFormatter(payload.chartValues[safeIdx])}",
-                                color = Color(0xFF261600),
+                                color = onAccentColor,
                                 style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -547,14 +597,14 @@ fun ExpressiveConditionsSheetContent(
                             path = areaPath,
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    WeatherYouExpressiveTokens.SolarAmber.copy(alpha = 0.36f * drawProgress.value.coerceIn(0f, 1f)),
+                                    chartFillColor.copy(alpha = 0.36f * drawProgress.value.coerceIn(0f, 1f)),
                                     Color.Transparent,
                                 ),
                             ),
                         )
                         drawPath(
                             path = linePath,
-                            color = WeatherYouExpressiveTokens.SolarAmber,
+                            color = chartLineColor,
                             style = Stroke(
                                 width = 3.dp.toPx(),
                                 cap = StrokeCap.Round,
@@ -566,7 +616,7 @@ fun ExpressiveConditionsSheetContent(
                         points.forEachIndexed { idx, pt ->
                             val isActive = idx == safeIdx
                             drawCircle(
-                                color = if (isActive) Color.White else WeatherYouExpressiveTokens.SolarAmber,
+                                color = if (isActive) Color.White else chartLineColor,
                                 radius = if (isActive) 5.5.dp.toPx() else 3.2.dp.toPx(),
                                 center = pt,
                             )
@@ -1075,6 +1125,8 @@ private fun MoonDetailRow(
 private fun ExpressiveDaysSelector(
     selectedDay: WeatherDay,
     days: List<WeatherDay>,
+    accentColor: Color,
+    onAccentColor: Color,
     onClick: (WeatherDay) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1090,8 +1142,8 @@ private fun ExpressiveDaysSelector(
                 animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
                 label = "dayChipRadius",
             )
-            val bgColor = if (isSelected) WeatherYouExpressiveTokens.SolarAmber else Color(0x22FFFFFF)
-            val fgColor = if (isSelected) Color(0xFF261600) else Color.White
+            val bgColor = if (isSelected) accentColor else Color(0x22FFFFFF)
+            val fgColor = if (isSelected) onAccentColor else Color.White
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

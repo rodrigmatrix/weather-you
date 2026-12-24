@@ -33,7 +33,10 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -433,7 +436,21 @@ fun HomeScreen(
                                 beyondViewportPageCount = 3,
                                 modifier = Modifier,
                             ) { page ->
-                                val alpha = 1f - abs(pagerState.currentPageOffsetFraction - (page - pagerState.currentPage)) * 0.7f
+                                val rawOffset = abs(pagerState.currentPageOffsetFraction - (page - pagerState.currentPage)).coerceIn(0f, 1f)
+                                val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
+                                val pageModifier = if (isExpressive) {
+                                    Modifier.graphicsLayer {
+                                        val s = 1f - rawOffset * 0.055f
+                                        scaleX = s
+                                        scaleY = s
+                                        alpha = 1f - rawOffset * 0.35f
+                                        val cornerDp = (rawOffset * 28f).dp
+                                        shape = RoundedCornerShape(cornerDp)
+                                        clip = rawOffset > 0.01f
+                                    }
+                                } else {
+                                    Modifier.alpha(1f - rawOffset * 0.7f)
+                                }
                                 homeUiState.locationsList.getOrNull(page)?.let {
                                     WeatherDetailsScreen(
                                         weatherLocation = it,
@@ -456,10 +473,12 @@ fun HomeScreen(
                                         sharedTransitionScope = sharedTransitionScope,
                                         onDeleteLocationClicked = onDeleteLocationClicked,
                                         onSwipeRefresh = onSwipeRefresh,
-                                        modifier = Modifier.alpha(alpha),
+                                        modifier = pageModifier,
                                     )
                                 }
                             }
+                            val activeToolbarLocation = homeUiState.locationsList.getOrNull(pagerState.currentPage)
+                                ?: homeUiState.selectedWeatherLocation
                             LocationBottomToolbar(
                                 isCurrentLocation = homeUiState.selectedWeatherLocation?.isCurrentLocation == true,
                                 canNavigateBack = pagerState.canScrollBackward,
@@ -483,6 +502,8 @@ fun HomeScreen(
                                         pagerState.animateScrollToPage(pagerState.currentPage + 1)
                                     }
                                 },
+                                activeCondition = activeToolbarLocation?.currentCondition ?: WeatherCondition.Clear,
+                                isDaylight = activeToolbarLocation?.isDaylight ?: true,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
@@ -545,11 +566,16 @@ fun LocationBottomToolbar(
     onDeleteLocationClicked: () -> Unit,
     onPreviousLocationClicked: () -> Unit,
     onNextLocationClicked: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activeCondition: WeatherCondition = WeatherCondition.Clear,
+    isDaylight: Boolean = true,
 ) {
     val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
+    val palette = remember(activeCondition, isDaylight) {
+        expressiveConditionPalette(activeCondition, isDaylight)
+    }
     val toolbarContainerColor = if (isExpressive) {
-        Color(0xE00C182E)
+        palette.toolbarGlass
     } else {
         WeatherYouTheme.colorScheme.background.copy(alpha = 0.3f)
     }
@@ -567,8 +593,8 @@ fun LocationBottomToolbar(
                     shapes = IconButtonDefaults.shapes(),
                     colors = if (isExpressive) {
                         IconButtonDefaults.filledIconButtonColors(
-                            containerColor = Color(0xFFF4B852),
-                            contentColor = Color(0xFF261600),
+                            containerColor = palette.accent,
+                            contentColor = palette.onAccent,
                         )
                     } else {
                         IconButtonDefaults.filledIconButtonColors()
@@ -576,7 +602,7 @@ fun LocationBottomToolbar(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.List,
-                        tint = if (isExpressive) Color(0xFF261600) else MaterialTheme.colorScheme.onPrimary,
+                        tint = if (isExpressive) palette.onAccent else MaterialTheme.colorScheme.onPrimary,
                         contentDescription = "Locations",
                     )
                 }

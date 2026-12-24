@@ -63,6 +63,17 @@ fun SharedTransitionScope.HomeNavigationSuite(
     homeScreenNavigator: ThreePaneScaffoldNavigator<Int>,
     modifier: Modifier = Modifier,
 ) {
+    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+        ExpressiveHomeNavigationSuite(
+            navController = navController,
+            currentDestination = currentDestination,
+            onSearchClick = onSearchClick,
+            homeScreenNavigator = homeScreenNavigator,
+            modifier = modifier,
+        )
+        return
+    }
+
     if (
         homeScreenNavigator.currentDestination?.contentKey == null &&
         currentDestination != "add_location"

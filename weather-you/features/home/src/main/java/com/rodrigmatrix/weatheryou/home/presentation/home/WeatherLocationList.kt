@@ -64,6 +64,21 @@ fun WeatherLocationList(
     sharedTransitionScope: SharedTransitionScope,
     modifier: Modifier = Modifier,
 ) {
+    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+        ExpressiveWeatherLocationList(
+            weatherLocationList = weatherLocationList,
+            isRefreshingLocations = isRefreshingLocations,
+            selectedLocation = selectedLocation,
+            onItemClick = onItemClick,
+            onDismiss = onDismiss,
+            onOrderChanged = onOrderChanged,
+            animatedVisibilityScope = animatedVisibilityScope,
+            sharedTransitionScope = sharedTransitionScope,
+            modifier = modifier,
+        )
+        return
+    }
+
     val view = LocalView.current
     var reorderableDataList by remember { mutableStateOf(emptyList<WeatherLocation>()) }
 

@@ -2,12 +2,14 @@ package com.rodrigmatrix.weatheryou.components.expressive
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,8 +47,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -622,7 +627,7 @@ fun MoonPhase.illuminationPercent(): Int = when (this) {
 }
 
 /**
- * Sculpted textured Moon sphere with lunar maria craters and accurate illumination shadow.
+ * Photorealistic NASA LRO Moon sphere with accurate curved phase terminator shadow.
  * Shared between [ExpressiveMoonCard] and the fullscreen Moon page.
  */
 @Composable
@@ -630,64 +635,26 @@ fun ExpressiveMoonSphere(
     moonPhase: MoonPhase,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier = modifier) {
-        val r = size.minDimension / 2f - 2.dp.toPx()
-        val c = Offset(size.width / 2f, size.height / 2f)
-        val circlePath = Path().apply {
-            addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r))
-        }
-
-        // Base lunar surface with subtle 3D sphere shading
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFE6E8EC),
-                    Color(0xFFC2C6CE),
-                    Color(0xFF8B909B),
-                ),
-                center = Offset(c.x - r * 0.22f, c.y - r * 0.22f),
-                radius = r * 1.25f,
-            ),
-            radius = r,
-            center = c,
+    Box(
+        modifier = modifier
+            .clip(CircleShape),
+    ) {
+        Image(
+            painter = painterResource(id = ComponentsR.drawable.img_moon_surface),
+            contentDescription = moonPhase.displayName(),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
         )
 
-        // Subtle lunar maria & crater texture clipped to sphere
-        clipPath(circlePath) {
-            val maria = listOf(
-                Triple(-0.28f, -0.22f, 0.34f),
-                Triple(0.18f, -0.14f, 0.26f),
-                Triple(-0.12f, 0.26f, 0.28f),
-                Triple(0.32f, 0.22f, 0.20f),
-                Triple(-0.42f, 0.14f, 0.18f),
-                Triple(0.04f, -0.42f, 0.16f),
-            )
-            maria.forEach { (dx, dy, rm) ->
-                drawCircle(
-                    color = Color(0xFF5D626E).copy(alpha = 0.28f),
-                    radius = r * rm,
-                    center = Offset(c.x + dx * r, c.y + dy * r),
-                )
-            }
-            val craters = listOf(
-                Triple(0.24f, -0.30f, 0.08f),
-                Triple(-0.34f, -0.04f, 0.07f),
-                Triple(0.10f, 0.36f, 0.09f),
-                Triple(-0.18f, 0.08f, 0.06f),
-            )
-            craters.forEach { (dx, dy, rm) ->
-                drawCircle(
-                    color = Color(0xFF474C56).copy(alpha = 0.24f),
-                    radius = r * rm,
-                    center = Offset(c.x + dx * r, c.y + dy * r),
-                )
-            }
+        // Accurate curved phase terminator shadow & subtle spherical limb rim
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            val shadow = Color(0xEB0C1220)
 
-            // Accurate phase shadow overlay
-            val shadow = Color(0xDF121824)
             when (moonPhase) {
                 MoonPhase.Full -> Unit
-                MoonPhase.New -> drawCircle(color = shadow, radius = r, center = c)
+                MoonPhase.New -> drawCircle(color = Color(0xD80C1220), radius = r, center = c)
                 MoonPhase.FirstQuarter -> drawRect(
                     color = shadow,
                     topLeft = Offset(c.x - r, c.y - r),
@@ -700,27 +667,43 @@ fun ExpressiveMoonSphere(
                 )
                 MoonPhase.WaxingCrescent -> {
                     drawRect(color = shadow, topLeft = Offset(c.x - r, c.y - r), size = Size(r, r * 2f))
-                    drawOval(color = shadow, topLeft = Offset(c.x - r * 0.55f, c.y - r), size = Size(r * 1.1f, r * 2f))
+                    drawOval(
+                        color = shadow,
+                        topLeft = Offset(c.x - r * 0.56f, c.y - r),
+                        size = Size(r * 1.12f, r * 2f),
+                    )
                 }
                 MoonPhase.WaningCrescent -> {
                     drawRect(color = shadow, topLeft = Offset(c.x, c.y - r), size = Size(r, r * 2f))
-                    drawOval(color = shadow, topLeft = Offset(c.x - r * 0.55f, c.y - r), size = Size(r * 1.1f, r * 2f))
+                    drawOval(
+                        color = shadow,
+                        topLeft = Offset(c.x - r * 0.56f, c.y - r),
+                        size = Size(r * 1.12f, r * 2f),
+                    )
                 }
                 MoonPhase.WaxingGibbous -> {
-                    drawOval(color = shadow, topLeft = Offset(c.x - r * 1.48f, c.y - r), size = Size(r * 1.1f, r * 2f))
+                    drawOval(
+                        color = shadow,
+                        topLeft = Offset(c.x - r * 1.48f, c.y - r),
+                        size = Size(r * 1.12f, r * 2f),
+                    )
                 }
                 MoonPhase.WaningGibbous -> {
-                    drawOval(color = shadow, topLeft = Offset(c.x + r * 0.38f, c.y - r), size = Size(r * 1.1f, r * 2f))
+                    drawOval(
+                        color = shadow,
+                        topLeft = Offset(c.x + r * 0.36f, c.y - r),
+                        size = Size(r * 1.12f, r * 2f),
+                    )
                 }
             }
-        }
 
-        // Crisp subtle lunar rim
-        drawCircle(
-            color = Color.White.copy(alpha = 0.22f),
-            radius = r,
-            center = c,
-            style = Stroke(width = 1.dp.toPx()),
-        )
+            // Subtle crisp lunar limb rim
+            drawCircle(
+                color = Color.White.copy(alpha = 0.22f),
+                radius = r - 0.75.dp.toPx(),
+                center = c,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
     }
 }

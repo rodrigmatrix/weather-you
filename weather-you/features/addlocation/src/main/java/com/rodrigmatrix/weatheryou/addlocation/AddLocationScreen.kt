@@ -107,6 +107,10 @@ fun AddLocationScreen(
             viewModel.addFamousLocation(city, context as Activity)
         },
         onSearchButtonClicked = viewModel::search,
+        onDismiss = {
+            keyboardController?.hide()
+            navController.navigateUp()
+        },
     )
 }
 
@@ -118,7 +122,20 @@ fun AddLocationScreen(
     onFamousLocationClicked: (City) -> Unit,
     onClearQuery: () -> Unit,
     onSearchButtonClicked: () -> Unit,
+    onDismiss: () -> Unit = onClearQuery,
 ) {
+    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+        ExpressiveAddLocationScreen(
+            viewState = viewState,
+            onQueryChanged = onQueryChanged,
+            onLocationClick = onLocationClick,
+            onFamousLocationClicked = onFamousLocationClicked,
+            onClearQuery = onClearQuery,
+            onSearchButtonClicked = onSearchButtonClicked,
+            onDismiss = onDismiss,
+        )
+        return
+    }
     val focusRequester = remember { FocusRequester() }
     Column(Modifier.background(WeatherYouTheme.colorScheme.background)) {
         Scaffold(

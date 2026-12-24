@@ -13,6 +13,197 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
+
+/**
+ * Dynamic color palette driven by the active [WeatherCondition] & [isDaylight].
+ * Used across charts, fullscreen conditions sheets, active day pills, and floating toolbars.
+ */
+data class ExpressiveConditionPalette(
+    val skyStops: List<Color>,
+    val sheetGlass: Color,
+    val sheetBorder: Color,
+    val tileGlass: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val chartLine: Color,
+    val chartFillTop: Color,
+    val toolbarGlass: Color,
+)
+
+fun expressiveSkyPalette(condition: WeatherCondition, isDaylight: Boolean): List<Color> = when {
+    condition in listOf(
+        WeatherCondition.Thunderstorm,
+        WeatherCondition.Thunderstorms,
+        WeatherCondition.SevereThunderstorm,
+        WeatherCondition.ScatteredThunderstorms,
+        WeatherCondition.IsolatedThunderstorms,
+    ) -> listOf(Color(0xFF1A2233), Color(0xFF28334A), Color(0xFF39465E))
+
+    condition in listOf(
+        WeatherCondition.Snow,
+        WeatherCondition.HeavySnow,
+        WeatherCondition.Flurries,
+        WeatherCondition.Blizzard,
+        WeatherCondition.SnowShowers,
+        WeatherCondition.ScatteredSnowShowers,
+        WeatherCondition.MixedRainAndSnow,
+        WeatherCondition.MixedSnowAndSleet,
+        WeatherCondition.BlowingSnow,
+        WeatherCondition.Frigid,
+    ) -> if (isDaylight) {
+        listOf(Color(0xFF475C75), Color(0xFF6A819B), Color(0xFF98AEC2))
+    } else {
+        listOf(Color(0xFF162030), Color(0xFF263449), Color(0xFF3A4C66))
+    }
+
+    condition in listOf(
+        WeatherCondition.Rain,
+        WeatherCondition.HeavyRain,
+        WeatherCondition.Drizzle,
+        WeatherCondition.Showers,
+        WeatherCondition.ScatteredShowers,
+        WeatherCondition.MixedRainfall,
+        WeatherCondition.FreezingRain,
+        WeatherCondition.FreezingDrizzle,
+        WeatherCondition.Hail,
+        WeatherCondition.Sleet,
+        WeatherCondition.MixedRainAndSleet,
+        WeatherCondition.Cloudy,
+        WeatherCondition.MostlyCloudy,
+    ) -> if (isDaylight) {
+        listOf(Color(0xFF475769), Color(0xFF607185), Color(0xFF8393A6))
+    } else {
+        listOf(Color(0xFF18202C), Color(0xFF232E3F), Color(0xFF313F54))
+    }
+
+    condition in listOf(
+        WeatherCondition.Fog,
+        WeatherCondition.Haze,
+        WeatherCondition.Smoke,
+        WeatherCondition.Dust,
+    ) -> listOf(Color(0xFF5A6770), Color(0xFF7B8890), Color(0xFFA2ADB3))
+
+    isDaylight -> listOf(Color(0xFF24589C), Color(0xFF3A79BC), Color(0xFF629FD8))
+
+    else -> listOf(Color(0xFF0A1024), Color(0xFF1B2444), Color(0xFF31446B))
+}
+
+fun expressiveConditionPalette(
+    condition: WeatherCondition,
+    isDaylight: Boolean,
+): ExpressiveConditionPalette {
+    val sky = expressiveSkyPalette(condition, isDaylight)
+    return when {
+        condition in listOf(
+            WeatherCondition.Thunderstorm,
+            WeatherCondition.Thunderstorms,
+            WeatherCondition.SevereThunderstorm,
+            WeatherCondition.ScatteredThunderstorms,
+            WeatherCondition.IsolatedThunderstorms,
+        ) -> ExpressiveConditionPalette(
+            skyStops = sky,
+            sheetGlass = Color(0xD2151B2E),
+            sheetBorder = Color(0x33A5B4FC),
+            tileGlass = Color(0x22818CF8),
+            accent = Color(0xFFA5B4FC),
+            onAccent = Color(0xFF11142B),
+            chartLine = Color(0xFFA5B4FC),
+            chartFillTop = Color(0xFF818CF8),
+            toolbarGlass = Color(0xE6151B2E),
+        )
+
+        condition in listOf(
+            WeatherCondition.Snow,
+            WeatherCondition.HeavySnow,
+            WeatherCondition.Flurries,
+            WeatherCondition.Blizzard,
+            WeatherCondition.SnowShowers,
+            WeatherCondition.ScatteredSnowShowers,
+            WeatherCondition.MixedRainAndSnow,
+            WeatherCondition.MixedSnowAndSleet,
+            WeatherCondition.BlowingSnow,
+            WeatherCondition.Frigid,
+        ) -> ExpressiveConditionPalette(
+            skyStops = sky,
+            sheetGlass = Color(0xD01B2838),
+            sheetBorder = Color(0x36BAE6FD),
+            tileGlass = Color(0x24E0F2FE),
+            accent = Color(0xFFBAE6FD),
+            onAccent = Color(0xFF0B253A),
+            chartLine = Color(0xFFBAE6FD),
+            chartFillTop = Color(0xFF7DD3FC),
+            toolbarGlass = Color(0xE61B2838),
+        )
+
+        condition in listOf(
+            WeatherCondition.Rain,
+            WeatherCondition.HeavyRain,
+            WeatherCondition.Drizzle,
+            WeatherCondition.Showers,
+            WeatherCondition.ScatteredShowers,
+            WeatherCondition.MixedRainfall,
+            WeatherCondition.FreezingRain,
+            WeatherCondition.FreezingDrizzle,
+            WeatherCondition.Hail,
+            WeatherCondition.Sleet,
+            WeatherCondition.MixedRainAndSleet,
+        ) -> ExpressiveConditionPalette(
+            skyStops = sky,
+            sheetGlass = Color(0xD2142230),
+            sheetBorder = Color(0x335ACAF5),
+            tileGlass = Color(0x225ACAF5),
+            accent = Color(0xFF5ACAF5),
+            onAccent = Color(0xFF062333),
+            chartLine = Color(0xFF5ACAF5),
+            chartFillTop = Color(0xFF38BDF8),
+            toolbarGlass = Color(0xE6142230),
+        )
+
+        condition in listOf(
+            WeatherCondition.Cloudy,
+            WeatherCondition.MostlyCloudy,
+            WeatherCondition.Fog,
+            WeatherCondition.Haze,
+            WeatherCondition.Smoke,
+            WeatherCondition.Dust,
+        ) -> ExpressiveConditionPalette(
+            skyStops = sky,
+            sheetGlass = Color(0xD21E2936),
+            sheetBorder = Color(0x2ECBD5E1),
+            tileGlass = Color(0x20FFFFFF),
+            accent = Color(0xFF93C5FD),
+            onAccent = Color(0xFF0E2138),
+            chartLine = Color(0xFF93C5FD),
+            chartFillTop = Color(0xFF60A5FA),
+            toolbarGlass = Color(0xE61E2936),
+        )
+
+        isDaylight -> ExpressiveConditionPalette(
+            skyStops = sky,
+            sheetGlass = Color(0xCC123057),
+            sheetBorder = Color(0x33FFFFFF),
+            tileGlass = Color(0x22FFFFFF),
+            accent = Color(0xFFF4B852),
+            onAccent = Color(0xFF261600),
+            chartLine = Color(0xFFF4B852),
+            chartFillTop = Color(0xFFF4B852),
+            toolbarGlass = Color(0xE0102A4C),
+        )
+
+        else -> ExpressiveConditionPalette(
+            skyStops = sky,
+            sheetGlass = Color(0xD40D1529),
+            sheetBorder = Color(0x2EA6C5FF),
+            tileGlass = Color(0x1E9FC3F8),
+            accent = Color(0xFF9FC3F8),
+            onAccent = Color(0xFF062145),
+            chartLine = Color(0xFF9FC3F8),
+            chartFillTop = Color(0xFF6EA8F5),
+            toolbarGlass = Color(0xE60D1529),
+        )
+    }
+}
 
 /**
  * WeatherYou Material 3 Expressive Brand & Surface Tokens.
