@@ -92,6 +92,18 @@ class SettingsViewModel(
         }
     }
 
+    fun onExpressiveUiChange(enableExpressiveUi: Boolean) {
+        viewModelScope.launch {
+            val appSettings = viewState.value.appSettings.copy(
+                enableExpressiveUi = enableExpressiveUi
+            )
+            setAppSettingsUseCase(appSettings)
+                .flowOn(coroutineDispatcher)
+                .catch()
+                .collect()
+        }
+    }
+
     fun hideDialogs() {
         setState {
             it.copy(dialogState = SettingsDialogState.HIDDEN)

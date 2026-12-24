@@ -1,0 +1,472 @@
+package com.rodrigmatrix.weatheryou.locationdetails.presentaion.details
+
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowWidthSizeClass
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveFeelsLikeCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHeroWeather
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHourlyForecastCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHumidityCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveMoonCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveNextHourRainCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePrecipitationCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePressureCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveStaggeredEntrance
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveSunriseSunsetCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveTenDayForecastCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveUvIndexCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveVisibilityCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWindCard
+import com.rodrigmatrix.weatheryou.components.extensions.getGradientList
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.core.extensions.getDateTimeFromTimezone
+import com.rodrigmatrix.weatheryou.domain.R
+import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
+import com.rodrigmatrix.weatheryou.domain.model.WeatherCard
+import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
+import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ConditionType
+import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.TemperatureType
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+
+/**
+ * Material 3 Expressive Weather Details layout for Mobile & Tablet/Foldable.
+ * Section order: Hero -> Alert -> Next-Hour Rain -> Hourly -> 10-Day -> Reorderable Metric Grid -> Attribution.
+ * Legacy [WeatherDetailsContent] remains intact and selectable via Settings.
+ */
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
+@Composable
+fun ExpressiveWeatherDetailsContent(
+    viewState: WeatherDetailsViewState,
+    isUpdating: Boolean,
+    onOpenConditionsClick: (
+        WeatherDay,
+        ConditionType,
+        TemperatureType,
+    ) -> Unit,
+    onWeatherCardListOrderChange: (List<WeatherCard>) -> Unit,
+    paddingValues: PaddingValues,
+    modifier: Modifier = Modifier,
+    onRefresh: () -> Unit = { },
+    alwaysStaticIcons: Boolean = false,
+) {
+    val weatherLocation = viewState.weatherLocation ?: return
+    val view = LocalView.current
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val isExpanded = adaptiveInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
+    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+
+    // Metric cards only (Hours & FutureDays are anchored in fixed Expressive order above)
+    var metricCards by remember {
+        mutableStateOf(
+            viewState.weatherCardList.filterNot {
+                it == WeatherCard.Hours || it == WeatherCard.FutureDays
+            },
+        )
+    }
+    LaunchedEffect(viewState.weatherCardList) {
+        metricCards = viewState.weatherCardList.filterNot {
+            it == WeatherCard.Hours || it == WeatherCard.FutureDays
+        }
+    }
+
+    val listState = rememberLazyGridState()
+    var showWeatherAlertsSheet by remember { mutableStateOf(false) }
+
+    val reorderableLazyListState = rememberReorderableLazyGridState(
+        lazyGridState = listState,
+        scrollThresholdPadding = WindowInsets.statusBars.asPaddingValues(),
+    ) { from, to ->
+        metricCards = metricCards.toMutableList().apply {
+            val fromIndex = indexOfFirst { it.name == from.key }
+            val toIndex = indexOfFirst { it.name == to.key }
+            if (fromIndex != -1 && toIndex != -1) {
+                add(toIndex, removeAt(fromIndex))
+            }
+        }
+        onWeatherCardListOrderChange(
+            listOf(WeatherCard.Hours, WeatherCard.FutureDays) + metricCards,
+        )
+        view.performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+            } else {
+                HapticFeedbackConstants.VIRTUAL_KEY
+            },
+        )
+    }
+
+    val firstDay = weatherLocation.days.firstOrNull()
+    var selectedHourIndex by remember(weatherLocation.id) { mutableIntStateOf(0) }
+    val selectedHour = if (selectedHourIndex > 0) {
+        viewState.todayWeatherHoursList.getOrNull(selectedHourIndex)
+    } else {
+        null
+    }
+    val activeCondition = selectedHour?.weatherCondition ?: weatherLocation.currentCondition
+    val activeDaylight = selectedHour?.isDaylight ?: weatherLocation.isDaylight
+    val pullToRefreshState = rememberPullToRefreshState()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Zero-recomposition GPU atmospheric sky that smoothly morphs when an hourly slot is tapped
+        ExpressiveWeatherSkyBackdrop(
+            condition = activeCondition,
+            isDaylight = activeDaylight,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        PullToRefreshBox(
+            state = pullToRefreshState,
+            isRefreshing = isUpdating,
+            onRefresh = {
+                selectedHourIndex = 0
+                onRefresh()
+            },
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    isRefreshing = isUpdating,
+                    state = pullToRefreshState,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                state = listState,
+                contentPadding = PaddingValues(bottom = 112.dp),
+                modifier = modifier.padding(horizontal = horizontalPadding),
+            ) {
+        item(span = { GridItemSpan(2) }) {
+            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+        }
+
+        if (isUpdating) {
+            item(span = { GridItemSpan(2) }) {
+                Text(
+                    text = stringResource(R.string.updating_location),
+                    style = WeatherYouTheme.typography.bodyMedium,
+                    color = WeatherYouExpressiveTokens.mutedContentColor(),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        // 1. Unboxed Hero Weather Stage (preserves live Lottie WeatherIcon + rolling temp)
+        item(span = { GridItemSpan(2) }, key = "expressive_hero") {
+            ExpressiveStaggeredEntrance(index = 0, animationKey = weatherLocation.id) {
+                ExpressiveHeroWeather(
+                    weatherLocation = weatherLocation,
+                    selectedHour = selectedHour,
+                    onRefreshClick = {
+                        selectedHourIndex = 0
+                        onRefresh()
+                    },
+                    alwaysStaticIcon = alwaysStaticIcons,
+                )
+            }
+        }
+
+        // 2. Conditional Weather Alerts
+        val alerts = weatherLocation.alerts
+        if (alerts.isNotEmpty()) {
+            item(span = { GridItemSpan(2) }, key = "expressive_alerts") {
+                ExpressiveStaggeredEntrance(index = 1, animationKey = weatherLocation.id) {
+                    WeatherAlertsCard(
+                        alerts = alerts,
+                        onClick = { showWeatherAlertsSheet = true },
+                    )
+                }
+            }
+        }
+
+        // 3. Conditional Next-Hour Precipitation Wave
+        val nextHourForecast = weatherLocation.nextHourForecast
+        if (nextHourForecast != null && nextHourForecast.hasUpcomingPrecipitation()) {
+            item(span = { GridItemSpan(2) }, key = "expressive_next_hour_rain") {
+                ExpressiveStaggeredEntrance(index = 1, animationKey = weatherLocation.id) {
+                    ExpressiveNextHourRainCard(
+                        nextHourForecast = nextHourForecast,
+                        onClick = {
+                            firstDay?.let { today ->
+                                onOpenConditionsClick(
+                                    today,
+                                    ConditionType.Precipitation,
+                                    TemperatureType.Actual,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        // 4. Hourly Forecast (tapping an hour animates Hero & Sky; "Conditions ->" opens sheet)
+        if (viewState.todayWeatherHoursList.isNotEmpty()) {
+            item(span = { GridItemSpan(2) }, key = "expressive_hourly") {
+                ExpressiveStaggeredEntrance(index = 2, animationKey = weatherLocation.id) {
+                    ExpressiveHourlyForecastCard(
+                        hoursList = viewState.todayWeatherHoursList,
+                        selectedIndex = selectedHourIndex,
+                        onHourSelected = { idx ->
+                            selectedHourIndex = idx
+                        },
+                        alwaysStaticIcons = alwaysStaticIcons,
+                        onDetailsClick = {
+                            firstDay?.let { today ->
+                                onOpenConditionsClick(
+                                    today,
+                                    ConditionType.Conditions,
+                                    TemperatureType.Actual,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        // 5. 10-Day Forecast (Directly after Hourly Forecast!)
+        if (viewState.futureDaysList.isNotEmpty()) {
+            item(span = { GridItemSpan(2) }, key = "expressive_ten_day") {
+                ExpressiveStaggeredEntrance(index = 3, animationKey = weatherLocation.id) {
+                    ExpressiveTenDayForecastCard(
+                        futureDaysList = viewState.futureDaysList,
+                        minWeekTemperature = weatherLocation.minWeekTemperature,
+                        maxWeekTemperature = weatherLocation.maxWeekTemperature,
+                        alwaysStaticIcons = alwaysStaticIcons,
+                        onDayClick = { day ->
+                            onOpenConditionsClick(
+                                day,
+                                ConditionType.Conditions,
+                                TemperatureType.Actual,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
+        // 6. Reorderable 2-Column Expressive Metric Instruments Grid
+        items(
+            items = metricCards,
+            span = { item ->
+                if (item == WeatherCard.CloudCover || item == WeatherCard.Moon) {
+                    GridItemSpan(2)
+                } else {
+                    GridItemSpan(1)
+                }
+            },
+            key = { item -> item.name },
+        ) { item ->
+            ReorderableItem(
+                state = reorderableLazyListState,
+                key = item.name,
+            ) { isDragging ->
+                val scale by animateFloatAsState(
+                    targetValue = if (isDragging) 1.06f else 1f,
+                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                    label = "dragScale_${item.name}",
+                )
+                val dragModifier = Modifier
+                    .longPressDraggableHandle(
+                        onDragStarted = {
+                            view.performHapticFeedback(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                    HapticFeedbackConstants.DRAG_START
+                                } else {
+                                    HapticFeedbackConstants.LONG_PRESS
+                                },
+                            )
+                        },
+                        onDragStopped = {
+                            view.performHapticFeedback(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    HapticFeedbackConstants.GESTURE_END
+                                } else {
+                                    HapticFeedbackConstants.VIRTUAL_KEY
+                                },
+                            )
+                        },
+                    )
+                    .scale(scale)
+
+                when (item) {
+                    WeatherCard.UvIndex -> ExpressiveUvIndexCard(
+                        uvIndex = weatherLocation.uvIndex,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.UvIndex, TemperatureType.Actual)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.Wind -> ExpressiveWindCard(
+                        windSpeed = weatherLocation.windSpeed,
+                        windDirection = weatherLocation.windDirection,
+                        windGust = weatherLocation.windGust,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.Wind, TemperatureType.Actual)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.SunriseSunset -> ExpressiveSunriseSunsetCard(
+                        sunrise = weatherLocation.sunrise,
+                        sunset = weatherLocation.sunset,
+                        currentTime = weatherLocation.timeZone.getDateTimeFromTimezone(),
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.SunriseSunset, TemperatureType.Actual)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.Humidity -> ExpressiveHumidityCard(
+                        humidity = weatherLocation.humidity,
+                        dewPoint = weatherLocation.dewPoint,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.Humidity, TemperatureType.Actual)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.Pressure -> ExpressivePressureCard(
+                        pressure = weatherLocation.pressure,
+                        trend = weatherLocation.pressureTrend,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.Pressure, TemperatureType.Actual)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.Visibility -> ExpressiveVisibilityCard(
+                        visibility = weatherLocation.visibility,
+                        cloudCover = weatherLocation.cloudCover,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.Visibility, TemperatureType.Actual)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.FeelsLike -> ExpressiveFeelsLikeCard(
+                        actual = weatherLocation.currentWeather,
+                        feelsLike = weatherLocation.feelsLike,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.Conditions, TemperatureType.FeelsLike)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.Precipitation -> ExpressivePrecipitationCard(
+                        probability = weatherLocation.precipitationProbability,
+                        amount = firstDay?.precipitationAmount ?: 0.0,
+                        type = weatherLocation.precipitationType,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.Precipitation, TemperatureType.Actual)
+                            }
+                        },
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.Moon -> ExpressiveMoonCard(
+                        moonPhase = firstDay?.moonPhase ?: MoonPhase.Full,
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.CloudCover -> CloudCoverCard(
+                        cloudCover = weatherLocation.cloudCover,
+                        cloudCoverLow = weatherLocation.cloudCoverLow,
+                        cloudCoverMid = weatherLocation.cloudCoverMid,
+                        cloudCoverHigh = weatherLocation.cloudCoverHigh,
+                        modifier = dragModifier,
+                    )
+
+                    WeatherCard.Hours, WeatherCard.FutureDays -> Unit
+                }
+            }
+        }
+
+        // 7. Attribution
+        item(span = { GridItemSpan(2) }, key = "expressive_attribution") {
+            Spacer(Modifier.height(4.dp))
+            AppleWeatherAttribution()
+        }
+            }
+        }
+    }
+
+    if (showWeatherAlertsSheet && weatherLocation.alerts.isNotEmpty()) {
+        WeatherAlertsBottomSheet(
+            alerts = weatherLocation.alerts,
+            onDismissRequest = { showWeatherAlertsSheet = false },
+        )
+    }
+}

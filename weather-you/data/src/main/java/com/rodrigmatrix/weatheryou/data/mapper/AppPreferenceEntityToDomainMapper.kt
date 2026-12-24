@@ -42,6 +42,7 @@ fun AppSettingsEntity.mapToDomain(): AppSettings {
         enableThemeColorWithWeatherAnimations = enableThemeColorWithWeatherAnimations,
         pressureUnitPreference = PressureUnitPreference.MBAR,
         weatherCardList = WeatherCard.entries,
+        enableExpressiveUi = enableExpressiveUi,
     )
 }
 
@@ -59,4 +60,5 @@ fun AppSettings.mapToEntity() = AppSettingsEntity(
     appColorPreference = appColorPreference.name,
     enableWeatherAnimations = enableWeatherAnimations,
     enableThemeColorWithWeatherAnimations = enableThemeColorWithWeatherAnimations,
+    enableExpressiveUi = enableExpressiveUi,
 )

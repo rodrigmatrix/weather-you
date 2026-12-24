@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.updateAll
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
@@ -129,19 +130,26 @@ fun WeatherYouMobileApp(
     val homeScreenNavigator = rememberListDetailPaneScaffoldNavigator<Int>(
         calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfo())
     )
-    val infiniteTransition = rememberInfiniteTransition(label = "particleTick")
-    val particleTick by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1_000_000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 100_000,
-                easing = LinearEasing,
+    // Only run the legacy 60fps particleTick CompositionLocal when Legacy Weather Animations are active.
+    // Expressive mode renders sky animations purely in GPU Canvas draw phase with zero parent recomposition!
+    val particleTickValue = if (!appSettings.enableExpressiveUi && appSettings.enableWeatherAnimations) {
+        val infiniteTransition = rememberInfiniteTransition(label = "particleTick")
+        val tick by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1_000_000f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = 100_000,
+                    easing = LinearEasing,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "particleTick",
-    )
+            label = "particleTick",
+        )
+        tick.toLong()
+    } else {
+        0L
+    }
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val customNavSuiteType = with (adaptiveInfo) {
         if (windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.EXPANDED) {
@@ -156,7 +164,7 @@ fun WeatherYouMobileApp(
             appSettings = appSettings,
             currentDestination = currentDestination,
             conditionsScaffoldState = conditionsScaffoldState,
-            particleTick = particleTick.toLong(),
+            particleTick = particleTickValue,
         ) {
             WeatherYouTheme(
                 themeMode = themeMode,
@@ -164,9 +172,18 @@ fun WeatherYouMobileApp(
                 themeSettings = ThemeSettings(
                     showWeatherAnimations = appSettings.enableWeatherAnimations,
                     enableThemeColorForWeatherAnimations = appSettings.enableThemeColorWithWeatherAnimations,
+                    enableExpressiveUi = appSettings.enableExpressiveUi,
                 )
             ) {
-                if (WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType == NavigationSuiteType.NavigationRail) {
+                if (WeatherYouTheme.themeSettings.enableExpressiveUi && navSuiteType == NavigationSuiteType.NavigationRail) {
+                    homeViewState.getSelectedOrFirstLocation()?.let {
+                        ExpressiveWeatherSkyBackdrop(
+                            condition = it.currentCondition,
+                            isDaylight = it.isDaylight,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                } else if (WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType == NavigationSuiteType.NavigationRail) {
                     homeViewState.getSelectedOrFirstLocation()?.let {
                         WeatherAnimationsBackground(
                             weatherLocation = it,

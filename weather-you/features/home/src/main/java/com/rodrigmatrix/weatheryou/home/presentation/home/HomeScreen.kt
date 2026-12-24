@@ -86,6 +86,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -419,7 +420,7 @@ fun HomeScreen(
                                 .fillMaxSize()
                                 .nestedScroll(exitAlwaysScrollBehavior),
                         ) {
-                            if (WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType != NavigationSuiteType.NavigationRail) {
+                            if (!WeatherYouTheme.themeSettings.enableExpressiveUi && WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType != NavigationSuiteType.NavigationRail) {
                                 homeUiState.locationsList.getOrNull(pagerState.currentPage)?.let {
                                     WeatherAnimationsBackground(
                                         weatherLocation = it,
@@ -454,6 +455,7 @@ fun HomeScreen(
                                         animatedVisibilityScope = animatedVisibilityScope,
                                         sharedTransitionScope = sharedTransitionScope,
                                         onDeleteLocationClicked = onDeleteLocationClicked,
+                                        onSwipeRefresh = onSwipeRefresh,
                                         modifier = Modifier.alpha(alpha),
                                     )
                                 }
@@ -545,6 +547,17 @@ fun LocationBottomToolbar(
     onNextLocationClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
+    val toolbarContainerColor = if (isExpressive) {
+        Color(0xE00C182E)
+    } else {
+        WeatherYouTheme.colorScheme.background.copy(alpha = 0.3f)
+    }
+    val toolbarContentColor = if (isExpressive) {
+        Color.White
+    } else {
+        WeatherYouTheme.colorScheme.onBackground
+    }
     HorizontalFloatingToolbar(
         expanded = true,
         leadingContent = {
@@ -552,10 +565,18 @@ fun LocationBottomToolbar(
                 FilledIconButton(
                     onClick = onNavigateBack,
                     shapes = IconButtonDefaults.shapes(),
+                    colors = if (isExpressive) {
+                        IconButtonDefaults.filledIconButtonColors(
+                            containerColor = Color(0xFFF4B852),
+                            contentColor = Color(0xFF261600),
+                        )
+                    } else {
+                        IconButtonDefaults.filledIconButtonColors()
+                    },
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.List,
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = if (isExpressive) Color(0xFF261600) else MaterialTheme.colorScheme.onPrimary,
                         contentDescription = "Locations",
                     )
                 }
@@ -569,13 +590,15 @@ fun LocationBottomToolbar(
                 ) {
                     Icon(
                         Icons.Filled.Delete,
+                        tint = toolbarContentColor,
                         contentDescription = "Delete location"
                     )
                 }
             }
         },
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = WeatherYouTheme.colorScheme.background.copy(alpha = 0.3f),
+            toolbarContainerColor = toolbarContainerColor,
+            toolbarContentColor = toolbarContentColor,
         ),
         expandedShadowElevation = 15.dp,
         scrollBehavior = scrollBehavior,
@@ -588,6 +611,7 @@ fun LocationBottomToolbar(
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
+                tint = toolbarContentColor.copy(alpha = if (canNavigateBack) 1f else 0.38f),
                 contentDescription = "Previous location"
             )
         }
@@ -598,6 +622,7 @@ fun LocationBottomToolbar(
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowForward,
+                tint = toolbarContentColor.copy(alpha = if (canNavigateForward) 1f else 0.38f),
                 contentDescription = "Next location"
             )
         }

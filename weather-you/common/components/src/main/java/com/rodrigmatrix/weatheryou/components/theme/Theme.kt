@@ -47,6 +47,8 @@ fun WeatherYouTheme(
             }
         }
         ColorMode.Default -> when {
+            themeSettings.enableExpressiveUi && darkTheme -> WeatherYouExpressiveTokens.ExpressiveDarkColorScheme.switch()
+            themeSettings.enableExpressiveUi -> WeatherYouExpressiveTokens.ExpressiveLightColorScheme.switch()
             darkTheme -> DarkColorScheme.switch()
             else -> LightColorScheme.switch()
         }
@@ -180,6 +182,7 @@ object WeatherYouTheme {
 data class ThemeSettings(
     val showWeatherAnimations: Boolean = false,
     val enableThemeColorForWeatherAnimations: Boolean = false,
+    val enableExpressiveUi: Boolean = true,
 )
 
 

@@ -11,6 +11,7 @@ data class AppSettings(
     val distanceUnitPreference: DistanceUnitPreference,
     val pressureUnitPreference: PressureUnitPreference,
     val weatherCardList: List<WeatherCard>,
+    val enableExpressiveUi: Boolean = true,
 ) {
     companion object {
         val DEFAULT = AppSettings(
@@ -24,6 +25,7 @@ data class AppSettings(
             distanceUnitPreference = DistanceUnitPreference.KM,
             pressureUnitPreference = PressureUnitPreference.HPA,
             weatherCardList = WeatherCard.entries,
+            enableExpressiveUi = true,
         )
     }
 }

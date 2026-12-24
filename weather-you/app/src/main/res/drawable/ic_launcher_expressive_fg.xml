@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- M3 Expressive 12-petal scalloped sun safely inside 66dp adaptive zone -->
+    <path android:pathData="M61,27 C63.5,24.5 67.5,24.8 69.3,27.8 C72.5,26.8 75.8,28.8 76.2,32.2 C79.5,32.8 81.5,36.2 80.2,39.3 C83,41.5 83.2,45.5 80.5,48 C81.8,51 79.8,54.5 76.5,55.2 C76,58.5 72.8,60.5 69.5,59.5 C67.5,62.3 63.5,62.5 61,59.8 C58,61 54.5,59 54,55.8 C50.8,55.2 48.8,51.8 50,48.8 C47.3,46.5 47.2,42.5 49.8,40 C48.5,37 50.5,33.5 53.8,32.8 C54.5,29.5 57.8,27.5 61,27 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="82"
+                android:endY="61"
+                android:startX="49"
+                android:startY="25"
+                android:type="linear">
+                <item
+                    android:color="#FFFFDF7A"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFF4A938"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft inner solar core highlight -->
+    <path
+        android:fillColor="#FFFFEA9F"
+        android:fillAlpha="0.45"
+        android:pathData="M65,33.5 A10.5,10.5 0 1,0 65,54.5 A10.5,10.5 0 1,0 65,33.5 Z" />
+
+    <!-- Subtle cloud ambient shadow -->
+    <path
+        android:fillColor="#240F2749"
+        android:pathData="M34.5,79.5 H68.5 C75.8,79.5 81.2,74.2 81.2,67.2 C81.2,60.9 76.5,55.8 70.3,55.1 C68.1,46.8 60.6,41.2 51.8,41.2 C42.4,41.2 34.8,48.1 33.7,57 C27.8,58.2 23.8,63.1 23.8,69.1 C23.8,75.1 28.6,79.5 34.5,79.5 Z" />
+
+    <!-- Sculpted pillow cloud -->
+    <path android:pathData="M34.5,77.5 H68.5 C75.8,77.5 81.2,72.2 81.2,65.2 C81.2,58.9 76.5,53.8 70.3,53.1 C68.1,44.8 60.6,39.2 51.8,39.2 C42.4,39.2 34.8,46.1 33.7,55 C27.8,56.2 23.8,61.1 23.8,67.1 C23.8,73.1 28.6,77.5 34.5,77.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="52"
+                android:endY="78"
+                android:startX="52"
+                android:startY="39"
+                android:type="linear">
+                <item
+                    android:color="#FFFFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFEBF1FA"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

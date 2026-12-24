@@ -102,6 +102,7 @@ fun SettingsScreen(
         onNewColor = viewModel::onNewColorTheme,
         onNewTheme = viewModel::onNewTheme,
         onWeatherAnimationsChange = viewModel::onWeatherAnimationsChange,
+        onExpressiveUiChange = viewModel::onExpressiveUiChange,
         onDismissDialog = viewModel::hideDialogs,
         onDialogStateChanged = viewModel::onDialogStateChanged,
         requestBackgroundPermission = backgroundLocationPermissionState::launchPermissionRequest,
@@ -138,6 +139,7 @@ fun SettingsScreen(
     onNewTheme: (AppThemePreferenceOption) -> Unit,
     onNewColor: (AppColorPreferenceOption) -> Unit,
     onWeatherAnimationsChange: (Boolean) -> Unit,
+    onExpressiveUiChange: (Boolean) -> Unit = { },
     onDismissDialog: () -> Unit,
     onDialogStateChanged: (SettingsDialogState) -> Unit,
     requestBackgroundPermission: () -> Unit,
@@ -286,6 +288,13 @@ fun SettingsScreen(
             checked = viewState.appSettings.enableWeatherAnimations,
             description = stringResource(R.string.enable_weather_animations),
             onCheckedChange = { onWeatherAnimationsChange(!viewState.appSettings.enableWeatherAnimations) },
+            modifier = Modifier.padding(horizontal = 32.dp)
+        )
+        Spacer(Modifier.height(10.dp))
+        SwitchWithDescription(
+            checked = viewState.appSettings.enableExpressiveUi,
+            description = stringResource(R.string.enable_expressive_ui),
+            onCheckedChange = { onExpressiveUiChange(!viewState.appSettings.enableExpressiveUi) },
             modifier = Modifier.padding(horizontal = 32.dp)
         )
         Spacer(Modifier.height(10.dp))

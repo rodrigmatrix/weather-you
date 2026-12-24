@@ -1,0 +1,824 @@
+package com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions
+
+import android.os.Build
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.core.extensions.getDayNumberString
+import com.rodrigmatrix.weatheryou.core.extensions.getDayString
+import com.rodrigmatrix.weatheryou.core.extensions.getFullDate
+import com.rodrigmatrix.weatheryou.core.extensions.getHourString
+import com.rodrigmatrix.weatheryou.core.extensions.getHourWithMinutesString
+import com.rodrigmatrix.weatheryou.core.extensions.percentageString
+import com.rodrigmatrix.weatheryou.core.extensions.pressureString
+import com.rodrigmatrix.weatheryou.core.extensions.pressureUnitString
+import com.rodrigmatrix.weatheryou.core.extensions.speedString
+import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
+import com.rodrigmatrix.weatheryou.core.extensions.windDirectionIndicator
+import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
+import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import kotlin.math.roundToInt
+
+private data class ExpressiveSheetPayload(
+    val heroValue: String,
+    val subtitle: String,
+    val chartValues: List<Float>,
+    val chartLabels: List<String>,
+    val valueFormatter: (Float) -> String,
+    val stat1Label: String,
+    val stat1Value: String,
+    val stat2Label: String,
+    val stat2Value: String,
+    val insightTitle: String,
+    val insightBody: String,
+)
+
+/**
+ * Fullscreen Blurred Material 3 Expressive Conditions Bottom Sheet (92% height).
+ * Matches the approved prototype: unified Condition Switcher + Close top bar,
+ * spring-morphing DaysSelector, emphasized Hero Readout, interactive scrubbable
+ * Canvas chart with gliding ChartPopupHeader, 2-column quick stats, and Daily Summary.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExpressiveConditionsBottomSheet(
+    viewState: ConditionsViewState,
+    bottomSheetState: SheetState,
+    scrollState: ScrollState,
+    onDismissRequest: () -> Unit,
+    onTypeChange: (ConditionType) -> Unit,
+    onClick: (WeatherDay) -> Unit,
+    onTemperatureTypeChange: (TemperatureType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        dragHandle = { },
+        sheetState = bottomSheetState,
+        shape = WeatherYouExpressiveTokens.SheetTopShape,
+        tonalElevation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 16.dp else 0.dp,
+        containerColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Color(0x9E0E182C)
+        } else {
+            Color(0xF5111826)
+        },
+        scrimColor = Color(0x33080C16),
+    ) {
+        ExpressiveConditionsSheetContent(
+            viewState = viewState,
+            scrollState = scrollState,
+            onClick = onClick,
+            onTypeChange = onTypeChange,
+            onTemperatureTypeChange = onTemperatureTypeChange,
+            onCloseClicked = onDismissRequest,
+            modifier = modifier,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveConditionsSheetContent(
+    viewState: ConditionsViewState,
+    scrollState: ScrollState,
+    onClick: (WeatherDay) -> Unit,
+    onTypeChange: (ConditionType) -> Unit,
+    onTemperatureTypeChange: (TemperatureType) -> Unit,
+    onCloseClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val weatherLocation = viewState.weatherLocation ?: return
+    val day = viewState.day ?: return
+    val context = LocalContext.current
+
+    var expandedMenu by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val menuIconRotation by animateFloatAsState(
+        targetValue = if (expandedMenu) 180f else 0f,
+        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        label = "conditionMenuChevron",
+    )
+
+    val glassTileColor = Color(0x1EFFFFFF)
+    val glassBorder = BorderStroke(1.dp, Color(0x28FFFFFF))
+    val payload = buildExpressiveSheetPayload(
+        type = viewState.type,
+        location = weatherLocation,
+        day = day,
+        context = context,
+    )
+
+    var activePointIndex by remember(viewState.type, day.dateTime) {
+        mutableIntStateOf((payload.chartValues.size / 2).coerceAtLeast(0))
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxHeight(0.92f)
+            .verticalScroll(scrollState)
+            .padding(bottom = 48.dp),
+    ) {
+        // 1. Unified M3E Top Bar: Condition Switcher Pill (left) + Circular Close (right)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Box {
+                Surface(
+                    onClick = { expandedMenu = !expandedMenu },
+                    shape = CircleShape,
+                    color = glassTileColor,
+                    border = glassBorder,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    ) {
+                        Icon(
+                            imageVector = viewState.type.toMaterialIcon(),
+                            contentDescription = viewState.type.getTitle(),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = viewState.type.getTitle(),
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .rotate(menuIconRotation),
+                        )
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = expandedMenu,
+                    shape = RoundedCornerShape(22.dp),
+                    containerColor = Color(0xF5141C2E),
+                    onDismissRequest = { expandedMenu = false },
+                ) {
+                    ConditionType.entries.forEach { condition ->
+                        val selected = condition == viewState.type
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = condition.getTitle(),
+                                    fontSize = 13.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) WeatherYouExpressiveTokens.SolarAmber else Color.White,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = condition.toMaterialIcon(),
+                                    contentDescription = condition.getTitle(),
+                                    tint = if (selected) WeatherYouExpressiveTokens.SolarAmber else Color.White.copy(alpha = 0.8f),
+                                    modifier = Modifier.size(19.dp),
+                                )
+                            },
+                            onClick = {
+                                onTypeChange(condition)
+                                expandedMenu = false
+                            },
+                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                onClick = onCloseClicked,
+                shape = CircleShape,
+                color = glassTileColor,
+                border = glassBorder,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    tint = Color.White,
+                    contentDescription = "Close",
+                    modifier = Modifier.padding(9.dp).size(18.dp),
+                )
+            }
+        }
+
+        // 2. Spring-Morphing DaysSelector Pill Strip
+        ExpressiveDaysSelector(
+            selectedDay = day,
+            days = weatherLocation.days,
+            onClick = onClick,
+        )
+
+        Spacer(Modifier.height(14.dp))
+        HorizontalDivider(
+            color = Color(0x22FFFFFF),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(Modifier.height(14.dp))
+
+        // 3. Emphasized Hero Readout
+        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+            Crossfade(targetState = day.dateTime.getFullDate(), label = "sheetDate") { dateText ->
+                Text(
+                    text = dateText,
+                    color = Color(0xB8EBF4FF),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Crossfade(targetState = payload.heroValue, label = "sheetHeroVal") { valText ->
+                Text(
+                    text = valText,
+                    color = Color.White,
+                    style = WeatherYouExpressiveTokens.MetricValueStyle.copy(
+                        fontSize = 44.sp,
+                        lineHeight = 46.sp,
+                        letterSpacing = (-1.5).sp,
+                    ),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = payload.subtitle,
+                color = Color(0xCCEBF4FF),
+                fontSize = 13.sp,
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // 4. Interactive Scrubbable Chart Card with Gliding ChartPopupHeader
+        if (payload.chartValues.size >= 2) {
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = glassTileColor,
+                border = glassBorder,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    val safeIdx = activePointIndex.coerceIn(0, payload.chartValues.lastIndex)
+                    val targetFraction = safeIdx.toFloat() / (payload.chartValues.lastIndex.coerceAtLeast(1))
+                    val animatedFraction by animateFloatAsState(
+                        targetValue = targetFraction,
+                        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                        label = "chartPopupGlide",
+                    )
+
+                    // Gliding Solar Amber ChartPopupHeader Pill
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(30.dp),
+                    ) {
+                        val maxOffsetPx = (constraints.maxWidth - 110.dp.value * 2.5f).coerceAtLeast(0f)
+                        val clampedFraction = animatedFraction.coerceIn(0.08f, 0.92f)
+                        val xPx = ((constraints.maxWidth * clampedFraction) - 48.dp.value * 2f)
+                            .coerceIn(0f, maxOffsetPx)
+                        Surface(
+                            shape = CircleShape,
+                            color = WeatherYouExpressiveTokens.SolarAmber,
+                            modifier = Modifier.offset { IntOffset(xPx.roundToInt(), 0) },
+                        ) {
+                            Text(
+                                text = "${payload.chartLabels[safeIdx]} · ${payload.valueFormatter(payload.chartValues[safeIdx])}",
+                                color = Color(0xFF261600),
+                                style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    // Animated Draw Progress
+                    val drawProgress = remember(viewState.type, day.dateTime) { Animatable(0f) }
+                    val drawSpec = WeatherYouExpressiveTokens.defaultSpatialSpec<Float>()
+                    LaunchedEffect(viewState.type, day.dateTime) {
+                        drawProgress.animateTo(1f, animationSpec = drawSpec)
+                    }
+
+                    val minV = payload.chartValues.minOrNull() ?: 0f
+                    val maxV = payload.chartValues.maxOrNull() ?: 1f
+                    val span = (maxV - minV).takeIf { it > 0.01f } ?: 1f
+
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(148.dp)
+                            .pointerInput(payload.chartValues) {
+                                detectTapGestures { offset ->
+                                    val idx = ((offset.x / size.width) * payload.chartValues.lastIndex)
+                                        .roundToInt()
+                                        .coerceIn(0, payload.chartValues.lastIndex)
+                                    activePointIndex = idx
+                                }
+                            }
+                            .pointerInput(payload.chartValues) {
+                                detectHorizontalDragGestures { change, _ ->
+                                    val idx = ((change.position.x / size.width) * payload.chartValues.lastIndex)
+                                        .roundToInt()
+                                        .coerceIn(0, payload.chartValues.lastIndex)
+                                    activePointIndex = idx
+                                }
+                            },
+                    ) {
+                        val padX = 12.dp.toPx()
+                        val padTop = 12.dp.toPx()
+                        val padBot = 10.dp.toPx()
+                        val usableW = size.width - padX * 2f
+                        val usableH = size.height - padTop - padBot
+                        val count = payload.chartValues.size
+
+                        val points = payload.chartValues.mapIndexed { i, v ->
+                            val x = padX + (i.toFloat() / (count - 1).coerceAtLeast(1)) * usableW
+                            val norm = (v - minV) / span
+                            val y = padTop + (1f - norm) * usableH
+                            Offset(x, y)
+                        }
+
+                        // Vertical dashed hairline at active scrubbed point
+                        val guideX = padX + animatedFraction * usableW
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.30f),
+                            start = Offset(guideX, 4.dp.toPx()),
+                            end = Offset(guideX, size.height - padBot),
+                            strokeWidth = 1.2.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
+                        )
+
+                        // Smooth curve + area fill
+                        val linePath = Path().apply {
+                            moveTo(points.first().x, points.first().y)
+                            for (i in 1 until points.size) {
+                                val prev = points[i - 1]
+                                val curr = points[i]
+                                val midX = (prev.x + curr.x) / 2f
+                                cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                            }
+                        }
+                        val areaPath = Path().apply {
+                            addPath(linePath)
+                            lineTo(points.last().x, size.height - padBot)
+                            lineTo(points.first().x, size.height - padBot)
+                            close()
+                        }
+                        drawPath(
+                            path = areaPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    WeatherYouExpressiveTokens.SolarAmber.copy(alpha = 0.36f * drawProgress.value.coerceIn(0f, 1f)),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        )
+                        drawPath(
+                            path = linePath,
+                            color = WeatherYouExpressiveTokens.SolarAmber,
+                            style = Stroke(
+                                width = 3.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round,
+                            ),
+                        )
+
+                        // Data points
+                        points.forEachIndexed { idx, pt ->
+                            val isActive = idx == safeIdx
+                            drawCircle(
+                                color = if (isActive) Color.White else WeatherYouExpressiveTokens.SolarAmber,
+                                radius = if (isActive) 5.5.dp.toPx() else 3.2.dp.toPx(),
+                                center = pt,
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    // Time Axis
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        val step = (payload.chartLabels.size / 4).coerceAtLeast(1)
+                        val axisLabels = listOfNotNull(
+                            payload.chartLabels.firstOrNull(),
+                            payload.chartLabels.getOrNull(step),
+                            payload.chartLabels.getOrNull(step * 2),
+                            payload.chartLabels.getOrNull(step * 3),
+                            payload.chartLabels.lastOrNull(),
+                        ).distinct()
+                        axisLabels.forEach { lbl ->
+                            Text(
+                                text = lbl,
+                                color = Color(0xA6EBF4FF),
+                                style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 10.sp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // 5. 2-Column Quick Stats Tiles
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = glassTileColor,
+                border = glassBorder,
+                modifier = Modifier.weight(1f),
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = payload.stat1Label,
+                        color = Color(0xB8EBF4FF),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = payload.stat1Value,
+                        color = Color.White,
+                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = glassTileColor,
+                border = glassBorder,
+                modifier = Modifier.weight(1f),
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = payload.stat2Label,
+                        color = Color(0xB8EBF4FF),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = payload.stat2Value,
+                        color = Color.White,
+                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // 6. Daily Summary Insight Card
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = glassTileColor,
+            border = glassBorder,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            Column(modifier = Modifier.padding(15.dp)) {
+                Text(
+                    text = payload.insightTitle,
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = payload.insightBody,
+                    color = Color(0xCCEBF4FF),
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun buildExpressiveSheetPayload(
+    type: ConditionType,
+    location: WeatherLocation,
+    day: WeatherDay,
+    context: android.content.Context,
+): ExpressiveSheetPayload {
+    val hours = day.hours.ifEmpty { location.hours }.take(12)
+    val labels = if (hours.isNotEmpty()) {
+        hours.map { it.dateTime.getHourString(context) }
+    } else {
+        listOf("00h", "04h", "08h", "12h", "16h", "20h")
+    }
+
+    return when (type) {
+        ConditionType.UvIndex -> {
+            val vals = if (hours.isNotEmpty()) hours.map { it.uvIndex.toFloat() }
+            else listOf(0f, 1f, 3f, location.uvIndex.toFloat(), 4f, 1f)
+            val peak = (vals.maxOrNull() ?: location.uvIndex.toFloat()).roundToInt()
+            ExpressiveSheetPayload(
+                heroValue = "$peak UV",
+                subtitle = if (peak >= 6) "High · Sun protection recommended" else "Low to Moderate UV today",
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { "${it.roundToInt()} UV" },
+                stat1Label = "Peak Index",
+                stat1Value = "$peak",
+                stat2Label = "Current UV",
+                stat2Value = "${location.uvIndex.roundToInt()}",
+                insightTitle = "Daily UV Summary",
+                insightBody = "UV intensity peaks around solar noon. Shade and SPF protection are advised during midday hours.",
+            )
+        }
+        ConditionType.Wind -> {
+            val vals = if (hours.isNotEmpty()) hours.map { it.windSpeed.toFloat() }
+            else listOf(10f, 14f, 18f, location.windSpeed.toFloat(), 16f, 12f)
+            ExpressiveSheetPayload(
+                heroValue = location.windSpeed.speedString(),
+                subtitle = "${location.windDirection.windDirectionIndicator()} · Gusts ${location.windGust.speedString()}",
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { "${it.roundToInt()} km/h" },
+                stat1Label = "Direction",
+                stat1Value = location.windDirection.windDirectionIndicator(),
+                stat2Label = "Max Gusts",
+                stat2Value = location.windGust.speedString(),
+                insightTitle = "Wind & Gust Pattern",
+                insightBody = "Breezes remain steady through the afternoon before easing into the evening.",
+            )
+        }
+        ConditionType.Precipitation -> {
+            val vals = if (hours.isNotEmpty()) hours.map { it.precipitationProbability.toFloat() }
+            else listOf(10f, 25f, 45f, day.precipitationProbability.toFloat(), 30f, 15f)
+            ExpressiveSheetPayload(
+                heroValue = day.precipitationProbability.percentageString(),
+                subtitle = "Expected precipitation chance today",
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { "${it.roundToInt()}%" },
+                stat1Label = "Rain Chance",
+                stat1Value = day.precipitationProbability.percentageString(),
+                stat2Label = "Humidity",
+                stat2Value = location.humidity.percentageString(),
+                insightTitle = "Precipitation Outlook",
+                insightBody = "Scrub along the hourly curve above to inspect when rain probability peaks across the day.",
+            )
+        }
+        ConditionType.Humidity -> {
+            val vals = if (hours.isNotEmpty()) hours.map { it.humidity.toFloat() }
+            else listOf(62f, 66f, 70f, location.humidity.toFloat(), 68f, 64f)
+            ExpressiveSheetPayload(
+                heroValue = location.humidity.percentageString(),
+                subtitle = "Dew point ${location.dewPoint.temperatureString()}",
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { "${it.roundToInt()}%" },
+                stat1Label = "Dew Point",
+                stat1Value = location.dewPoint.temperatureString(),
+                stat2Label = "Average",
+                stat2Value = "${vals.average().roundToInt()}%",
+                insightTitle = "Humidity & Comfort",
+                insightBody = "Relative humidity tracks inversely with afternoon warmth and rises slightly overnight.",
+            )
+        }
+        ConditionType.Pressure -> {
+            val vals = if (hours.isNotEmpty()) hours.map { it.pressure.toFloat() }
+            else listOf(1012f, 1013f, 1014f, location.pressure.toFloat(), 1014f, 1015f)
+            ExpressiveSheetPayload(
+                heroValue = "${location.pressure.pressureString()} ${location.pressure.pressureUnitString()}",
+                subtitle = "Trend: ${location.pressureTrend.name}",
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { "${it.roundToInt()}" },
+                stat1Label = "Trend",
+                stat1Value = location.pressureTrend.name,
+                stat2Label = "Current",
+                stat2Value = location.pressure.pressureString(),
+                insightTitle = "Barometric Pressure",
+                insightBody = "Atmospheric pressure trend indicates stable weather transitions over the next several hours.",
+            )
+        }
+        ConditionType.Visibility -> {
+            val vals = if (hours.isNotEmpty()) hours.map { it.visibility.toFloat() }
+            else listOf(10f, 10f, 9f, location.visibility.toFloat(), 10f, 10f)
+            ExpressiveSheetPayload(
+                heroValue = "${location.visibility.roundToInt()} km",
+                subtitle = "Cloud cover ${location.cloudCover.percentageString()}",
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { "${it.roundToInt()} km" },
+                stat1Label = "Cloud Cover",
+                stat1Value = location.cloudCover.percentageString(),
+                stat2Label = "Clarity",
+                stat2Value = if (location.visibility >= 10.0) "Clear" else "Reduced",
+                insightTitle = "Atmospheric Clarity",
+                insightBody = "Horizontal visibility stays clear across most of the day with minor reductions during showers.",
+            )
+        }
+        ConditionType.SunriseSunset -> {
+            val vals = listOf(0f, 22f, 58f, 92f, 100f, 76f, 34f, 0f)
+            val sunLabels = listOf("05h", "07h", "10h", "12h", "14h", "16h", "18h", "20h")
+            ExpressiveSheetPayload(
+                heroValue = day.sunset.getHourWithMinutesString(context),
+                subtitle = "Sunrise ${day.sunrise.getHourWithMinutesString(context)}",
+                chartValues = vals,
+                chartLabels = sunLabels,
+                valueFormatter = { "${it.roundToInt()}%" },
+                stat1Label = "Sunrise",
+                stat1Value = day.sunrise.getHourWithMinutesString(context),
+                stat2Label = "Sunset",
+                stat2Value = day.sunset.getHourWithMinutesString(context),
+                insightTitle = "Daylight Arc",
+                insightBody = "Golden hour begins roughly 35 minutes before sunset.",
+            )
+        }
+        ConditionType.Conditions -> {
+            val vals = if (hours.isNotEmpty()) hours.map { it.temperature.toFloat() }
+            else listOf(
+                day.minTemperature.toFloat(),
+                ((day.minTemperature + day.maxTemperature) / 2.0).toFloat(),
+                day.maxTemperature.toFloat(),
+                ((day.minTemperature + day.maxTemperature) / 2.0).toFloat(),
+                day.minTemperature.toFloat(),
+            )
+            ExpressiveSheetPayload(
+                heroValue = "${day.maxTemperature.temperatureString()} / ${day.minTemperature.temperatureString()}",
+                subtitle = "Rain chance ${day.precipitationProbability.percentageString()} · Wind ${day.windSpeed.speedString()}",
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { "${it.roundToInt()}°" },
+                stat1Label = "Feels Like",
+                stat1Value = location.feelsLike.temperatureString(),
+                stat2Label = "Rain Chance",
+                stat2Value = day.precipitationProbability.percentageString(),
+                insightTitle = "Daily Summary",
+                insightBody = "Highs near ${day.maxTemperature.temperatureString()} and lows around ${day.minTemperature.temperatureString()} with winds near ${day.windSpeed.speedString()}.",
+            )
+        }
+    }
+}
+
+private fun ConditionType.toMaterialIcon(): ImageVector = when (this) {
+    ConditionType.Conditions -> Icons.Rounded.Thermostat
+    ConditionType.UvIndex -> Icons.Rounded.WbSunny
+    ConditionType.Wind -> Icons.Rounded.Air
+    ConditionType.Precipitation -> Icons.Rounded.WaterDrop
+    ConditionType.Humidity -> Icons.Rounded.WaterDrop
+    ConditionType.Visibility -> Icons.Rounded.Visibility
+    ConditionType.Pressure -> Icons.Rounded.Speed
+    ConditionType.SunriseSunset -> Icons.Rounded.WbTwilight
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveDaysSelector(
+    selectedDay: WeatherDay,
+    days: List<WeatherDay>,
+    onClick: (WeatherDay) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        items(days) { item ->
+            val isSelected = item == selectedDay
+            val cornerRadius by animateDpAsState(
+                targetValue = if (isSelected) 24.dp else 14.dp,
+                animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                label = "dayChipRadius",
+            )
+            val bgColor = if (isSelected) WeatherYouExpressiveTokens.SolarAmber else Color(0x22FFFFFF)
+            val fgColor = if (isSelected) Color(0xFF261600) else Color.White
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .width(54.dp)
+                    .clip(RoundedCornerShape(cornerRadius))
+                    .background(bgColor)
+                    .clickable { onClick(item) }
+                    .padding(vertical = 9.dp, horizontal = 4.dp),
+            ) {
+                Text(
+                    text = item.dateTime.getDayString(),
+                    color = fgColor.copy(alpha = if (isSelected) 0.9f else 0.72f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Text(
+                    text = item.dateTime.getDayNumberString(),
+                    color = fgColor,
+                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    ),
+                )
+            }
+        }
+    }
+}
