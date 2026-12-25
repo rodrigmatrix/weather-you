@@ -1,7 +1,6 @@
 plugins {
     id 'com.android.application'
     id 'kotlin-android'
-    id 'kotlin-kapt'
     id 'kotlin-parcelize'
     id 'kotlinx-serialization'
     alias(libs.plugins.compose.compiler)
@@ -106,12 +105,16 @@ static def computeVersionName() {
     return String.format('%d.%d.%d', Sdk.phoneVersionMajor, Sdk.phoneVersionMinor, Sdk.phoneVersionPatch) + "_mobile"
 }
 
-static def computeVersionCode() {
-    def buildNumber = System.getenv("VERSION_CODE") ?: System.getenv("CIRCLE_BUILD_NUM")
-    if (buildNumber == null || !buildNumber.trim().isInteger()) {
-        return Sdk.localVersionCode
+def computeVersionCode() {
+    def envCode = System.getenv("VERSION_CODE") ?: System.getenv("CIRCLE_BUILD_NUM")
+    if (envCode != null && envCode.trim().isInteger()) {
+        return envCode.trim().toInteger()
     }
-    return buildNumber.trim().toInteger()
+    def propCode = project.findProperty("localVersionCode")?.toString()?.trim()
+    if (propCode != null && propCode.isInteger()) {
+        return propCode.toInteger()
+    }
+    return Sdk.localVersionCode
 }
 
 dependencies {
