@@ -146,6 +146,7 @@ object WeatherYouDataModules {
             WeatherKitRemoteDataSourceImpl(
                 weatherKitService = get(),
                 weatherKitRemoteMapper = WeatherKitRemoteMapper(WeatherKitConditionMapper()),
+                geoCoder = get(),
             )
 //            when (provider) {
 //                OPEN_WEATHER -> {

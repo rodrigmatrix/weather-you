@@ -1,10 +1,19 @@
 package com.rodrigmatrix.weatheryou.data.mapper
 
 import com.rodrigmatrix.weatheryou.data.model.weatherkit.Day
+import com.rodrigmatrix.weatheryou.data.model.weatherkit.DaytimeForecast
+import com.rodrigmatrix.weatheryou.data.model.weatherkit.ForecastNextHour
 import com.rodrigmatrix.weatheryou.data.model.weatherkit.Hour
+import com.rodrigmatrix.weatheryou.data.model.weatherkit.OvernightForecast
+import com.rodrigmatrix.weatheryou.data.model.weatherkit.WeatherAlertSummary
 import com.rodrigmatrix.weatheryou.data.model.weatherkit.WeatherKitLocationResponse
+import com.rodrigmatrix.weatheryou.domain.model.DayPartForecast
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
+import com.rodrigmatrix.weatheryou.domain.model.NextHourForecast
+import com.rodrigmatrix.weatheryou.domain.model.NextHourMinute
+import com.rodrigmatrix.weatheryou.domain.model.NextHourSummary
 import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
+import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
@@ -48,6 +57,7 @@ class WeatherKitRemoteMapper(
             timeZone = timezone,
             precipitationProbability = source.forecastDaily?.days?.first()?.precipitationChance.toPercentage(),
             precipitationType = source.forecastDaily?.days?.first()?.precipitationType.toPrecipitationType(),
+            precipitationIntensity = source.currentWeather?.precipitationIntensity ?: 0.0,
             isDaylight = source.currentWeather?.daylight == true,
             humidity = source.currentWeather?.humidity.toPercentage(),
             dewPoint = source.currentWeather?.temperatureDewPoint ?: 0.0,
@@ -61,10 +71,15 @@ class WeatherKitRemoteMapper(
             pressure = source.currentWeather?.pressure ?: 0.0,
             days = daysList,
             hours = source.forecastHourly?.hours?.getTodayForecast(timezone).orEmpty(),
+            alerts = source.weatherAlerts?.alerts?.mapNotNull { it.toWeatherAlert(timezone) }.orEmpty(),
+            nextHourForecast = source.forecastNextHour?.toNextHourForecast(timezone),
             expirationDate = source.currentWeather?.metadata?.expireTime.toDateTime(timezone),
             maxWeekTemperature = daysList.maxOf { it.maxTemperature },
             minWeekTemperature = daysList.minOf { it.minTemperature },
             cloudCover = source.currentWeather?.cloudCover.toPercentage(),
+            cloudCoverLow = source.currentWeather?.cloudCoverLowAltPct.toPercentage(),
+            cloudCoverMid = source.currentWeather?.cloudCoverMidAltPct.toPercentage(),
+            cloudCoverHigh = source.currentWeather?.cloudCoverHighAltPct.toPercentage(),
             pressureTrend = source.currentWeather?.pressureTrend.toPressureTrend(),
         )
     }
@@ -86,16 +101,19 @@ class WeatherKitRemoteMapper(
                 windSpeed = it.windSpeedAvg ?: 0.0,
                 humidity = hours.orEmpty().maxOf { it.humidity.toPercentage() },
                 sunrise = it.sunrise.toDateTime(timezone),
-                sunset = it.sunrise.toDateTime(timezone),
+                sunset = it.sunset.toDateTime(timezone),
+                moonrise = it.moonrise?.toDateTimeOrNull(timezone),
+                moonset = it.moonset?.toDateTimeOrNull(timezone),
+                maxUvIndex = it.maxUvIndex?.toDouble() ?: 0.0,
+                windSpeedMax = it.windSpeedMax ?: 0.0,
+                windGustSpeedMax = it.windGustSpeedMax ?: 0.0,
+                daytimeForecast = it.daytimeForecast?.toDayPartForecast(),
+                overnightForecast = it.overnightForecast?.toDayPartForecast(),
                 precipitationAmount = it.precipitationAmount ?: 0.0,
                 snowfallAmount = it.snowfallAmount ?: 0.0,
                 solarNoon = it.solarNoon.toDateTime(timezone),
                 solarMidnight = it.solarMidnight.toDateTime(timezone),
-                moonPhase = try {
-                    MoonPhase.valueOf(it.moonPhase.orEmpty())
-                } catch (_: Exception) {
-                    MoonPhase.New
-                },
+                moonPhase = parseMoonPhase(it.moonPhase, it.forecastStart.toDateTime(timezone)),
                 sunriseAstronomical = it.sunriseAstronomical.toDateTime(timezone),
                 sunsetAstronomical = it.sunsetAstronomical.toDateTime(timezone),
                 sunriseNautical = it.sunriseNautical.toDateTime(timezone),
@@ -126,7 +144,7 @@ class WeatherKitRemoteMapper(
                 cloudCover = it.cloudCover.toPercentage(),
                 feelsLike = it.temperatureApparent ?: 0.0,
                 humidity = it.humidity.toPercentage(),
-                visibility = it.visibility ?: 0.0,
+                visibility = (it.visibility ?: 0.0) / 1000.0,
                 windSpeed = it.windSpeed ?: 0.0,
                 windDirection = it.windDirection ?: 0,
                 uvIndex = it.uvIndex?.toDouble() ?: 0.0,
@@ -134,6 +152,8 @@ class WeatherKitRemoteMapper(
                 pressureTrend = it.pressureTrend.toPressureTrend(),
                 pressure = it.pressure ?: 0.0,
                 windGust = it.windGust ?: 0.0,
+                dewPoint = it.temperatureDewPoint ?: 0.0,
+                precipitationIntensity = it.precipitationIntensity ?: 0.0,
             )
         }
     }
@@ -162,7 +182,7 @@ class WeatherKitRemoteMapper(
                 cloudCover = it.cloudCover.toPercentage(),
                 feelsLike = it.temperatureApparent ?: 0.0,
                 humidity = it.humidity.toPercentage(),
-                visibility = it.visibility ?: 0.0,
+                visibility = (it.visibility ?: 0.0) / 1000.0,
                 windSpeed = it.windSpeed ?: 0.0,
                 windDirection = it.windDirection ?: 0,
                 uvIndex = it.uvIndex?.toDouble() ?: 0.0,
@@ -170,6 +190,8 @@ class WeatherKitRemoteMapper(
                 pressureTrend = it.pressureTrend.toPressureTrend(),
                 pressure = it.pressure ?: 0.0,
                 windGust = it.windGust ?: 0.0,
+                dewPoint = it.temperatureDewPoint ?: 0.0,
+                precipitationIntensity = it.precipitationIntensity ?: 0.0,
             )
         }
     }
@@ -187,6 +209,96 @@ class WeatherKitRemoteMapper(
             df.format(this ?: 0.0).toDouble()
         } catch (e: Exception) {
             this ?: 0.0
+        }
+    }
+
+    private fun ForecastNextHour.toNextHourForecast(timezone: String): NextHourForecast? {
+        val mappedMinutes = minutes.orEmpty().mapNotNull { minute ->
+            val time = minute.startTime?.toDateTimeOrNull(timezone) ?: return@mapNotNull null
+            NextHourMinute(
+                startTime = time,
+                precipitationChance = minute.precipitationChance.toPercentage(),
+                precipitationIntensity = minute.precipitationIntensity ?: 0.0,
+            )
+        }
+        val mappedSummary = summary.orEmpty().mapNotNull { item ->
+            val time = item.startTime?.toDateTimeOrNull(timezone) ?: return@mapNotNull null
+            NextHourSummary(
+                startTime = time,
+                condition = item.condition.orEmpty(),
+                precipitationChance = item.precipitationChance.toPercentage(),
+                precipitationIntensity = item.precipitationIntensity ?: 0.0,
+            )
+        }
+        if (mappedMinutes.isEmpty() && mappedSummary.isEmpty()) return null
+        return NextHourForecast(
+            forecastStart = forecastStart?.toDateTimeOrNull(timezone),
+            forecastEnd = forecastEnd?.toDateTimeOrNull(timezone),
+            minutes = mappedMinutes,
+            summary = mappedSummary,
+        )
+    }
+
+    private fun DaytimeForecast.toDayPartForecast() = DayPartForecast(
+        weatherCondition = weatherKitConditionMapper.map(conditionCode),
+        temperatureMax = temperatureMax.round(),
+        temperatureMin = temperatureMin.round(),
+        humidity = humidity.toPercentage(),
+        cloudCover = cloudCover.toPercentage(),
+        precipitationChance = precipitationChance.toPercentage(),
+        precipitationAmount = precipitationAmount ?: 0.0,
+        windSpeed = windSpeed ?: 0.0,
+        windSpeedMax = windSpeedMax ?: 0.0,
+        windGustSpeedMax = windGustSpeedMax ?: 0.0,
+    )
+
+    private fun OvernightForecast.toDayPartForecast() = DayPartForecast(
+        weatherCondition = weatherKitConditionMapper.map(conditionCode),
+        temperatureMax = temperatureMax.round(),
+        temperatureMin = temperatureMin.round(),
+        humidity = humidity.toPercentage(),
+        cloudCover = cloudCover.toPercentage(),
+        precipitationChance = precipitationChance.toPercentage(),
+        precipitationAmount = precipitationAmount ?: 0.0,
+        windSpeed = windSpeed ?: 0.0,
+        windSpeedMax = windSpeedMax ?: 0.0,
+        windGustSpeedMax = windGustSpeedMax ?: 0.0,
+    )
+
+    private fun WeatherAlertSummary.toWeatherAlert(timezone: String): WeatherAlert? {
+        val alertDescription = description?.takeIf { it.isNotBlank() }
+            ?: areaName?.takeIf { it.isNotBlank() }
+            ?: source?.takeIf { it.isNotBlank() }
+            ?: return null
+        return WeatherAlert(
+            id = id.orEmpty().ifBlank { "$alertDescription-${effectiveTime.orEmpty()}" },
+            areaId = areaId.orEmpty(),
+            areaName = areaName.orEmpty(),
+            certainty = certainty.orEmpty(),
+            countryCode = countryCode.orEmpty(),
+            description = alertDescription,
+            detailsUrl = detailsUrl.orEmpty(),
+            effectiveTime = effectiveTime?.toDateTimeOrNull(timezone),
+            eventEndTime = eventEndTime?.toDateTimeOrNull(timezone),
+            eventOnsetTime = eventOnsetTime?.toDateTimeOrNull(timezone),
+            expireTime = expireTime?.toDateTimeOrNull(timezone),
+            issuedTime = issuedTime?.toDateTimeOrNull(timezone),
+            responses = responses.orEmpty(),
+            severity = severity.orEmpty(),
+            source = source.orEmpty(),
+            urgency = urgency.orEmpty(),
+        )
+    }
+
+    private fun String.toDateTimeOrNull(timezone: String): DateTime? {
+        return try {
+            if (timezone.isEmpty()) {
+                DateTime.parse(this)
+            } else {
+                DateTime.parse(this).toDateTime(DateTimeZone.forID(timezone))
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -211,6 +323,34 @@ class WeatherKitRemoteMapper(
             PressureTrend.valueOf(this.orEmpty().replaceFirstChar { if (it.isLowerCase()) it.titlecase(getDefault()) else it.toString() })
         } catch (_: Exception) {
             PressureTrend.Steady
+        }
+    }
+
+    private fun parseMoonPhase(raw: String?, date: DateTime): MoonPhase {
+        val cleaned = raw.orEmpty().trim()
+        if (cleaned.isNotEmpty()) {
+            MoonPhase.entries.firstOrNull { it.name.equals(cleaned, ignoreCase = true) }?.let {
+                return it
+            }
+            when (cleaned.lowercase()) {
+                "lastquarter" -> return MoonPhase.ThirdQuarter
+            }
+        }
+        // Real astronomical synodic lunar phase fallback (known New Moon: 2000-01-06 18:14 UTC)
+        val synodicMonthDays = 29.53058867
+        val epochMillis = 947182440000L
+        val daysSince = (date.millis - epochMillis) / 86_400_000.0
+        val cycle = ((daysSince % synodicMonthDays) + synodicMonthDays) % synodicMonthDays
+        val fraction = cycle / synodicMonthDays
+        return when {
+            fraction < 0.0625 || fraction >= 0.9375 -> MoonPhase.New
+            fraction < 0.1875 -> MoonPhase.WaxingCrescent
+            fraction < 0.3125 -> MoonPhase.FirstQuarter
+            fraction < 0.4375 -> MoonPhase.WaxingGibbous
+            fraction < 0.5625 -> MoonPhase.Full
+            fraction < 0.6875 -> MoonPhase.WaningGibbous
+            fraction < 0.8125 -> MoonPhase.ThirdQuarter
+            else -> MoonPhase.WaningCrescent
         }
     }
 }
