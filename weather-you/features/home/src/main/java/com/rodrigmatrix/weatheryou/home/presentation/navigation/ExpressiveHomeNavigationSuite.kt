@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -15,15 +16,29 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ripple
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOn
@@ -214,64 +229,126 @@ fun ExpressiveNavigationBar(
     onEntrySelected: (HomeEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val itemColors = ShortNavigationBarItemDefaults.colors(
-        selectedIconColor = WeatherYouTheme.colorScheme.onSecondaryContainer,
-        selectedTextColor = WeatherYouTheme.colorScheme.secondary,
-        selectedIndicatorColor = WeatherYouTheme.colorScheme.secondaryContainer,
-        unselectedIconColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
-        unselectedTextColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
-    )
-
-    ShortNavigationBar(
-        modifier = modifier.fillMaxWidth(),
-        containerColor = WeatherYouTheme.colorScheme.surfaceContainer,
+    Surface(
+        color = WeatherYouTheme.colorScheme.surfaceContainer,
         contentColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
-        windowInsets = WindowInsets.navigationBars,
-        arrangement = ShortNavigationBarArrangement.EqualWeight,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+        modifier = modifier.fillMaxWidth(),
     ) {
-        HomeEntry.entries.forEach { screen ->
-            val isSelected = currentDestination == screen.route
-            val interactionSource = remember(screen) { MutableInteractionSource() }
-            val isPressed by interactionSource.collectIsPressedAsState()
-            val iconScale by animateFloatAsState(
-                targetValue = when {
-                    isPressed -> 0.90f
-                    isSelected -> 1.08f
-                    else -> 1.0f
-                },
-                animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
-                label = "shortNavIconScale",
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
             )
-            val labelText = stringResource(screen.stringRes)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .height(ExpressiveNavigationBarHeight)
+                    .padding(horizontal = 8.dp)
+                    .selectableGroup(),
+            ) {
+                HomeEntry.entries.forEach { screen ->
+                    val isSelected = currentDestination == screen.route
+                    val interactionSource = remember(screen) { MutableInteractionSource() }
+                    val isPressed by interactionSource.collectIsPressedAsState()
+                    val labelText = stringResource(screen.stringRes)
 
-            ShortNavigationBarItem(
-                selected = isSelected,
-                onClick = { onEntrySelected(screen) },
-                iconPosition = NavigationItemIconPosition.Top,
-                colors = itemColors,
-                interactionSource = interactionSource,
-                icon = {
-                    Icon(
-                        imageVector = screen.expressiveIcon(selected = isSelected),
-                        contentDescription = labelText,
+                    val indicatorWidth by animateDpAsState(
+                        targetValue = if (isSelected) 64.dp else 0.dp,
+                        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Dp>(),
+                        label = "shortNavPillWidth_${screen.route}",
+                    )
+                    val indicatorAlpha by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0f,
+                        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>(),
+                        label = "shortNavPillAlpha_${screen.route}",
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = when {
+                            isPressed -> 0.90f
+                            isSelected -> 1.08f
+                            else -> 1.0f
+                        },
+                        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
+                        label = "shortNavIconScale_${screen.route}",
+                    )
+                    val iconTint by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            WeatherYouTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            WeatherYouTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
+                        label = "shortNavIconTint_${screen.route}",
+                    )
+                    val labelTint by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            WeatherYouTheme.colorScheme.onSurface
+                        } else {
+                            WeatherYouTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
+                        label = "shortNavLabelTint_${screen.route}",
+                    )
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                         modifier = Modifier
-                            .size(NavIconSize)
-                            .graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
-                            },
-                    )
-                },
-                label = {
-                    Text(
-                        text = labelText,
-                        style = WeatherYouTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .selectable(
+                                selected = isSelected,
+                                onClick = { onEntrySelected(screen) },
+                                role = Role.Tab,
+                                interactionSource = interactionSource,
+                                indication = ripple(bounded = false, radius = 36.dp),
+                            )
+                            .semantics(mergeDescendants = true) {},
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .width(64.dp)
+                                .height(32.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(indicatorWidth.coerceAtLeast(0.dp))
+                                    .height(32.dp)
+                                    .graphicsLayer { alpha = indicatorAlpha.coerceIn(0f, 1f) }
+                                    .background(
+                                        color = WeatherYouTheme.colorScheme.secondaryContainer,
+                                        shape = CircleShape,
+                                    ),
+                            )
+                            Icon(
+                                imageVector = screen.expressiveIcon(selected = isSelected),
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = Modifier
+                                    .size(NavIconSize)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = labelText,
+                            color = labelTint,
+                            style = WeatherYouTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
     }
 }
