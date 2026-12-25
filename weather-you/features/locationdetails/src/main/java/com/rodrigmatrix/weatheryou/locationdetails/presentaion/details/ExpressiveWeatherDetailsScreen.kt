@@ -33,6 +33,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveForecastLens
 import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
@@ -152,6 +153,12 @@ fun ExpressiveWeatherDetailsContent(
 
     val firstDay = weatherLocation.days.firstOrNull()
     var selectedHourIndex by remember(weatherLocation.id) { mutableIntStateOf(0) }
+    var forecastLens by remember(weatherLocation.id) { mutableStateOf(ExpressiveForecastLens.Conditions) }
+    val activeConditionType = when (forecastLens) {
+        ExpressiveForecastLens.Conditions -> ConditionType.Conditions
+        ExpressiveForecastLens.Precipitation -> ConditionType.Precipitation
+        ExpressiveForecastLens.Wind -> ConditionType.Wind
+    }
     val selectedHour = if (selectedHourIndex > 0) {
         viewState.todayWeatherHoursList.getOrNull(selectedHourIndex)
     } else {
@@ -294,7 +301,7 @@ fun ExpressiveWeatherDetailsContent(
             }
         }
 
-        // 4. Hourly Forecast (tapping an hour animates Hero & Sky; "Conditions ->" opens sheet)
+        // 4. Hourly Forecast (Synchronized 3-mode Forecast Lens: Conditions / Precipitation / Wind)
         if (viewState.todayWeatherHoursList.isNotEmpty()) {
             item(span = { GridItemSpan(2) }, key = "expressive_hourly") {
                 ExpressiveStaggeredEntrance(index = 2, animationKey = weatherLocation.id) {
@@ -305,11 +312,13 @@ fun ExpressiveWeatherDetailsContent(
                             selectedHourIndex = idx
                         },
                         alwaysStaticIcons = alwaysStaticIcons,
+                        lens = forecastLens,
+                        onLensChange = { forecastLens = it },
                         onDetailsClick = {
                             firstDay?.let { today ->
                                 onOpenConditionsClick(
                                     today,
-                                    ConditionType.Conditions,
+                                    activeConditionType,
                                     TemperatureType.Actual,
                                 )
                             }
@@ -319,7 +328,7 @@ fun ExpressiveWeatherDetailsContent(
             }
         }
 
-        // 5. 10-Day Forecast (Directly after Hourly Forecast!)
+        // 5. 10-Day Forecast (Synchronized with Hourly Forecast Lens!)
         if (viewState.futureDaysList.isNotEmpty()) {
             item(span = { GridItemSpan(2) }, key = "expressive_ten_day") {
                 ExpressiveStaggeredEntrance(index = 3, animationKey = weatherLocation.id) {
@@ -328,10 +337,11 @@ fun ExpressiveWeatherDetailsContent(
                         minWeekTemperature = weatherLocation.minWeekTemperature,
                         maxWeekTemperature = weatherLocation.maxWeekTemperature,
                         alwaysStaticIcons = alwaysStaticIcons,
+                        lens = forecastLens,
                         onDayClick = { day ->
                             onOpenConditionsClick(
                                 day,
-                                ConditionType.Conditions,
+                                activeConditionType,
                                 TemperatureType.Actual,
                             )
                         },

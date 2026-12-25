@@ -1,7 +1,16 @@
 package com.rodrigmatrix.weatheryou.components.expressive
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,11 +30,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,13 +50,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +74,7 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
 import com.rodrigmatrix.weatheryou.core.extensions.getHourString
 import com.rodrigmatrix.weatheryou.core.extensions.percentageString
+import com.rodrigmatrix.weatheryou.core.extensions.speedString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.NextHourForecast
@@ -63,6 +82,17 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.weathericons.R as IconsR
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+/**
+ * Synchronized 3-mode forecast lens shared between [ExpressiveHourlyForecastCard]
+ * and [ExpressiveTenDayForecastCard].
+ */
+enum class ExpressiveForecastLens {
+    Conditions,
+    Precipitation,
+    Wind,
+}
 
 /**
  * Expressive 12-bar animated next-hour precipitation wave.
@@ -181,8 +211,9 @@ fun ExpressiveNextHourRainCard(
 }
 
 /**
- * Material 3 Expressive Hourly Forecast card with a smooth connected temperature trend curve,
- * WeatherYou's live Lottie [WeatherIcon]s, and spring-morphing active hour pill.
+ * Material 3 Expressive Hourly Forecast card with a synchronized 3-mode Forecast Lens
+ * (`Conditions` · `Precipitation` · `Wind`), WeatherYou's live Lottie [WeatherIcon]s,
+ * and spring-morphing active hour pill.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -193,6 +224,8 @@ fun ExpressiveHourlyForecastCard(
     onDetailsClick: () -> Unit,
     modifier: Modifier = Modifier,
     alwaysStaticIcons: Boolean = false,
+    lens: ExpressiveForecastLens = ExpressiveForecastLens.Conditions,
+    onLensChange: (ExpressiveForecastLens) -> Unit = { },
 ) {
     if (hoursList.isEmpty()) return
     val context = LocalContext.current
@@ -200,47 +233,79 @@ fun ExpressiveHourlyForecastCard(
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
     val accentColor = WeatherYouExpressiveTokens.accentColor()
     val highlightColor = WeatherYouExpressiveTokens.cardHighlightColor()
+    val trackColor = WeatherYouExpressiveTokens.trackColor()
 
     val previewTemps = remember(hoursList) { hoursList.take(8).map { it.temperature } }
+    val maxWind = remember(hoursList) {
+        (hoursList.maxOfOrNull { it.windSpeed } ?: 30.0).coerceAtLeast(15.0)
+    }
 
     ExpressiveWeatherCard(
         modifier = modifier,
     ) {
-        ExpressiveSectionHeader(
-            title = stringResource(DomainR.string.daily_forecast),
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Rounded.Schedule,
-                    contentDescription = null,
-                    tint = mutedColor,
-                    modifier = Modifier.size(15.dp),
-                )
-            },
-            trailingAction = {
-                Text(
-                    text = "${stringResource(DomainR.string.conditions)} →",
-                    color = accentColor,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onDetailsClick)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            },
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onDetailsClick)
+                    .padding(vertical = 2.dp),
+            ) {
+                AnimatedContent(
+                    targetState = lens,
+                    transitionSpec = {
+                        fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+                    },
+                    label = "hourlyLensHeader",
+                ) { activeLens ->
+                    val (title, subtitle) = when (activeLens) {
+                        ExpressiveForecastLens.Conditions ->
+                            stringResource(DomainR.string.conditions) to "Temperature · Tap for chart"
+                        ExpressiveForecastLens.Precipitation ->
+                            stringResource(DomainR.string.precipitation) to "Intensity · Chance of Rain"
+                        ExpressiveForecastLens.Wind ->
+                            stringResource(DomainR.string.wind) to "Speed · Direction"
+                    }
+                    Column {
+                        Text(
+                            text = title,
+                            color = primaryColor,
+                            style = WeatherYouExpressiveTokens.SectionTitleStyle,
+                        )
+                        Text(
+                            text = subtitle,
+                            color = mutedColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
 
-        Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.width(8.dp))
 
-        // Connected temperature trend curve
-        if (previewTemps.size >= 2) {
+            ExpressiveForecastLensSwitcher(
+                selected = lens,
+                onSelect = onLensChange,
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        // Connected trend curve (Temperature in Conditions mode)
+        if (lens == ExpressiveForecastLens.Conditions && previewTemps.size >= 2) {
             val minT = previewTemps.minOrNull() ?: 0.0
             val maxT = previewTemps.maxOrNull() ?: 1.0
             val span = (maxT - minT).takeIf { it > 0.1 } ?: 1.0
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(24.dp)
+                    .height(22.dp)
                     .padding(horizontal = 12.dp),
             ) {
                 val stepX = size.width / (previewTemps.size - 1).coerceAtLeast(1)
@@ -292,14 +357,12 @@ fun ExpressiveHourlyForecastCard(
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .width(62.dp)
                         .clip(RoundedCornerShape(pillRadius))
                         .background(pillBg)
-                        .clickable {
-                            onHourSelected(index)
-                        }
+                        .clickable { onHourSelected(index) }
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                 ) {
                     Text(
@@ -311,28 +374,142 @@ fun ExpressiveHourlyForecastCard(
                         ),
                         maxLines = 1,
                     )
-                    WeatherIcon(
-                        weatherCondition = hour.weatherCondition,
-                        isDaylight = hour.isDaylight,
-                        alwaysStatic = alwaysStaticIcons,
-                        modifier = Modifier.size(34.dp),
-                    )
-                    Text(
-                        text = hour.temperature.temperatureString(),
-                        color = primaryColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    if (hour.precipitationProbability >= 20.0) {
-                        Text(
-                            text = hour.precipitationProbability.percentageString(),
-                            color = WeatherYouExpressiveTokens.RainBlue,
-                            style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 10.sp),
-                        )
+
+                    AnimatedContent(
+                        targetState = lens,
+                        transitionSpec = {
+                            (fadeIn(tween(240)) + scaleIn(initialScale = 0.90f, animationSpec = tween(240))) togetherWith
+                                (fadeOut(tween(150)) + scaleOut(targetScale = 0.92f, animationSpec = tween(150)))
+                        },
+                        label = "hourlyCellLens_$index",
+                    ) { activeLens ->
+                        when (activeLens) {
+                            ExpressiveForecastLens.Conditions -> {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    WeatherIcon(
+                                        weatherCondition = hour.weatherCondition,
+                                        isDaylight = hour.isDaylight,
+                                        alwaysStatic = alwaysStaticIcons,
+                                        modifier = Modifier.size(34.dp),
+                                    )
+                                    Text(
+                                        text = hour.temperature.temperatureString(),
+                                        color = primaryColor,
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                    )
+                                    if (hour.precipitationProbability >= 20.0) {
+                                        Text(
+                                            text = hour.precipitationProbability.percentageString(),
+                                            color = WeatherYouExpressiveTokens.RainBlue,
+                                            style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 10.sp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            ExpressiveForecastLens.Precipitation -> {
+                                val probFrac = (hour.precipitationProbability / 100.0).toFloat().coerceIn(0f, 1f)
+                                val intensityFrac = if (hour.precipitationIntensity > 0.0) {
+                                    (hour.precipitationIntensity / 8.0).toFloat().coerceIn(0.18f, 1f)
+                                } else {
+                                    probFrac
+                                }
+                                val barFrac by animateFloatAsState(
+                                    targetValue = intensityFrac.coerceAtLeast(0.08f),
+                                    animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+                                    label = "hourlyRainBar_$index",
+                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.BottomCenter,
+                                        modifier = Modifier
+                                            .width(14.dp)
+                                            .height(38.dp)
+                                            .clip(CircleShape)
+                                            .background(trackColor),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .fillMaxHeight(barFrac)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        colors = if (probFrac > 0.05f) {
+                                                            listOf(Color(0xFF38BDF8), Color(0xFF60A5FA))
+                                                        } else {
+                                                            listOf(Color(0x4438BDF8), Color(0x2238BDF8))
+                                                        },
+                                                    ),
+                                                ),
+                                        )
+                                    }
+                                    Text(
+                                        text = hour.precipitationProbability.percentageString(),
+                                        color = if (hour.precipitationProbability >= 20.0) {
+                                            WeatherYouExpressiveTokens.RainBlue
+                                        } else {
+                                            mutedColor
+                                        },
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                    )
+                                }
+                            }
+
+                            ExpressiveForecastLens.Wind -> {
+                                val windFrac = (hour.windSpeed / maxWind).toFloat().coerceIn(0.12f, 1f)
+                                val windColor = windSpeedColor(hour.windSpeed)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Navigation,
+                                        contentDescription = null,
+                                        tint = windColor,
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .rotate(hour.windDirection.toFloat()),
+                                    )
+                                    Text(
+                                        text = hour.windSpeed.speedString(),
+                                        color = primaryColor,
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        maxLines = 1,
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .width(34.dp)
+                                            .height(5.dp)
+                                            .clip(CircleShape)
+                                            .background(trackColor),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(windFrac)
+                                                .fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .background(windColor),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -341,8 +518,91 @@ fun ExpressiveHourlyForecastCard(
 }
 
 /**
+ * Compact 3-icon Material 3 Expressive segmented lens switcher (`Conditions` · `Precipitation` · `Wind`).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveForecastLensSwitcher(
+    selected: ExpressiveForecastLens,
+    onSelect: (ExpressiveForecastLens) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
+    val accentColor = WeatherYouExpressiveTokens.accentColor()
+
+    Surface(
+        shape = CircleShape,
+        color = WeatherYouExpressiveTokens.trackColor(),
+        border = BorderStroke(1.dp, WeatherYouExpressiveTokens.cardBorderColor()),
+        modifier = modifier,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(3.dp),
+        ) {
+            listOf(
+                Triple(ExpressiveForecastLens.Conditions, Icons.Rounded.WbSunny, "Conditions"),
+                Triple(ExpressiveForecastLens.Precipitation, Icons.Rounded.WaterDrop, "Precipitation"),
+                Triple(ExpressiveForecastLens.Wind, Icons.Rounded.Air, "Wind"),
+            ).forEach { (lens, icon, desc) ->
+                val isSelected = selected == lens
+                val activeBg = when (lens) {
+                    ExpressiveForecastLens.Conditions -> accentColor
+                    ExpressiveForecastLens.Precipitation -> Color(0xFF38BDF8)
+                    ExpressiveForecastLens.Wind -> Color(0xFF2DD4BF)
+                }
+                val bg by animateColorAsState(
+                    targetValue = if (isSelected) activeBg else Color.Transparent,
+                    animationSpec = tween(220),
+                    label = "lensBg_${lens.name}",
+                )
+                val tint by animateColorAsState(
+                    targetValue = if (isSelected) Color(0xFF0E1726) else primaryColor.copy(alpha = 0.72f),
+                    animationSpec = tween(220),
+                    label = "lensTint_${lens.name}",
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.08f else 0.94f,
+                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                    label = "lensScale_${lens.name}",
+                )
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .clickable {
+                            if (!isSelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(lens)
+                            }
+                        },
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = desc,
+                        tint = tint,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * Material 3 Expressive 10-Day Forecast card — positioned immediately after Hourly Forecast.
- * Uses WeatherYou's live Lottie [WeatherIcon]s and [toGradientList] thermal scale bars.
+ * Synchronizes with [ExpressiveForecastLens] to morph between Thermal Range Bars,
+ * Precipitation Mini-Histograms (`mm` + `%`), and Wind Sparklines (`min–max`).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -353,15 +613,16 @@ fun ExpressiveTenDayForecastCard(
     onDayClick: (WeatherDay) -> Unit,
     modifier: Modifier = Modifier,
     alwaysStaticIcons: Boolean = false,
+    lens: ExpressiveForecastLens = ExpressiveForecastLens.Conditions,
 ) {
     if (futureDaysList.isEmpty()) return
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
     val trackColor = WeatherYouExpressiveTokens.trackColor()
     val weekSpan = (maxWeekTemperature - minWeekTemperature).takeIf { it > 0.1 } ?: 1.0
-
-    var animateBars by remember { mutableStateOf(false) }
-    LaunchedEffect(futureDaysList) { animateBars = true }
+    val maxWeekWind = remember(futureDaysList) {
+        futureDaysList.maxOfOrNull { maxOf(it.windSpeedMax, it.windSpeed) }?.coerceAtLeast(20.0) ?: 35.0
+    }
 
     ExpressiveWeatherCard(
         modifier = modifier,
@@ -377,11 +638,22 @@ fun ExpressiveTenDayForecastCard(
                 )
             },
             trailingAction = {
-                Text(
-                    text = "Low / High",
-                    color = mutedColor,
-                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 12.sp),
-                )
+                AnimatedContent(
+                    targetState = lens,
+                    transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
+                    label = "tenDayTrailing",
+                ) { activeLens ->
+                    val label = when (activeLens) {
+                        ExpressiveForecastLens.Conditions -> "Low / High"
+                        ExpressiveForecastLens.Precipitation -> "Rain · Chance"
+                        ExpressiveForecastLens.Wind -> "Wind Range"
+                    }
+                    Text(
+                        text = label,
+                        color = mutedColor,
+                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 12.sp),
+                    )
+                }
             },
         )
 
@@ -389,22 +661,6 @@ fun ExpressiveTenDayForecastCard(
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             futureDaysList.forEachIndexed { index, day ->
-                val startFraction = ((day.minTemperature - minWeekTemperature) / weekSpan)
-                    .toFloat().coerceIn(0f, 0.85f)
-                val endFraction = ((day.maxTemperature - minWeekTemperature) / weekSpan)
-                    .toFloat().coerceIn(startFraction + 0.12f, 1f)
-                var rowAnimated by remember(futureDaysList) { mutableStateOf(false) }
-                LaunchedEffect(futureDaysList) {
-                    delay(index * 45L)
-                    rowAnimated = true
-                }
-                val animatedWidth by animateFloatAsState(
-                    targetValue = if (rowAnimated) (endFraction - startFraction) else 0.08f,
-                    animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
-                    label = "dayBar_$index",
-                )
-                val barGradient = listOf(day.minTemperature, day.maxTemperature).toGradientList()
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -422,69 +678,267 @@ fun ExpressiveTenDayForecastCard(
                         color = primaryColor,
                         fontSize = 15.sp,
                         fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.width(58.dp),
+                        modifier = Modifier.width(56.dp),
                         maxLines = 1,
                     )
 
-                    WeatherIcon(
-                        weatherCondition = day.weatherCondition,
-                        isDaylight = true,
-                        alwaysStatic = alwaysStaticIcons,
-                        modifier = Modifier.size(30.dp),
-                    )
+                    AnimatedContent(
+                        targetState = lens,
+                        transitionSpec = {
+                            fadeIn(tween(240)) togetherWith fadeOut(tween(160))
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = "tenDayRowLens_$index",
+                    ) { activeLens ->
+                        when (activeLens) {
+                            ExpressiveForecastLens.Conditions -> {
+                                val startFraction = ((day.minTemperature - minWeekTemperature) / weekSpan)
+                                    .toFloat().coerceIn(0f, 0.85f)
+                                val endFraction = ((day.maxTemperature - minWeekTemperature) / weekSpan)
+                                    .toFloat().coerceIn(startFraction + 0.12f, 1f)
+                                var rowAnimated by remember(futureDaysList, activeLens) { mutableStateOf(false) }
+                                LaunchedEffect(futureDaysList, activeLens) {
+                                    delay(index * 35L)
+                                    rowAnimated = true
+                                }
+                                val animatedWidth by animateFloatAsState(
+                                    targetValue = if (rowAnimated) (endFraction - startFraction) else 0.08f,
+                                    animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+                                    label = "dayBar_$index",
+                                )
+                                val barGradient = listOf(day.minTemperature, day.maxTemperature).toGradientList()
 
-                    Spacer(Modifier.width(8.dp))
-
-                    Text(
-                        text = day.minTemperature.temperatureString(),
-                        color = mutedColor,
-                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.width(36.dp),
-                    )
-
-                    Spacer(Modifier.width(8.dp))
-
-                    // Thermal range bar
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(trackColor),
-                    ) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            if (startFraction > 0.01f) {
-                                Spacer(Modifier.weight(startFraction))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    WeatherIcon(
+                                        weatherCondition = day.weatherCondition,
+                                        isDaylight = true,
+                                        alwaysStatic = alwaysStaticIcons,
+                                        modifier = Modifier.size(30.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = day.minTemperature.temperatureString(),
+                                        color = mutedColor,
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.width(34.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(6.dp)
+                                            .clip(CircleShape)
+                                            .background(trackColor),
+                                    ) {
+                                        Row(modifier = Modifier.fillMaxWidth()) {
+                                            if (startFraction > 0.01f) {
+                                                Spacer(Modifier.weight(startFraction))
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(animatedWidth.coerceAtLeast(0.05f))
+                                                    .height(6.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Brush.horizontalGradient(barGradient)),
+                                            )
+                                            val remaining = (1f - startFraction - animatedWidth).coerceAtLeast(0f)
+                                            if (remaining > 0.01f) {
+                                                Spacer(Modifier.weight(remaining))
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = day.maxTemperature.temperatureString(),
+                                        color = primaryColor,
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.width(34.dp),
+                                    )
+                                }
                             }
-                            Box(
-                                modifier = Modifier
-                                    .weight(animatedWidth.coerceAtLeast(0.05f))
-                                    .height(6.dp)
-                                    .clip(CircleShape)
-                                    .background(Brush.horizontalGradient(barGradient)),
-                            )
-                            val remaining = (1f - startFraction - animatedWidth).coerceAtLeast(0f)
-                            if (remaining > 0.01f) {
-                                Spacer(Modifier.weight(remaining))
+
+                            ExpressiveForecastLens.Precipitation -> {
+                                // 8-bar daily rain intensity histogram + mm + rain %
+                                val buckets = remember(day) {
+                                    if (day.hours.isNotEmpty()) {
+                                        val chunk = (day.hours.size / 8).coerceAtLeast(1)
+                                        List(8) { b ->
+                                            val slice = day.hours.drop(b * chunk).take(chunk)
+                                            val p = slice.maxOfOrNull { it.precipitationProbability } ?: 0.0
+                                            (p / 100.0).toFloat().coerceIn(0f, 1f)
+                                        }
+                                    } else {
+                                        val base = (day.precipitationProbability / 100.0).toFloat().coerceIn(0f, 1f)
+                                        listOf(0.55f, 0.72f, 0.90f, 1.0f, 0.92f, 0.76f, 0.62f, 0.48f).map { base * it }
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        verticalAlignment = Alignment.Bottom,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(22.dp)
+                                            .padding(end = 10.dp),
+                                    ) {
+                                        buckets.forEachIndexed { bIdx, frac ->
+                                            Box(
+                                                contentAlignment = Alignment.BottomCenter,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                                    .clip(CircleShape)
+                                                    .background(trackColor),
+                                            ) {
+                                                if (frac > 0.04f) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .fillMaxHeight(frac.coerceAtLeast(0.16f))
+                                                            .clip(CircleShape)
+                                                            .background(Color(0xFF38BDF8)),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = "${day.precipitationAmount.roundToInt()} mm",
+                                        color = mutedColor,
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 13.sp),
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.width(46.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Icon(
+                                        imageVector = Icons.Rounded.WaterDrop,
+                                        contentDescription = null,
+                                        tint = if (day.precipitationProbability >= 20.0) {
+                                            WeatherYouExpressiveTokens.RainBlue
+                                        } else {
+                                            mutedColor.copy(alpha = 0.5f)
+                                        },
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(
+                                        text = day.precipitationProbability.percentageString(),
+                                        color = if (day.precipitationProbability >= 20.0) {
+                                            primaryColor
+                                        } else {
+                                            mutedColor
+                                        },
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.width(34.dp),
+                                    )
+                                }
+                            }
+
+                            ExpressiveForecastLens.Wind -> {
+                                // Daily wind sparkline curve + min–max speed range
+                                val windSeries = remember(day) {
+                                    if (day.hours.size >= 4) {
+                                        val step = (day.hours.size / 8).coerceAtLeast(1)
+                                        day.hours.filterIndexed { i, _ -> i % step == 0 }.map { it.windSpeed.toFloat() }
+                                    } else {
+                                        val lo = day.windSpeed.toFloat()
+                                        val hi = maxOf(day.windSpeedMax, day.windSpeed * 1.35).toFloat()
+                                        listOf(lo, (lo + hi) * 0.45f, hi * 0.9f, hi, hi * 0.85f, (lo + hi) * 0.5f, lo)
+                                    }
+                                }
+                                val minW = (windSeries.minOrNull() ?: day.windSpeed.toFloat()).roundToInt()
+                                val maxW = maxOf(
+                                    (windSeries.maxOrNull() ?: day.windSpeedMax.toFloat()).roundToInt(),
+                                    minW + 2,
+                                )
+                                val peakColor = windSpeedColor(maxW.toDouble())
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Canvas(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(22.dp)
+                                            .padding(end = 12.dp),
+                                    ) {
+                                        val pts = windSeries.mapIndexed { i, v ->
+                                            val x = (i.toFloat() / (windSeries.size - 1).coerceAtLeast(1)) * size.width
+                                            val norm = (v / maxWeekWind.toFloat()).coerceIn(0.08f, 1f)
+                                            val y = size.height - 2.dp.toPx() - norm * (size.height - 4.dp.toPx())
+                                            Offset(x, y)
+                                        }
+                                        val line = Path().apply {
+                                            moveTo(pts.first().x, pts.first().y)
+                                            for (i in 1 until pts.size) {
+                                                val prev = pts[i - 1]
+                                                val curr = pts[i]
+                                                val mx = (prev.x + curr.x) / 2f
+                                                cubicTo(mx, prev.y, mx, curr.y, curr.x, curr.y)
+                                            }
+                                        }
+                                        val area = Path().apply {
+                                            addPath(line)
+                                            lineTo(pts.last().x, size.height)
+                                            lineTo(pts.first().x, size.height)
+                                            close()
+                                        }
+                                        drawPath(
+                                            path = area,
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(peakColor.copy(alpha = 0.34f), Color.Transparent),
+                                            ),
+                                        )
+                                        drawPath(
+                                            path = line,
+                                            color = peakColor,
+                                            style = Stroke(
+                                                width = 2.2.dp.toPx(),
+                                                cap = StrokeCap.Round,
+                                                join = StrokeJoin.Round,
+                                            ),
+                                        )
+                                    }
+
+                                    Text(
+                                        text = "$minW–${maxW.toDouble().speedString()}",
+                                        color = primaryColor,
+                                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
-
-                    Spacer(Modifier.width(8.dp))
-
-                    Text(
-                        text = day.maxTemperature.temperatureString(),
-                        color = primaryColor,
-                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.width(36.dp),
-                    )
                 }
             }
         }
     }
+}
+
+private fun windSpeedColor(speed: Double): Color = when {
+    speed >= 40.0 -> Color(0xFFFB923C)
+    speed >= 24.0 -> Color(0xFFFACC15)
+    speed >= 12.0 -> Color(0xFF2DD4BF)
+    else -> Color(0xFF34D399)
 }
