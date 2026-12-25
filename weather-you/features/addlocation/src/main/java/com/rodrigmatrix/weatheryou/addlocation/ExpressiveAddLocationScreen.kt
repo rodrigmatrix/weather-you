@@ -63,12 +63,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
@@ -93,6 +95,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -113,6 +116,8 @@ private enum class AddLocationContentState {
     Discovery,
 }
 
+private fun SearchAutocompleteLocation.selectionKey(): String = "${name}_${lat}_${long}"
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveAddLocationScreen(
@@ -128,8 +133,21 @@ fun ExpressiveAddLocationScreen(
     val resultsFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    var addingSearchLocationKey by remember { mutableStateOf<String?>(null) }
+    var addingFamousCityName by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(viewState.isLoading) {
+        if (!viewState.isLoading) {
+            addingSearchLocationKey = null
+            addingFamousCityName = null
+        }
+    }
+
+    val isAddingLocation = addingSearchLocationKey != null || addingFamousCityName != null
+    val isSearchLoading = viewState.isLoading && !isAddingLocation
+
     val contentState = when {
-        viewState.isLoading -> AddLocationContentState.Loading
+        isSearchLoading -> AddLocationContentState.Loading
         viewState.locationsList.isNotEmpty() && viewState.searchText.isNotEmpty() -> AddLocationContentState.SearchResults
         viewState.showEmptyState -> AddLocationContentState.Empty
         else -> AddLocationContentState.Discovery
@@ -140,9 +158,11 @@ fun ExpressiveAddLocationScreen(
         topBar = {
             ExpressiveSearchHeader(
                 query = viewState.searchText,
-                isLoading = viewState.isLoading,
+                isLoading = isSearchLoading,
                 onQueryChange = onQueryChanged,
                 onClearQuery = {
+                    addingSearchLocationKey = null
+                    addingFamousCityName = null
                     if (viewState.searchText.isNotEmpty()) {
                         onQueryChanged("")
                     } else {
@@ -154,6 +174,8 @@ fun ExpressiveAddLocationScreen(
                     onDismiss()
                 },
                 onSearchClick = {
+                    addingSearchLocationKey = null
+                    addingFamousCityName = null
                     keyboardController?.hide()
                     onSearchButtonClicked()
                 },
@@ -180,6 +202,8 @@ fun ExpressiveAddLocationScreen(
                 showKeepTyping = viewState.showKeepTyping && !viewState.isLoading,
                 showClickToSearch = viewState.showClickToSearch && !viewState.isLoading,
                 onSearchClick = {
+                    addingSearchLocationKey = null
+                    addingFamousCityName = null
                     keyboardController?.hide()
                     onSearchButtonClicked()
                 },
@@ -209,9 +233,13 @@ fun ExpressiveAddLocationScreen(
                     AddLocationContentState.SearchResults -> {
                         ExpressiveSearchResultsList(
                             locations = viewState.locationsList,
+                            addingLocationKey = addingSearchLocationKey,
                             onLocationClick = { location ->
-                                keyboardController?.hide()
-                                onLocationClick(location)
+                                if (addingSearchLocationKey == null && addingFamousCityName == null) {
+                                    addingSearchLocationKey = location.selectionKey()
+                                    keyboardController?.hide()
+                                    onLocationClick(location)
+                                }
                             },
                             modifier = Modifier
                                 .fillMaxSize()
@@ -230,9 +258,13 @@ fun ExpressiveAddLocationScreen(
                     AddLocationContentState.Discovery -> {
                         ExpressiveFamousCitiesGrid(
                             cities = viewState.famousLocationsList,
+                            addingCityName = addingFamousCityName,
                             onCityClick = { city ->
-                                keyboardController?.hide()
-                                onFamousLocationClicked(city)
+                                if (addingFamousCityName == null && addingSearchLocationKey == null) {
+                                    addingFamousCityName = city.name
+                                    keyboardController?.hide()
+                                    onFamousLocationClicked(city)
+                                }
                             },
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -664,10 +696,12 @@ private fun ExpressiveEmptySearchState(
 @Composable
 private fun ExpressiveSearchResultsList(
     locations: List<SearchAutocompleteLocation>,
+    addingLocationKey: String?,
     onLocationClick: (SearchAutocompleteLocation) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val isAnyAdding = addingLocationKey != null
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(
@@ -683,6 +717,8 @@ private fun ExpressiveSearchResultsList(
             items = locations,
             key = { index, item -> "${item.name}_${item.lat}_${item.long}_$index" },
         ) { index, location ->
+            val isAdding = addingLocationKey == location.selectionKey()
+            val isDimmed = isAnyAdding && !isAdding
             ExpressiveStaggeredEntrance(
                 index = index,
                 animationKey = locations,
@@ -691,6 +727,9 @@ private fun ExpressiveSearchResultsList(
                     location = location,
                     index = index,
                     totalCount = locations.size,
+                    isAdding = isAdding,
+                    isDimmed = isDimmed,
+                    enabled = !isAnyAdding,
                     onClick = { onLocationClick(location) },
                 )
             }
@@ -704,19 +743,31 @@ private fun ExpressiveSegmentedLocationItem(
     location: SearchAutocompleteLocation,
     index: Int,
     totalCount: Int,
+    isAdding: Boolean,
+    isDimmed: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val fastSpatialFloat = WeatherYouExpressiveTokens.fastSpatialSpec<Float>()
-    val fastSpatialDp = WeatherYouExpressiveTokens.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
+    val fastSpatialDp = WeatherYouExpressiveTokens.fastSpatialSpec<Dp>()
+    val effectsFloat = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>()
     val effectsColor = WeatherYouExpressiveTokens.defaultEffectsSpec<Color>()
 
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.97f else 1f,
+        targetValue = when {
+            isPressed && enabled -> 0.97f
+            else -> 1f
+        },
         animationSpec = fastSpatialFloat,
         label = "resultItemScale",
+    )
+    val rowAlpha by animateFloatAsState(
+        targetValue = if (isDimmed) 0.55f else 1f,
+        animationSpec = effectsFloat,
+        label = "resultItemAlpha",
     )
 
     val isFirst = index == 0
@@ -725,20 +776,47 @@ private fun ExpressiveSegmentedLocationItem(
     val targetBottomRadius = if (isLast) 24.dp else 8.dp
 
     val topRadius by animateDpAsState(
-        targetValue = if (isPressed) 16.dp else targetTopRadius,
+        targetValue = when {
+            isAdding -> 18.dp
+            isPressed && enabled -> 16.dp
+            else -> targetTopRadius
+        },
         animationSpec = fastSpatialDp,
         label = "resultItemTopCorner",
     )
     val bottomRadius by animateDpAsState(
-        targetValue = if (isPressed) 16.dp else targetBottomRadius,
+        targetValue = when {
+            isAdding -> 18.dp
+            isPressed && enabled -> 16.dp
+            else -> targetBottomRadius
+        },
         animationSpec = fastSpatialDp,
         label = "resultItemBottomCorner",
     )
-    val containerColor by animateColorAsState(
-        targetValue = if (isPressed) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    val tonalElevation by animateDpAsState(
+        targetValue = if (isAdding) 4.dp else 0.dp,
+        animationSpec = fastSpatialDp,
+        label = "resultItemElevation",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isAdding) 1.5.dp else 0.dp,
+        animationSpec = fastSpatialDp,
+        label = "resultItemBorderWidth",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isAdding) {
+            MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
+            Color.Transparent
+        },
+        animationSpec = effectsColor,
+        label = "resultItemBorderColor",
+    )
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            isAdding -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            isPressed && enabled -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            else -> MaterialTheme.colorScheme.surfaceContainerLow
         },
         animationSpec = effectsColor,
         label = "resultItemContainer",
@@ -753,12 +831,16 @@ private fun ExpressiveSegmentedLocationItem(
 
     Surface(
         onClick = onClick,
+        enabled = enabled,
         interactionSource = interactionSource,
         shape = shape,
         color = containerColor,
+        tonalElevation = tonalElevation,
+        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null,
         modifier = Modifier
             .fillMaxWidth()
-            .scale(scale),
+            .scale(scale)
+            .alpha(rowAlpha),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -796,30 +878,65 @@ private fun ExpressiveSegmentedLocationItem(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (location.countryCode.isNotBlank()) {
-                    Text(
-                        text = location.countryCode.uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                AnimatedContent(
+                    targetState = isAdding,
+                    transitionSpec = {
+                        fadeIn(effectsFloat) togetherWith fadeOut(effectsFloat)
+                    },
+                    label = "resultItemSubtitle",
+                ) { adding ->
+                    if (adding) {
+                        Text(
+                            text = stringResource(Strings.string.updating_location),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else if (location.countryCode.isNotBlank()) {
+                        Text(
+                            text = location.countryCode.uppercase(),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(38.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(Strings.string.add_x_location, location.name),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    AnimatedContent(
+                        targetState = isAdding,
+                        transitionSpec = {
+                            (fadeIn(effectsFloat) + scaleIn(initialScale = 0.65f, animationSpec = fastSpatialFloat)) togetherWith
+                                (fadeOut(effectsFloat) + scaleOut(targetScale = 0.65f, animationSpec = effectsFloat))
+                        },
+                        label = "resultItemTrailingIcon",
+                    ) { adding ->
+                        if (adding) {
+                            LoadingIndicator(
+                                modifier = Modifier.size(28.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(Strings.string.add_x_location, location.name),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -829,10 +946,12 @@ private fun ExpressiveSegmentedLocationItem(
 @Composable
 private fun ExpressiveFamousCitiesGrid(
     cities: List<City>,
+    addingCityName: Int?,
     onCityClick: (City) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val gridState = rememberLazyGridState()
+    val isAnyAdding = addingCityName != null
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 156.dp),
@@ -884,12 +1003,17 @@ private fun ExpressiveFamousCitiesGrid(
             items = cities,
             key = { index, city -> "${city.name}_${city.countryCode}_$index" },
         ) { index, city ->
+            val isAdding = addingCityName == city.name
+            val isDimmed = isAnyAdding && !isAdding
             ExpressiveStaggeredEntrance(
                 index = index,
                 animationKey = "famous_cities",
             ) {
                 ExpressiveFamousCityCard(
                     city = city,
+                    isAdding = isAdding,
+                    isDimmed = isDimmed,
+                    enabled = !isAnyAdding,
                     onClick = { onCityClick(city) },
                 )
             }
@@ -901,6 +1025,9 @@ private fun ExpressiveFamousCitiesGrid(
 @Composable
 private fun ExpressiveFamousCityCard(
     city: City,
+    isAdding: Boolean,
+    isDimmed: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -908,32 +1035,94 @@ private fun ExpressiveFamousCityCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     val cityName = stringResource(city.name)
 
+    val fastSpatialFloat = WeatherYouExpressiveTokens.fastSpatialSpec<Float>()
+    val fastSpatialDp = WeatherYouExpressiveTokens.fastSpatialSpec<Dp>()
+    val effectsFloat = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>()
+    val effectsColor = WeatherYouExpressiveTokens.defaultEffectsSpec<Color>()
+
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1f,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        targetValue = when {
+            isAdding -> 0.97f
+            isPressed && enabled -> 0.95f
+            else -> 1f
+        },
+        animationSpec = fastSpatialFloat,
         label = "famousCityScale",
     )
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (isDimmed) 0.55f else 1f,
+        animationSpec = effectsFloat,
+        label = "famousCityAlpha",
+    )
     val cornerRadius by animateDpAsState(
-        targetValue = if (isPressed) 16.dp else 26.dp,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        targetValue = when {
+            isAdding -> 20.dp
+            isPressed && enabled -> 16.dp
+            else -> 26.dp
+        },
+        animationSpec = fastSpatialDp,
         label = "famousCityCorner",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isAdding) 2.dp else 1.dp,
+        animationSpec = fastSpatialDp,
+        label = "famousCityBorderWidth",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isAdding) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+        },
+        animationSpec = effectsColor,
+        label = "famousCityBorderColor",
+    )
+    val badgeSize by animateDpAsState(
+        targetValue = if (isAdding) 40.dp else 32.dp,
+        animationSpec = fastSpatialDp,
+        label = "famousCityBadgeSize",
+    )
+    val badgeContainerColor by animateColorAsState(
+        targetValue = if (isAdding) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+        },
+        animationSpec = effectsColor,
+        label = "famousCityBadgeContainer",
+    )
+    val badgeShadowElevation by animateDpAsState(
+        targetValue = if (isAdding) 6.dp else 0.dp,
+        animationSpec = fastSpatialDp,
+        label = "famousCityBadgeGlow",
+    )
+    val badgeBorderColor by animateColorAsState(
+        targetValue = if (isAdding) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+        } else {
+            Color.Transparent
+        },
+        animationSpec = effectsColor,
+        label = "famousCityBadgeBorder",
     )
 
     val shape = RoundedCornerShape(cornerRadius)
 
     Surface(
         onClick = onClick,
+        enabled = enabled,
         interactionSource = interactionSource,
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            width = borderWidth,
+            color = borderColor,
         ),
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1.32f)
-            .scale(scale),
+            .scale(scale)
+            .alpha(cardAlpha),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Tonal gradient backdrop visible while image loads or in previews
@@ -976,22 +1165,61 @@ private fun ExpressiveFamousCityCard(
                     ),
             )
 
-            // Top-end tactile Add button badge
+            // Soft frosted overlay scrim while this city is being added
+            AnimatedVisibility(
+                visible = isAdding,
+                enter = fadeIn(animationSpec = effectsFloat),
+                exit = fadeOut(animationSpec = effectsFloat),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.30f),
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.36f),
+                                ),
+                            ),
+                        ),
+                )
+            }
+
+            // Top-end tactile Add badge morphing into M3E LoadingIndicator pill
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                color = badgeContainerColor,
+                shadowElevation = badgeShadowElevation,
+                border = if (isAdding) BorderStroke(1.dp, badgeBorderColor) else null,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(10.dp)
-                    .size(32.dp),
+                    .size(badgeSize),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(Strings.string.add_x_location, cityName),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    AnimatedContent(
+                        targetState = isAdding,
+                        transitionSpec = {
+                            (fadeIn(effectsFloat) + scaleIn(initialScale = 0.6f, animationSpec = fastSpatialFloat)) togetherWith
+                                (fadeOut(effectsFloat) + scaleOut(targetScale = 0.6f, animationSpec = effectsFloat))
+                        },
+                        label = "famousCityBadgeContent",
+                    ) { adding ->
+                        if (adding) {
+                            LoadingIndicator(
+                                modifier = Modifier.size(28.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(Strings.string.add_x_location, cityName),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
             }
 

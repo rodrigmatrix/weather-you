@@ -1,6 +1,12 @@
 package com.rodrigmatrix.weatheryou.components.expressive
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,6 +52,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +77,10 @@ import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
 import kotlinx.coroutines.delay
 import org.joda.time.DateTime
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -259,23 +270,46 @@ fun ExpressiveSunriseSunsetCard(
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
     val trackColor = WeatherYouExpressiveTokens.trackColor()
-    val accentColor = WeatherYouExpressiveTokens.accentColor()
 
-    val dayProgress = remember(sunrise, sunset, currentTime) {
-        val total = (sunset.millisOfDay - sunrise.millisOfDay).coerceAtLeast(1)
-        ((currentTime.millisOfDay - sunrise.millisOfDay).toFloat() / total.toFloat())
-            .coerceIn(0.05f, 0.95f)
+    val millisPerDay = 86_400_000f
+    val sunriseFrac = remember(sunrise) {
+        (sunrise.millisOfDay / millisPerDay).coerceIn(0.08f, 0.45f)
     }
-    var animated by remember(dayProgress) { mutableStateOf(false) }
-    LaunchedEffect(dayProgress) {
+    val sunsetFrac = remember(sunset, sunriseFrac) {
+        (sunset.millisOfDay / millisPerDay).coerceIn(sunriseFrac + 0.14f, 0.92f)
+    }
+    val noonFrac = (sunriseFrac + sunsetFrac) / 2f
+    val halfDay = (sunsetFrac - sunriseFrac) / 2f
+    val cosThreshold = remember(halfDay) { cos(2.0 * PI * halfDay).toFloat() }
+    val normDenom = remember(cosThreshold) { (1f + abs(cosThreshold)).coerceAtLeast(0.01f) }
+    val currentFrac = remember(currentTime) {
+        (currentTime.millisOfDay / millisPerDay).coerceIn(0f, 1f)
+    }
+
+    var animated by remember(currentFrac) { mutableStateOf(false) }
+    LaunchedEffect(currentFrac) {
         delay(180L)
         animated = true
     }
-    val progress by animateFloatAsState(
-        targetValue = if (animated) dayProgress else 0.1f,
+    val animatedFrac by animateFloatAsState(
+        targetValue = if (animated) currentFrac else sunriseFrac,
         animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
-        label = "sunProgress",
+        label = "sunHorizonProgress",
     )
+
+    val pulseTransition = rememberInfiniteTransition(label = "cardSunCoronaPulse")
+    val coronaScale by pulseTransition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "cardCoronaScale",
+    )
+
+    fun solarElevation(t: Float): Float =
+        ((cos(2.0 * PI * (t - noonFrac)).toFloat() - cosThreshold) / normDenom).coerceIn(-1f, 1f)
 
     ExpressiveWeatherCard(
         onClick = onClick,
@@ -288,49 +322,159 @@ fun ExpressiveSunriseSunsetCard(
             color = primaryColor,
             style = WeatherYouExpressiveTokens.MetricValueStyle.copy(fontSize = 23.sp),
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(26.dp),
+                .height(32.dp),
         ) {
-            val horizonY = size.height - 5.dp.toPx()
+            val w = size.width
+            val h = size.height
+            val horizonY = h * 0.58f
+            val amplitude = min(horizonY - 5.dp.toPx(), h - horizonY - 4.dp.toPx())
+            val padX = 2.dp.toPx()
+            val spanW = (w - padX * 2f).coerceAtLeast(1f)
+
+            val wavePath = Path()
+            val fillPath = Path()
+            val steps = 48
+            for (i in 0..steps) {
+                val t = i.toFloat() / steps
+                val x = padX + t * spanW
+                val y = horizonY - solarElevation(t) * amplitude
+                if (i == 0) {
+                    wavePath.moveTo(x, y)
+                    fillPath.moveTo(x, horizonY)
+                    fillPath.lineTo(x, y)
+                } else {
+                    wavePath.lineTo(x, y)
+                    fillPath.lineTo(x, y)
+                }
+            }
+            fillPath.lineTo(padX + spanW, horizonY)
+            fillPath.close()
+
+            val sunriseX = padX + sunriseFrac * spanW
+            val sunsetX = padX + sunsetFrac * spanW
+
+            // Above horizon: warm golden-amber daylight arc + soft sunlit fill
+            clipRect(bottom = horizonY) {
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFFFACC15).copy(alpha = 0.28f),
+                            Color.Transparent,
+                        ),
+                        startY = horizonY - amplitude,
+                        endY = horizonY,
+                    ),
+                )
+                drawPath(
+                    path = wavePath,
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            Color(0xFFFDBA74),
+                            Color(0xFFFACC15),
+                            Color(0xFFF59E0B),
+                        ),
+                        startX = sunriseX,
+                        endX = sunsetX,
+                    ),
+                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+
+            // Below horizon: muted twilight indigo night wave + subtle fill
+            clipRect(top = horizonY) {
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF475569).copy(alpha = 0.28f),
+                            Color.Transparent,
+                        ),
+                        startY = horizonY,
+                        endY = horizonY + amplitude,
+                    ),
+                )
+                drawPath(
+                    path = wavePath,
+                    color = Color(0xFF64748B).copy(alpha = 0.80f),
+                    style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+
+            // Crisp Horizon Line + Sunrise/Sunset crossing dots
             drawLine(
                 color = trackColor,
                 start = Offset(0f, horizonY),
-                end = Offset(size.width, horizonY),
-                strokeWidth = 1.2.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
+                end = Offset(w, horizonY),
+                strokeWidth = 1.dp.toPx(),
             )
-            val path = Path().apply {
-                moveTo(4.dp.toPx(), horizonY)
-                quadraticTo(
-                    size.width / 2f,
-                    -4.dp.toPx(),
-                    size.width - 4.dp.toPx(),
-                    horizonY,
+            drawCircle(
+                color = Color(0xFFFDBA74),
+                radius = 2.dp.toPx(),
+                center = Offset(sunriseX, horizonY),
+            )
+            drawCircle(
+                color = Color(0xFFF59E0B),
+                radius = 2.dp.toPx(),
+                center = Offset(sunsetX, horizonY),
+            )
+
+            // Glowing Sun Orb positioned accurately at current time (above or below horizon)
+            val sunElev = solarElevation(animatedFrac)
+            val sunCenter = Offset(
+                x = padX + animatedFrac * spanW,
+                y = horizonY - sunElev * amplitude,
+            )
+            if (sunElev >= 0f) {
+                val haloRadius = 11.dp.toPx() * coronaScale
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFFACC15).copy(alpha = 0.45f),
+                            Color.Transparent,
+                        ),
+                        center = sunCenter,
+                        radius = haloRadius,
+                    ),
+                    radius = haloRadius,
+                    center = sunCenter,
+                )
+                drawCircle(
+                    color = Color(0xFFFEF08A),
+                    radius = 4.dp.toPx(),
+                    center = sunCenter,
+                )
+                drawCircle(
+                    color = Color(0xFFF59E0B),
+                    radius = 4.dp.toPx(),
+                    center = sunCenter,
+                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+            } else {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF64748B).copy(alpha = 0.35f),
+                            Color.Transparent,
+                        ),
+                        center = sunCenter,
+                        radius = 8.dp.toPx(),
+                    ),
+                    radius = 8.dp.toPx(),
+                    center = sunCenter,
+                )
+                drawCircle(
+                    color = Color(0xFF94A3B8),
+                    radius = 3.2.dp.toPx(),
+                    center = sunCenter,
                 )
             }
-            drawPath(
-                path = path,
-                color = accentColor,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-            )
-            // Compute quadratic Bezier point at t = progress
-            val t = progress
-            val oneMinusT = 1f - t
-            val x = oneMinusT * oneMinusT * 4.dp.toPx() +
-                2 * oneMinusT * t * (size.width / 2f) +
-                t * t * (size.width - 4.dp.toPx())
-            val y = oneMinusT * oneMinusT * horizonY +
-                2 * oneMinusT * t * (-4.dp.toPx()) +
-                t * t * horizonY
-            drawCircle(
-                color = WeatherYouExpressiveTokens.SolarAmber,
-                radius = 4.5.dp.toPx(),
-                center = Offset(x, y),
-            )
         }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = "${stringResource(DomainR.string.sunrise)} ${sunrise.getHourWithMinutesString(context)}",
             color = mutedColor,

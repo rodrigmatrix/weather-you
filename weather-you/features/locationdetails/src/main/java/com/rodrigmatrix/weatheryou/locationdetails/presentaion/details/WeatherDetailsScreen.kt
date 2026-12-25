@@ -54,6 +54,9 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ExpressiveConditionsOverlay
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -106,7 +109,7 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import kotlin.collections.toMutableList
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalMaterial3Api
 @Composable
 fun WeatherDetailsScreen(
@@ -116,6 +119,7 @@ fun WeatherDetailsScreen(
     onDeleteLocationClicked: () -> Unit,
     onFullScreenModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onSwipeRefresh: () -> Unit = { },
     viewModel: WeatherDetailsViewModel = koinViewModel(key = weatherLocation?.id.toString()) {
         parametersOf(weatherLocation)
     },
@@ -134,45 +138,108 @@ fun WeatherDetailsScreen(
     val viewState by viewModel.viewState.collectAsState()
     val conditionsViewState by conditionsViewModel.viewState.collectAsState()
 
-    WeatherYouTheme(
-        themeMode = if (WeatherYouTheme.themeSettings.showWeatherAnimations) {
-            ThemeMode.Dark
+    val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
+    val isExpressiveSheetOpen = isExpressive && conditionsViewState.weatherLocation != null
+    val expressiveSheetProgress by animateFloatAsState(
+        targetValue = if (isExpressiveSheetOpen) 1f else 0f,
+        animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+        label = "expressiveSheetProgress",
+    )
+    var cachedSheetState by remember { mutableStateOf(conditionsViewState) }
+    LaunchedEffect(conditionsViewState) {
+        if (conditionsViewState.weatherLocation != null) {
+            cachedSheetState = conditionsViewState
+        }
+    }
+    LaunchedEffect(isExpressive, isExpressiveSheetOpen) {
+        if (isExpressive) {
+            onFullScreenModeChange(isExpressiveSheetOpen)
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        val bgBlurDp = if (isExpressive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (18f * expressiveSheetProgress.coerceIn(0f, 1f)).dp
         } else {
-            WeatherYouTheme.themeMode
-        },
-        colorMode = WeatherYouTheme.colorMode,
-        themeSettings = WeatherYouTheme.themeSettings,
-    ) {
-        with(sharedTransitionScope) {
-            WeatherDetailsScreen(
-                viewState = viewState,
-                isUpdating = isUpdating,
-                onExpandedButtonClick = viewModel::onFutureWeatherButtonClick,
-                onCloseClick = onCloseClick,
-                onDeleteClick = onDeleteLocationClicked,
-                onOpenConditionsClick = { day, type, temperatureType ->
-                    coroutineScope.launch {
-                        conditionsViewModel.setConditions(
-                            weatherLocation = viewState.weatherLocation!!,
-                            day = day,
-                            type = type,
-                            temperatureType = temperatureType,
-                        )
-                        scrollState.scrollTo(0)
-                        scaffoldState.expand()
+            0.dp
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (bgBlurDp > 0.dp) Modifier.blur(bgBlurDp) else Modifier)
+                .graphicsLayer {
+                    if (isExpressive && expressiveSheetProgress > 0.001f) {
+                        val s = 1f - 0.045f * expressiveSheetProgress.coerceIn(0f, 1.05f)
+                        scaleX = s
+                        scaleY = s
                     }
                 },
-                onFullScreenModeChange = {
-                    viewModel.onFullScreenModeChange(it)
-                    onFullScreenModeChange(it)
+        ) {
+            WeatherYouTheme(
+                themeMode = if (WeatherYouTheme.themeSettings.showWeatherAnimations || WeatherYouTheme.themeSettings.enableExpressiveUi) {
+                    ThemeMode.Dark
+                } else {
+                    WeatherYouTheme.themeMode
                 },
-                onWeatherCardListOrderChange = viewModel::onWeatherCardListOrderChange,
-                modifier = modifier,
+                colorMode = WeatherYouTheme.colorMode,
+                themeSettings = WeatherYouTheme.themeSettings,
+            ) {
+                with(sharedTransitionScope) {
+                    WeatherDetailsScreen(
+                        viewState = viewState,
+                        isUpdating = isUpdating,
+                        onExpandedButtonClick = viewModel::onFutureWeatherButtonClick,
+                        onCloseClick = onCloseClick,
+                        onDeleteClick = onDeleteLocationClicked,
+                        onOpenConditionsClick = { day, type, temperatureType ->
+                            coroutineScope.launch {
+                                conditionsViewModel.setConditions(
+                                    weatherLocation = viewState.weatherLocation!!,
+                                    day = day,
+                                    type = type,
+                                    temperatureType = temperatureType,
+                                )
+                                scrollState.scrollTo(0)
+                                if (!isExpressive) {
+                                    scaffoldState.expand()
+                                }
+                            }
+                        },
+                        onFullScreenModeChange = {
+                            viewModel.onFullScreenModeChange(it)
+                            onFullScreenModeChange(it)
+                        },
+                        onWeatherCardListOrderChange = viewModel::onWeatherCardListOrderChange,
+                        onSwipeRefresh = onSwipeRefresh,
+                        modifier = modifier,
+                    )
+                }
+            }
+        }
+
+        // 1:1 In-window synchronized spring-animated fullscreen blurred overlay (zero Dialog lag!)
+        if (isExpressive && (isExpressiveSheetOpen || expressiveSheetProgress > 0.01f) && cachedSheetState.weatherLocation != null) {
+            ExpressiveConditionsOverlay(
+                viewState = if (isExpressiveSheetOpen) conditionsViewState else cachedSheetState,
+                progress = expressiveSheetProgress,
+                isOpen = isExpressiveSheetOpen,
+                scrollState = scrollState,
+                onTypeChange = conditionsViewModel::onTypeChange,
+                onClick = {
+                    conditionsViewModel.setConditions(
+                        weatherLocation = viewState.weatherLocation!!,
+                        day = it,
+                    )
+                },
+                onTemperatureTypeChange = conditionsViewModel::onTemperatureTypeChange,
+                onDismissRequest = {
+                    conditionsViewModel.hideConditions()
+                },
             )
         }
     }
 
-    if (conditionsViewState.weatherLocation != null) {
+    if (!isExpressive && conditionsViewState.weatherLocation != null) {
         ConditionsBottomSheet(
             viewState = conditionsViewState,
             bottomSheetState = scaffoldState,
@@ -211,26 +278,38 @@ fun WeatherDetailsScreen(
     onCloseClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onSwipeRefresh: () -> Unit = { },
 ) {
     Scaffold(
-        containerColor = if (WeatherYouTheme.themeSettings.showWeatherAnimations) {
+        containerColor = if (WeatherYouTheme.themeSettings.showWeatherAnimations || WeatherYouTheme.themeSettings.enableExpressiveUi) {
             Color.Transparent
         } else {
             WeatherYouTheme.colorScheme.background
         },
         modifier = modifier,
     ) { paddingValues ->
-        WeatherDetailsContent(
-            viewState = viewState,
-            isUpdating = isUpdating,
-            onExpandedButtonClick = onExpandedButtonClick,
-            onOpenConditionsClick = onOpenConditionsClick,
-            onCloseClick = onCloseClick,
-            onDeleteClick = onDeleteClick,
-            paddingValues = paddingValues,
-            onFullScreenModeChange = onFullScreenModeChange,
-            onWeatherCardListOrderChange = onWeatherCardListOrderChange,
-        )
+        if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+            ExpressiveWeatherDetailsContent(
+                viewState = viewState,
+                isUpdating = isUpdating,
+                onOpenConditionsClick = onOpenConditionsClick,
+                onWeatherCardListOrderChange = onWeatherCardListOrderChange,
+                paddingValues = paddingValues,
+                onRefresh = onSwipeRefresh,
+            )
+        } else {
+            WeatherDetailsContent(
+                viewState = viewState,
+                isUpdating = isUpdating,
+                onExpandedButtonClick = onExpandedButtonClick,
+                onOpenConditionsClick = onOpenConditionsClick,
+                onCloseClick = onCloseClick,
+                onDeleteClick = onDeleteClick,
+                paddingValues = paddingValues,
+                onFullScreenModeChange = onFullScreenModeChange,
+                onWeatherCardListOrderChange = onWeatherCardListOrderChange,
+            )
+        }
     }
 }
 
@@ -257,6 +336,7 @@ private fun WeatherDetailsContent(
         weatherCardDataList = viewState.weatherCardList
     }
     val listState = rememberLazyGridState()
+    var showWeatherAlertsSheet by remember { mutableStateOf(false) }
     val reorderableLazyListState = rememberReorderableLazyGridState(
         lazyGridState = listState,
         scrollThresholdPadding = WindowInsets.statusBars.asPaddingValues(),
@@ -300,6 +380,32 @@ private fun WeatherDetailsContent(
                 weatherLocation = viewState.weatherLocation!!,
             )
         }
+        val alerts = viewState.weatherLocation?.alerts.orEmpty()
+        if (alerts.isNotEmpty()) {
+            item(span = { GridItemSpan(2) }, key = "weather_alerts") {
+                WeatherAlertsCard(
+                    alerts = alerts,
+                    onClick = { showWeatherAlertsSheet = true },
+                )
+            }
+        }
+        val nextHourForecast = viewState.weatherLocation?.nextHourForecast
+        if (nextHourForecast != null && nextHourForecast.hasUpcomingPrecipitation()) {
+            item(span = { GridItemSpan(2) }, key = "next_hour_precipitation") {
+                NextHourPrecipitationCard(
+                    nextHourForecast = nextHourForecast,
+                    onClick = {
+                        viewState.weatherLocation.days.firstOrNull()?.let { today ->
+                            onOpenConditionsClick(
+                                today,
+                                ConditionType.Precipitation,
+                                TemperatureType.Actual,
+                            )
+                        }
+                    },
+                )
+            }
+        }
         items(
             items = weatherCardDataList,
             span = { item ->
@@ -335,6 +441,15 @@ private fun WeatherDetailsContent(
         }
         item(span = { GridItemSpan(2) }) {
             AppleWeatherAttribution()
+        }
+    }
+    if (showWeatherAlertsSheet) {
+        val alerts = viewState.weatherLocation?.alerts.orEmpty()
+        if (alerts.isNotEmpty()) {
+            WeatherAlertsBottomSheet(
+                alerts = alerts,
+                onDismissRequest = { showWeatherAlertsSheet = false },
+            )
         }
     }
 }
@@ -403,11 +518,11 @@ fun WeatherCardItem(
         WeatherCard.Visibility -> VisibilityCard(
             visibility = viewState.weatherLocation.visibility,
             onClick = {
-//                onOpenConditionsClick(
-//                    viewState.weatherLocation.days.first(),
-//                    ConditionType.Visibility,
-//                    TemperatureType.Actual,
-//                )
+                onOpenConditionsClick(
+                    viewState.weatherLocation.days.first(),
+                    ConditionType.Visibility,
+                    TemperatureType.Actual,
+                )
             },
             modifier = modifier,
         )
@@ -426,11 +541,11 @@ fun WeatherCardItem(
             pressure = viewState.weatherLocation.pressure,
             trend = viewState.weatherLocation.pressureTrend,
             onClick = {
-//                onOpenConditionsClick(
-//                    viewState.weatherLocation.days.first(),
-//                    ConditionType.Pressure,
-//                    TemperatureType.Actual,
-//                )
+                onOpenConditionsClick(
+                    viewState.weatherLocation.days.first(),
+                    ConditionType.Pressure,
+                    TemperatureType.Actual,
+                )
             },
             modifier = modifier,
         )
@@ -438,12 +553,44 @@ fun WeatherCardItem(
             humidity = viewState.weatherLocation.humidity,
             dewPoint = viewState.weatherLocation.dewPoint,
             onClick = {
-//                onOpenConditionsClick(
-//                    viewState.weatherLocation.days.first(),
-//                    ConditionType.Humidity,
-//                    TemperatureType.Actual,
-//                )
+                onOpenConditionsClick(
+                    viewState.weatherLocation.days.first(),
+                    ConditionType.Humidity,
+                    TemperatureType.Actual,
+                )
             },
+            modifier = modifier,
+        )
+        WeatherCard.Precipitation -> PrecipitationCard(
+            precipitationAmount = weatherLocation.days.firstOrNull()?.precipitationAmount ?: 0.0,
+            precipitationChance = weatherLocation.precipitationProbability,
+            precipitationType = weatherLocation.precipitationType,
+            precipitationIntensity = weatherLocation.precipitationIntensity,
+            onClick = {
+                weatherLocation.days.firstOrNull()?.let { today ->
+                    onOpenConditionsClick(
+                        today,
+                        ConditionType.Precipitation,
+                        TemperatureType.Actual,
+                    )
+                }
+            },
+            modifier = modifier,
+        )
+        WeatherCard.Moon -> {
+            val today = weatherLocation.days.firstOrNull()
+            MoonCard(
+                moonPhase = today?.moonPhase ?: com.rodrigmatrix.weatheryou.domain.model.MoonPhase.New,
+                moonrise = today?.moonrise,
+                moonset = today?.moonset,
+                modifier = modifier,
+            )
+        }
+        WeatherCard.CloudCover -> CloudCoverCard(
+            cloudCover = weatherLocation.cloudCover,
+            cloudCoverLow = weatherLocation.cloudCoverLow,
+            cloudCoverMid = weatherLocation.cloudCoverMid,
+            cloudCoverHigh = weatherLocation.cloudCoverHigh,
             modifier = modifier,
         )
         WeatherCard.SunriseSunset -> SunriseSunsetCard(
@@ -451,6 +598,15 @@ fun WeatherCardItem(
             sunset = weatherLocation.sunset,
             currentTime = weatherLocation.timeZone.getDateTimeFromTimezone(),
             isDaylight = weatherLocation.isDaylight,
+            onClick = {
+                weatherLocation.days.firstOrNull()?.let { today ->
+                    onOpenConditionsClick(
+                        today,
+                        ConditionType.SunriseSunset,
+                        TemperatureType.Actual,
+                    )
+                }
+            },
             modifier = modifier,
         )
     }

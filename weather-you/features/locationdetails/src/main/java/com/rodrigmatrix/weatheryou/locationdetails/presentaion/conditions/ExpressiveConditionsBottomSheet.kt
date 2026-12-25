@@ -414,7 +414,7 @@ fun ExpressiveConditionsSheetContent(
             }
         }
 
-        // 2. Moon Page (Apple Weather style) OR Standard Condition Chart Page
+        // 2. Specialized Pages: Moon (Apple Weather style) & Sunrise/Sunset (Solar Horizon Arc)
         if (viewState.type == ConditionType.Moon) {
             ExpressiveMoonFullscreenContent(
                 day = day,
@@ -425,7 +425,7 @@ fun ExpressiveConditionsSheetContent(
             return@Column
         }
 
-        // Standard Condition Page: Spring-Morphing DaysSelector Pill Strip
+        // Standard Condition & Sunrise/Sunset: Spring-Morphing DaysSelector Pill Strip
         ExpressiveDaysSelector(
             selectedDay = day,
             days = weatherLocation.days,
@@ -440,6 +440,16 @@ fun ExpressiveConditionsSheetContent(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(Modifier.height(14.dp))
+
+        if (viewState.type == ConditionType.SunriseSunset) {
+            ExpressiveSunriseSunsetContent(
+                day = day,
+                currentTime = weatherLocation.currentTime,
+                palette = resolvedPalette,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            return@Column
+        }
 
         // 3. Emphasized Hero Readout
         Column(modifier = Modifier.padding(horizontal = 18.dp)) {
@@ -491,8 +501,24 @@ fun ExpressiveConditionsSheetContent(
                         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
                         label = "chartPopupGlide",
                     )
+                    val activeValue = payload.chartValues[safeIdx]
+                    val activePointAccent by animateColorAsState(
+                        targetValue = semanticValueColor(
+                            type = viewState.type,
+                            value = activeValue,
+                            fallback = accentColor,
+                        ),
+                        animationSpec = tween(220),
+                        label = "chartActivePillColor",
+                    )
+                    val activePointOnAccent = remember(activePointAccent, onAccentColor) {
+                        val lum = (0.299f * activePointAccent.red +
+                            0.587f * activePointAccent.green +
+                            0.114f * activePointAccent.blue)
+                        if (lum > 0.52f) Color(0xFF141821) else Color.White
+                    }
 
-                    // Gliding Solar Amber ChartPopupHeader Pill
+                    // Gliding Semantic-Colored ChartPopupHeader Pill
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -504,12 +530,12 @@ fun ExpressiveConditionsSheetContent(
                             .coerceIn(0f, maxOffsetPx)
                         Surface(
                             shape = CircleShape,
-                            color = accentColor,
+                            color = activePointAccent,
                             modifier = Modifier.offset { IntOffset(xPx.roundToInt(), 0) },
                         ) {
                             Text(
-                                text = "${payload.chartLabels[safeIdx]} · ${payload.valueFormatter(payload.chartValues[safeIdx])}",
-                                color = onAccentColor,
+                                text = "${payload.chartLabels[safeIdx]} · ${payload.valueFormatter(activeValue)}",
+                                color = activePointOnAccent,
                                 style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -593,33 +619,69 @@ fun ExpressiveConditionsSheetContent(
                             lineTo(points.first().x, size.height - padBot)
                             close()
                         }
+                        val semanticGradientColors = semanticVerticalGradient(
+                            type = viewState.type,
+                            minVal = minV,
+                            maxVal = maxV,
+                            fallbackLine = chartLineColor,
+                        )
+                        val fillProgress = drawProgress.value.coerceIn(0f, 1f)
                         drawPath(
                             path = areaPath,
                             brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    chartFillColor.copy(alpha = 0.36f * drawProgress.value.coerceIn(0f, 1f)),
-                                    Color.Transparent,
-                                ),
+                                colors = semanticGradientColors.mapIndexed { i, c ->
+                                    val fade = 1f - (i.toFloat() / semanticGradientColors.size.coerceAtLeast(1)) * 0.72f
+                                    c.copy(alpha = 0.42f * fade * fillProgress)
+                                } + Color.Transparent,
+                                startY = padTop,
+                                endY = size.height - padBot,
                             ),
                         )
                         drawPath(
                             path = linePath,
-                            color = chartLineColor,
+                            brush = Brush.verticalGradient(
+                                colors = semanticGradientColors,
+                                startY = padTop,
+                                endY = size.height - padBot,
+                            ),
                             style = Stroke(
-                                width = 3.dp.toPx(),
+                                width = 3.2.dp.toPx(),
                                 cap = StrokeCap.Round,
                                 join = StrokeJoin.Round,
                             ),
                         )
 
-                        // Data points
+                        // Data points (only draw active ring + subtle markers so 24h curve stays clean)
                         points.forEachIndexed { idx, pt ->
                             val isActive = idx == safeIdx
-                            drawCircle(
-                                color = if (isActive) Color.White else chartLineColor,
-                                radius = if (isActive) 5.5.dp.toPx() else 3.2.dp.toPx(),
-                                center = pt,
+                            val ptColor = semanticValueColor(
+                                type = viewState.type,
+                                value = payload.chartValues[idx],
+                                fallback = chartLineColor,
                             )
+                            if (isActive) {
+                                drawCircle(
+                                    color = ptColor.copy(alpha = 0.32f),
+                                    radius = 10.dp.toPx(),
+                                    center = pt,
+                                )
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = 5.5.dp.toPx(),
+                                    center = pt,
+                                )
+                                drawCircle(
+                                    color = ptColor,
+                                    radius = 3.dp.toPx(),
+                                    center = pt,
+                                )
+                            } else if (count <= 14 || idx % 2 == 0) {
+                                drawCircle(
+                                    color = ptColor,
+                                    radius = 2.6.dp.toPx(),
+                                    center = pt,
+                                )
+                            }
                         }
                     }
 
@@ -746,7 +808,7 @@ private fun buildExpressiveSheetPayload(
     day: WeatherDay,
     context: android.content.Context,
 ): ExpressiveSheetPayload {
-    val hours = day.hours.ifEmpty { location.hours }.take(12)
+    val hours = day.hours.ifEmpty { location.hours }.take(24)
     val labels = if (hours.isNotEmpty()) {
         hours.map { it.dateTime.getHourString(context) }
     } else {
@@ -1172,5 +1234,83 @@ private fun ExpressiveDaysSelector(
                 )
             }
         }
+    }
+}
+
+/**
+ * Maps a chart data value to its meteorological semantic color:
+ * - UV Index: 0–2 Green, 3–5 Yellow, 6–7 Orange, 8–10 Red, 11+ Violet
+ * - Conditions (Temperature): Freezing cyan -> Cool blue -> Mild green -> Warm amber -> Hot coral/red
+ * - Precipitation / Humidity / Wind: Condition-appropriate atmospheric accents
+ */
+private fun semanticValueColor(
+    type: ConditionType,
+    value: Float,
+    fallback: Color,
+): Color = when (type) {
+    ConditionType.UvIndex -> uvIndexColor(value)
+    ConditionType.Conditions -> temperatureThermalColor(value)
+    ConditionType.Precipitation -> when {
+        value >= 70f -> Color(0xFF38BDF8)
+        value >= 35f -> Color(0xFF60A5FA)
+        else -> Color(0xFF93C5FD)
+    }
+    ConditionType.Humidity -> when {
+        value >= 80f -> Color(0xFF22D3EE)
+        value >= 50f -> Color(0xFF38BDF8)
+        else -> Color(0xFF7DD3FC)
+    }
+    ConditionType.Wind -> when {
+        value >= 40f -> Color(0xFFF97316)
+        value >= 20f -> Color(0xFFFACC15)
+        else -> Color(0xFF4ADE80)
+    }
+    else -> fallback
+}
+
+/**
+ * Builds a top-to-bottom vertical gradient matching the exact Y-value range [maxVal..minVal]
+ * on the chart so the curve & area fill shift color accurately with height.
+ */
+private fun semanticVerticalGradient(
+    type: ConditionType,
+    minVal: Float,
+    maxVal: Float,
+    fallbackLine: Color,
+): List<Color> = when (type) {
+    ConditionType.UvIndex,
+    ConditionType.Conditions,
+    ConditionType.Precipitation,
+    ConditionType.Humidity,
+    ConditionType.Wind -> {
+        val steps = 6
+        val span = (maxVal - minVal).takeIf { it > 0.01f } ?: 1f
+        List(steps) { i ->
+            val fracFromTop = i.toFloat() / (steps - 1)
+            val v = maxVal - fracFromTop * span
+            semanticValueColor(type, v, fallbackLine)
+        }
+    }
+    else -> listOf(fallbackLine, fallbackLine.copy(alpha = 0.85f))
+}
+
+private fun uvIndexColor(uv: Float): Color = when {
+    uv < 2.5f -> Color(0xFF4ADE80)  // Low (Green)
+    uv < 5.5f -> Color(0xFFFACC15)  // Moderate (Yellow)
+    uv < 7.5f -> Color(0xFFFB923C)  // High (Orange)
+    uv < 10.5f -> Color(0xFFF87171) // Very High (Red)
+    else -> Color(0xFFC084FC)       // Extreme 11+ (Violet)
+}
+
+private fun temperatureThermalColor(temp: Float): Color {
+    // Handles both Celsius (typical -10..45) and Fahrenheit (typical 15..110) gracefully
+    val c = if (temp > 52f) (temp - 32f) * 5f / 9f else temp
+    return when {
+        c <= 0f -> Color(0xFF38BDF8)   // Freezing Cyan
+        c <= 10f -> Color(0xFF60A5FA)  // Cold Blue
+        c <= 18f -> Color(0xFF34D399)  // Mild Emerald
+        c <= 24f -> Color(0xFFFACC15)  // Pleasant Gold
+        c <= 30f -> Color(0xFFFB923C)  // Warm Orange
+        else -> Color(0xFFEF4444)      // Hot Red-Coral
     }
 }

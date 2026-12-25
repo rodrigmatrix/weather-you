@@ -73,8 +73,12 @@ fun ExpressiveWeatherSkyBackdrop(
         expressiveSkyPalette(condition, isDaylight)
     }
     val resources = LocalContext.current.resources
-    val cloudBitmap = remember(resources) {
-        runCatching { ImageBitmap.imageResource(resources, ComponentsR.drawable.img_cloud_sprite) }.getOrNull()
+    val cloudSprites = remember(resources) {
+        listOfNotNull(
+            runCatching { ImageBitmap.imageResource(resources, ComponentsR.drawable.img_cloud_sprite) }.getOrNull(),
+            runCatching { ImageBitmap.imageResource(resources, ComponentsR.drawable.img_cloud_wispy) }.getOrNull(),
+            runCatching { ImageBitmap.imageResource(resources, ComponentsR.drawable.img_cloud_billow) }.getOrNull(),
+        )
     }
 
     val topColor by animateColorAsState(
@@ -155,22 +159,22 @@ fun ExpressiveWeatherSkyBackdrop(
             SkyVisualKind.ClearNight -> drawClearNight(pulse, slow, seeds)
             SkyVisualKind.PartlyCloudy -> {
                 if (isDaylight) drawSolarGlow(pulse, alphaScale = 0.65f) else drawStars(pulse, seeds, 24)
-                drawCloudBands(slow, isDaylight = isDaylight, density = 0.65f, cloudBitmap = cloudBitmap)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 0.68f, cloudSprites = cloudSprites)
             }
             SkyVisualKind.OvercastFog -> {
-                drawCloudBands(slow, isDaylight = isDaylight, density = 1.0f, cloudBitmap = cloudBitmap)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 1.0f, cloudSprites = cloudSprites)
             }
             SkyVisualKind.Rain -> {
-                drawCloudBands(slow, isDaylight = isDaylight, density = 0.55f, cloudBitmap = cloudBitmap, stormy = true)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 0.62f, cloudSprites = cloudSprites, stormy = true)
                 drawRainStreaks(fast, seeds, heavy = condition == WeatherCondition.HeavyRain)
             }
             SkyVisualKind.Thunderstorm -> {
-                drawCloudBands(slow, isDaylight = false, density = 0.72f, cloudBitmap = cloudBitmap, stormy = true)
+                drawCloudBands(slow, isDaylight = false, density = 0.78f, cloudSprites = cloudSprites, stormy = true)
                 drawRainStreaks(fast, seeds, heavy = true)
                 drawLightningBloom(fast)
             }
             SkyVisualKind.Snow -> {
-                drawCloudBands(slow, isDaylight = isDaylight, density = 0.45f, cloudBitmap = cloudBitmap)
+                drawCloudBands(slow, isDaylight = isDaylight, density = 0.50f, cloudSprites = cloudSprites)
                 drawSnowflakes(fast, slow, seeds)
             }
             SkyVisualKind.Windy -> {
@@ -247,34 +251,46 @@ private fun DrawScope.drawCloudBands(
     slow: Float,
     isDaylight: Boolean,
     density: Float,
-    cloudBitmap: ImageBitmap?,
+    cloudSprites: List<ImageBitmap>,
     stormy: Boolean = false,
 ) {
-    if (cloudBitmap == null) return
+    if (cloudSprites.isEmpty()) return
 
+    // spriteIndex: 0 = fluffy cumulus, 1 = high-altitude wispy cirrus, 2 = wide stratocumulus bank
     data class CloudSpec(
+        val spriteIndex: Int,
         val startX: Float,
         val yFrac: Float,
         val widthFrac: Float,
+        val heightScale: Float,
         val speed: Float,
         val alpha: Float,
         val flipX: Boolean,
     )
 
-    val clouds = if (density > 0.8f) {
+    val clouds = if (density > 0.8f || stormy) {
         listOf(
-            CloudSpec(0.05f, 0.02f, 0.88f, 0.22f, 0.44f, false),
-            CloudSpec(0.55f, 0.07f, 0.96f, 0.16f, 0.40f, true),
-            CloudSpec(0.24f, 0.15f, 0.78f, 0.30f, 0.36f, false),
-            CloudSpec(0.76f, 0.21f, 0.86f, 0.20f, 0.32f, true),
-            CloudSpec(0.10f, 0.29f, 0.72f, 0.36f, 0.24f, true),
+            // High distant wispy veil
+            CloudSpec(1, 0.04f, 0.01f, 1.18f, 0.82f, 0.14f, 0.34f, false),
+            // Heavy foreground stratocumulus banks of varied sizes
+            CloudSpec(2, 0.52f, 0.04f, 1.24f, 1.05f, 0.19f, 0.48f, true),
+            CloudSpec(0, 0.14f, 0.12f, 0.56f, 0.92f, 0.31f, 0.38f, false),
+            CloudSpec(2, 0.78f, 0.18f, 1.04f, 0.96f, 0.23f, 0.40f, false),
+            CloudSpec(1, 0.32f, 0.25f, 0.92f, 0.78f, 0.28f, 0.28f, true),
+            CloudSpec(0, 0.66f, 0.32f, 0.48f, 0.88f, 0.38f, 0.24f, true),
         )
     } else {
         listOf(
-            CloudSpec(0.08f, 0.03f, 0.78f, 0.24f, 0.46f * density, false),
-            CloudSpec(0.58f, 0.11f, 0.86f, 0.18f, 0.40f * density, true),
-            CloudSpec(0.28f, 0.21f, 0.66f, 0.32f, 0.32f * density, false),
-            CloudSpec(0.74f, 0.28f, 0.72f, 0.26f, 0.24f * density, true),
+            // High feathery cirrus streak
+            CloudSpec(1, 0.10f, 0.02f, 1.12f, 0.76f, 0.13f, 0.38f * density, false),
+            // Large sunlit hero cumulus
+            CloudSpec(0, 0.58f, 0.08f, 0.88f, 1.02f, 0.22f, 0.52f * density, true),
+            // Small fast-drifting mid-layer puff
+            CloudSpec(0, 0.22f, 0.17f, 0.44f, 0.90f, 0.36f, 0.40f * density, false),
+            // Wide soft stratocumulus drift
+            CloudSpec(2, 0.76f, 0.23f, 0.96f, 0.88f, 0.18f, 0.34f * density, false),
+            // Subtle lower wisp
+            CloudSpec(1, 0.42f, 0.31f, 0.78f, 0.72f, 0.29f, 0.24f * density, true),
         )
     }
 
@@ -285,12 +301,12 @@ private fun DrawScope.drawCloudBands(
         else -> null
     }
 
-    val aspect = cloudBitmap.height.toFloat() / cloudBitmap.width.toFloat().coerceAtLeast(1f)
-
     clouds.forEach { cloud ->
-        val wrapX = ((cloud.startX + slow * cloud.speed) % 1.75f) - 0.42f
+        val sprite = cloudSprites[cloud.spriteIndex % cloudSprites.size]
+        val aspect = sprite.height.toFloat() / sprite.width.toFloat().coerceAtLeast(1f)
+        val wrapX = ((cloud.startX + slow * cloud.speed) % 1.92f) - 0.52f
         val dstW = (size.width * cloud.widthFrac).roundToInt().coerceAtLeast(1)
-        val dstH = (dstW * aspect).roundToInt().coerceAtLeast(1)
+        val dstH = (dstW * aspect * cloud.heightScale).roundToInt().coerceAtLeast(1)
         val leftPx = (wrapX * size.width).roundToInt()
         val topPx = (cloud.yFrac * size.height).roundToInt()
 
@@ -299,19 +315,19 @@ private fun DrawScope.drawCloudBands(
             val pivotY = topPx + dstH / 2f
             scale(scaleX = -1f, scaleY = 1f, pivot = Offset(pivotX, pivotY)) {
                 drawImage(
-                    image = cloudBitmap,
+                    image = sprite,
                     dstOffset = IntOffset(leftPx, topPx),
                     dstSize = IntSize(dstW, dstH),
-                    alpha = cloud.alpha.coerceIn(0.08f, 0.72f),
+                    alpha = cloud.alpha.coerceIn(0.08f, 0.74f),
                     colorFilter = tintFilter,
                 )
             }
         } else {
             drawImage(
-                image = cloudBitmap,
+                image = sprite,
                 dstOffset = IntOffset(leftPx, topPx),
                 dstSize = IntSize(dstW, dstH),
-                alpha = cloud.alpha.coerceIn(0.08f, 0.72f),
+                alpha = cloud.alpha.coerceIn(0.08f, 0.74f),
                 colorFilter = tintFilter,
             )
         }

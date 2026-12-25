@@ -2,6 +2,7 @@ package com.rodrigmatrix.weatheryou.home.presentation.home
 
 import android.content.res.Configuration
 import android.os.Build
+import android.view.RoundedCorner
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -12,7 +13,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -36,6 +39,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
@@ -431,6 +436,18 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                            val view = LocalView.current
+                            val density = LocalDensity.current
+                            val displayTopCornerRadius = remember(view, density) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                    val px = view.rootWindowInsets
+                                        ?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
+                                        ?.radius ?: 0
+                                    if (px > 0) with(density) { px.toDp() } else 32.dp
+                                } else {
+                                    32.dp
+                                }
+                            }
                             HorizontalPager(
                                 state = pagerState,
                                 beyondViewportPageCount = 3,
@@ -444,9 +461,14 @@ fun HomeScreen(
                                         scaleX = s
                                         scaleY = s
                                         alpha = 1f - rawOffset * 0.35f
-                                        val cornerDp = (rawOffset * 28f).dp
-                                        shape = RoundedCornerShape(cornerDp)
-                                        clip = rawOffset > 0.01f
+                                        val activeCorner = displayTopCornerRadius * (rawOffset * 4f).coerceIn(0f, 1f)
+                                        shape = RoundedCornerShape(
+                                            topStart = activeCorner,
+                                            topEnd = activeCorner,
+                                            bottomStart = activeCorner,
+                                            bottomEnd = activeCorner,
+                                        )
+                                        clip = rawOffset > 0.005f
                                     }
                                 } else {
                                     Modifier.alpha(1f - rawOffset * 0.7f)
@@ -479,35 +501,41 @@ fun HomeScreen(
                             }
                             val activeToolbarLocation = homeUiState.locationsList.getOrNull(pagerState.currentPage)
                                 ?: homeUiState.selectedWeatherLocation
-                            LocationBottomToolbar(
-                                isCurrentLocation = homeUiState.selectedWeatherLocation?.isCurrentLocation == true,
-                                canNavigateBack = pagerState.canScrollBackward,
-                                canNavigateForward = pagerState.canScrollForward,
-                                onNavigateBack = {
-                                    coroutineScope.launch {
-                                        navigator.navigateBack()
-                                        onLocationSelected(null)
-                                    }
-                                },
-                                scrollBehavior = exitAlwaysScrollBehavior,
-                                onDeleteLocationClicked = onDeleteLocationClicked,
-                                onPreviousLocationClicked = {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                    }
-                                },
-                                navSuiteType = navSuiteType,
-                                onNextLocationClicked = {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                    }
-                                },
-                                activeCondition = activeToolbarLocation?.currentCondition ?: WeatherCondition.Clear,
-                                isDaylight = activeToolbarLocation?.isDaylight ?: true,
+                            AnimatedVisibility(
+                                visible = showDragHandle,
+                                enter = slideInVertically { it } + fadeIn(),
+                                exit = slideOutVertically { it } + fadeOut(),
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
-                            )
+                            ) {
+                                LocationBottomToolbar(
+                                    isCurrentLocation = homeUiState.selectedWeatherLocation?.isCurrentLocation == true,
+                                    canNavigateBack = pagerState.canScrollBackward,
+                                    canNavigateForward = pagerState.canScrollForward,
+                                    onNavigateBack = {
+                                        coroutineScope.launch {
+                                            navigator.navigateBack()
+                                            onLocationSelected(null)
+                                        }
+                                    },
+                                    scrollBehavior = exitAlwaysScrollBehavior,
+                                    onDeleteLocationClicked = onDeleteLocationClicked,
+                                    onPreviousLocationClicked = {
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                        }
+                                    },
+                                    navSuiteType = navSuiteType,
+                                    onNextLocationClicked = {
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                        }
+                                    },
+                                    activeCondition = activeToolbarLocation?.currentCondition ?: WeatherCondition.Clear,
+                                    isDaylight = activeToolbarLocation?.isDaylight ?: true,
+                                )
+                            }
                         }
                     }
                 }
