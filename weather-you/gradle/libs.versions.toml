@@ -6,6 +6,7 @@ gradle = "8.11.2"
 ktx = "1.17.0"
 composeCompilerVersion = "1.5.15"
 kotlinVersion = "2.2.21"
+ksp = "2.2.21-2.0.5"
 coroutinesVersion = "1.10.2"
 composeBomVersion = "2025.11.00"
 composeTvFoundation = "1.0.0-alpha12"
@@ -204,3 +205,4 @@ androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 [plugins]
 org-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlinVersion" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinVersion" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

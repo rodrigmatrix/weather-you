@@ -66,6 +66,7 @@ android {
             dimension "version"
             apply plugin: 'com.google.gms.google-services'
             apply plugin: 'com.google.firebase.crashlytics'
+            android.buildTypes.debug.extensions.findByName("firebaseCrashlytics")?.mappingFileUploadEnabled = false
         }
         fdroid {
             dimension "version"

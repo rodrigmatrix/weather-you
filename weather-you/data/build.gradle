@@ -1,7 +1,7 @@
 plugins {
     id 'com.android.library'
     id 'org.jetbrains.kotlin.android'
-    id 'kotlin-kapt'
+    alias(libs.plugins.ksp)
     id 'kotlinx-serialization'
 }
 
@@ -54,14 +54,35 @@ android {
         buildConfigField "String", "LOCATION_IQ_URL", "\"https://api.locationiq.com/v1/\""
         buildConfigField "String", "LOCATION_IQ_TOKEN", "\"" + locationIqToken + "\""
 
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles "consumer-rules.pro"
-
-        javaCompileOptions {
-            annotationProcessorOptions {
-                arguments += ["room.schemaLocation": "$projectDir/schemas".toString()]
+        def requiredApiKeys = [
+            "WEATHERKIT_TOKEN / weatherkit.token": weatherKitToken,
+            "WEATHERKIT_ID / weatherkit.id"      : weatherKitId,
+            "WEATHERKIT_KID / weatherkit.kid"    : weatherKitKid,
+            "WEATHERKIT_ISS / weatherkit.iss"    : weatherKitISS,
+            "WEATHERKIT_SUB / weatherkit.sub"    : weatherKitSub,
+            "LOCATIONIQ_TOKEN / locationiq.token": locationIqToken,
+        ]
+        gradle.taskGraph.whenReady { taskGraph ->
+            def requiresApiKeys = taskGraph.allTasks.any { task ->
+                def n = task.name.toLowerCase()
+                (n.contains("googleplay") || task.project.path in [":tv", ":wearos", ":quest", ":xr"]) &&
+                    (n.startsWith("assemble") || n.startsWith("bundle") || n.startsWith("package") || n.startsWith("install"))
+            }
+            if (requiresApiKeys) {
+                def missingKeys = requiredApiKeys.findAll { _, value ->
+                    value == null || value.toString().trim().isEmpty() || value.toString().trim() == "null"
+                }.keySet()
+                if (!missingKeys.isEmpty()) {
+                    throw new GradleException(
+                        "Missing required WeatherKit/LocationIQ configuration in environment variables or weather-you/local.properties: " +
+                            missingKeys.join(", ")
+                    )
+                }
             }
         }
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -73,6 +94,10 @@ android {
     kotlin.sourceSets.configureEach {
         languageSettings.optIn("kotlin.RequiresOptIn")
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -99,7 +124,7 @@ dependencies {
     implementation(libs.firebase.database)
 
     implementation(libs.room.runtime)
-    kapt(libs.room.compiler)
+    ksp(libs.room.compiler)
     implementation(libs.room.ktx)
 
     implementation(libs.workManager)
