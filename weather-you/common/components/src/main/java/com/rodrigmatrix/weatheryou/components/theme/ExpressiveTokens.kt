@@ -342,30 +342,54 @@ object WeatherYouExpressiveTokens {
 
     @Composable
     fun isSkyBackdropActive(): Boolean =
-        WeatherYouTheme.themeSettings.showWeatherAnimations ||
-            WeatherYouTheme.themeSettings.enableExpressiveUi
+        WeatherYouTheme.themeSettings.showWeatherAnimations
 
     @Composable
-    fun cardContainerColor(): Color = if (isSkyBackdropActive()) {
-        SkyGlassContainer
-    } else if (WeatherYouTheme.isDarkTheme) {
-        NightSurfaceDark
-    } else {
-        AlabasterSurfaceLight
+    fun cardContainerColor(): Color {
+        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+        return if (isSkyBackdropActive()) {
+            if (isCustomTheme) {
+                val themeTint = WeatherYouTheme.colorScheme.primaryContainer
+                Color(
+                    red = SkyGlassContainer.red * 0.65f + themeTint.red * 0.35f,
+                    green = SkyGlassContainer.green * 0.65f + themeTint.green * 0.35f,
+                    blue = SkyGlassContainer.blue * 0.65f + themeTint.blue * 0.35f,
+                    alpha = 0.42f,
+                )
+            } else {
+                SkyGlassContainer
+            }
+        } else {
+            WeatherYouTheme.colorScheme.surfaceContainer
+        }
     }
 
     @Composable
-    fun cardHighlightColor(): Color = if (isSkyBackdropActive()) {
-        SkyGlassHighlight
-    } else {
-        WeatherYouTheme.colorScheme.secondaryContainer
+    fun cardHighlightColor(): Color {
+        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+        return if (isSkyBackdropActive()) {
+            if (isCustomTheme) {
+                WeatherYouTheme.colorScheme.primary.copy(alpha = 0.28f)
+            } else {
+                SkyGlassHighlight
+            }
+        } else {
+            WeatherYouTheme.colorScheme.secondaryContainer
+        }
     }
 
     @Composable
-    fun cardBorderColor(): Color = if (isSkyBackdropActive()) {
-        SkyGlassBorder
-    } else {
-        WeatherYouTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    fun cardBorderColor(): Color {
+        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+        return if (isSkyBackdropActive()) {
+            if (isCustomTheme) {
+                WeatherYouTheme.colorScheme.primary.copy(alpha = 0.36f)
+            } else {
+                SkyGlassBorder
+            }
+        } else {
+            WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        }
     }
 
     @Composable
@@ -390,10 +414,13 @@ object WeatherYouExpressiveTokens {
     }
 
     @Composable
-    fun accentColor(): Color = if (isSkyBackdropActive()) {
-        SolarAmber
-    } else {
-        WeatherYouTheme.colorScheme.primary
+    fun accentColor(): Color {
+        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+        return if (isSkyBackdropActive() && !isCustomTheme) {
+            SolarAmber
+        } else {
+            WeatherYouTheme.colorScheme.primary
+        }
     }
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)

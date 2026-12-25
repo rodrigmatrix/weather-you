@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -16,28 +15,14 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
@@ -48,30 +33,33 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MediumFloatingActionButton
+import androidx.compose.material3.NavigationItemIconPosition
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarArrangement
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailItemDefaults
+import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
-import androidx.compose.material3.ripple
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -87,26 +75,24 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
 /**
- * Standard Material 3 Navigation Bar content height (excluding system navigation bar insets).
+ * Material 3 Expressive Short Navigation Bar content height (excluding system navigation bar insets).
  */
-val ExpressiveNavigationBarHeight: Dp = 80.dp
+val ExpressiveNavigationBarHeight: Dp = 64.dp
 
-private val BarIndicatorWidth = 64.dp
-private val RailIndicatorWidth = 56.dp
-private val IndicatorHeight = 32.dp
-private val RailWidth = 80.dp
-private val IconSize = 24.dp
+private val NavIconSize = 24.dp
+private val MediumFabRestCorner = 20.dp
+private val MediumFabPressedCorner = 40.dp
 
 /**
- * Material 3 & Material 3 Expressive adaptive navigation chrome:
- * - Compact windows: full-width docked M3 Navigation Bar (`surfaceContainer`, `80.dp` height,
- *   `64.dp × 32.dp` stadium active indicator pill) with a Search FAB placed at `Alignment.BottomEnd`
- *   `16.dp` above the bar when on the Locations destination.
- * - Medium / Expanded windows: `80.dp` docked M3 Navigation Rail (`surfaceContainer`) with the
- *   Search FAB in the header slot and `56.dp × 32.dp` active indicator pills.
- * - Uses M3 Expressive `MotionScheme.expressive()` spring physics (`fastSpatialSpec`,
- *   `defaultSpatialSpec`, `defaultEffectsSpec`) for bar entrance/exit, active pill expansion,
- *   tactile icon pop, and FAB press corner morph.
+ * Authentic Material 3 Expressive adaptive navigation chrome (`material3 1.5.0-alpha08`):
+ * - Compact windows: official M3E `ShortNavigationBar` + `ShortNavigationBarItem` (`64.dp` height,
+ *   `surfaceContainer` fill, `ShortNavigationBarArrangement.EqualWeight`, stadium active indicator
+ *   pill) paired with an M3E `MediumFloatingActionButton` (`80.dp`, `20.dp` squircle morphing to
+ *   `CircleShape` on press) anchored at `Alignment.BottomEnd` `16.dp` above the bar on Locations.
+ * - Medium / Expanded windows: official M3E `WideNavigationRail` + `WideNavigationRailItem` with
+ *   the Search `MediumFloatingActionButton` in the header slot.
+ * - Driven by `MotionScheme.expressive()` spring physics (`fastSpatialSpec`, `defaultSpatialSpec`,
+ *   `defaultEffectsSpec`) and bound directly to `WeatherYouTheme.colorScheme`.
  */
 @OptIn(
     ExperimentalMaterial3AdaptiveApi::class,
@@ -172,8 +158,8 @@ fun SharedTransitionScope.ExpressiveHomeNavigationSuite(
 }
 
 /**
- * Compact M3 bottom navigation chrome: Search FAB positioned `16.dp` above and `16.dp` from the end
- * of a full-width docked Material 3 Navigation Bar.
+ * Compact Material 3 Expressive bottom navigation chrome: `MediumFloatingActionButton` positioned
+ * `16.dp` above and `16.dp` from the end of an official M3E `ShortNavigationBar`.
  */
 @Composable
 fun ExpressiveCompactNavigationBarWithFab(
@@ -218,159 +204,83 @@ fun ExpressiveCompactNavigationBarWithFab(
 }
 
 /**
- * Full-width docked Material 3 Navigation Bar (`surfaceContainer`, `80.dp` height,
- * `WindowInsets.navigationBars`, equal-width destinations, `64.dp × 32.dp` active indicator pill).
+ * Official Material 3 Expressive `ShortNavigationBar` (`64.dp` height, `surfaceContainer` tonal
+ * surface, `WindowInsets.navigationBars`, equal-weight destinations, vibrant stadium indicator).
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveNavigationBar(
     currentDestination: String,
     onEntrySelected: (HomeEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        color = WeatherYouTheme.colorScheme.surfaceContainer,
-        contentColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
+    val itemColors = ShortNavigationBarItemDefaults.colors(
+        selectedIconColor = WeatherYouTheme.colorScheme.onSecondaryContainer,
+        selectedTextColor = WeatherYouTheme.colorScheme.secondary,
+        selectedIndicatorColor = WeatherYouTheme.colorScheme.secondaryContainer,
+        unselectedIconColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+    )
+
+    ShortNavigationBar(
         modifier = modifier.fillMaxWidth(),
+        containerColor = WeatherYouTheme.colorScheme.surfaceContainer,
+        contentColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+        windowInsets = WindowInsets.navigationBars,
+        arrangement = ShortNavigationBarArrangement.EqualWeight,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        HomeEntry.entries.forEach { screen ->
+            val isSelected = currentDestination == screen.route
+            val interactionSource = remember(screen) { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            val iconScale by animateFloatAsState(
+                targetValue = when {
+                    isPressed -> 0.90f
+                    isSelected -> 1.08f
+                    else -> 1.0f
+                },
+                animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
+                label = "shortNavIconScale",
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .height(ExpressiveNavigationBarHeight)
-                    .padding(horizontal = 8.dp)
-                    .selectableGroup(),
-            ) {
-                HomeEntry.entries.forEach { screen ->
-                    val isSelected = currentDestination == screen.route
-                    ExpressiveNavigationBarItem(
-                        screen = screen,
-                        isSelected = isSelected,
-                        onClick = { onEntrySelected(screen) },
-                    )
-                }
-            }
-        }
-    }
-}
+            val labelText = stringResource(screen.stringRes)
 
-@Composable
-private fun RowScope.ExpressiveNavigationBarItem(
-    screen: HomeEntry,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (isSelected) BarIndicatorWidth else 0.dp,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Dp>(),
-        label = "navBarIndicatorWidth",
-    )
-    val indicatorAlpha by animateFloatAsState(
-        targetValue = if (isSelected) 1f else 0f,
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>(),
-        label = "navBarIndicatorAlpha",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            WeatherYouTheme.colorScheme.onSecondaryContainer
-        } else {
-            WeatherYouTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Color>(),
-        label = "navBarIconColor",
-    )
-    val labelColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            WeatherYouTheme.colorScheme.onSurface
-        } else {
-            WeatherYouTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Color>(),
-        label = "navBarLabelColor",
-    )
-    val iconScale by animateFloatAsState(
-        targetValue = when {
-            isPressed -> 0.90f
-            isSelected -> 1.12f
-            else -> 1.0f
-        },
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
-        label = "navBarIconScale",
-    )
-
-    val labelText = stringResource(screen.stringRes)
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .selectable(
+            ShortNavigationBarItem(
                 selected = isSelected,
+                onClick = { onEntrySelected(screen) },
+                iconPosition = NavigationItemIconPosition.Top,
+                colors = itemColors,
                 interactionSource = interactionSource,
-                indication = ripple(bounded = false, radius = 40.dp),
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .padding(top = 12.dp, bottom = 16.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .width(BarIndicatorWidth)
-                .height(IndicatorHeight),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(indicatorWidth.coerceAtLeast(0.dp))
-                    .height(IndicatorHeight)
-                    .graphicsLayer { alpha = indicatorAlpha.coerceIn(0f, 1f) }
-                    .clip(CircleShape)
-                    .background(WeatherYouTheme.colorScheme.secondaryContainer),
-            )
-            Icon(
-                imageVector = screen.expressiveIcon(selected = isSelected),
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier
-                    .size(IconSize)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    },
+                icon = {
+                    Icon(
+                        imageVector = screen.expressiveIcon(selected = isSelected),
+                        contentDescription = labelText,
+                        modifier = Modifier
+                            .size(NavIconSize)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            },
+                    )
+                },
+                label = {
+                    Text(
+                        text = labelText,
+                        style = WeatherYouTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = labelText,
-            style = WeatherYouTheme.typography.labelMedium,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-            color = labelColor,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 /**
- * Docked Material 3 Navigation Rail for Medium & Expanded screens (`80.dp` width,
- * `surfaceContainer` fill, Search FAB in header slot, `56.dp × 32.dp` active indicator pill).
+ * Official Material 3 Expressive `WideNavigationRail` for Medium & Expanded screens with the Search
+ * `MediumFloatingActionButton` in the header slot.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveNavigationRail(
     currentDestination: String,
@@ -378,27 +288,33 @@ fun ExpressiveNavigationRail(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        color = WeatherYouTheme.colorScheme.surfaceContainer,
+    val railState = rememberWideNavigationRailState(
+        initialValue = WideNavigationRailValue.Collapsed,
+    )
+    val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+
+    val railColors = WideNavigationRailDefaults.colors(
+        containerColor = WeatherYouTheme.colorScheme.surfaceContainer,
         contentColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = modifier.fillMaxHeight(),
-    ) {
-        Row(modifier = Modifier.fillMaxHeight()) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(RailWidth)
-                    .fillMaxHeight()
-                    .windowInsetsPadding(
-                        WindowInsets.systemBars.only(
-                            WindowInsetsSides.Vertical + WindowInsetsSides.Start,
-                        ),
-                    )
-                    .padding(vertical = 12.dp),
+    )
+    val itemColors = WideNavigationRailItemDefaults.colors(
+        selectedIconColor = WeatherYouTheme.colorScheme.onSecondaryContainer,
+        selectedTextColor = WeatherYouTheme.colorScheme.secondary,
+        selectedIndicatorColor = WeatherYouTheme.colorScheme.secondaryContainer,
+        unselectedIconColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+    )
+
+    WideNavigationRail(
+        modifier = modifier,
+        state = railState,
+        colors = railColors,
+        header = {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
             ) {
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = currentDestination == HomeEntry.Locations.route,
                     enter = scaleIn(
                         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
@@ -413,145 +329,65 @@ fun ExpressiveNavigationRail(
                         animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>(),
                     ),
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        ExpressiveSearchFab(onClick = onSearchClick)
-                        Spacer(modifier = Modifier.height(20.dp))
-                    }
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.selectableGroup(),
-                ) {
-                    HomeEntry.entries.forEach { screen ->
-                        val isSelected = currentDestination == screen.route
-                        ExpressiveNavigationRailItem(
-                            screen = screen,
-                            isSelected = isSelected,
-                            onClick = { onEntrySelected(screen) },
-                        )
-                    }
+                    ExpressiveSearchFab(onClick = onSearchClick)
                 }
             }
-
-            VerticalDivider(
-                thickness = 0.5.dp,
-                color = WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ExpressiveNavigationRailItem(
-    screen: HomeEntry,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (isSelected) RailIndicatorWidth else 0.dp,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Dp>(),
-        label = "navRailIndicatorWidth",
-    )
-    val indicatorAlpha by animateFloatAsState(
-        targetValue = if (isSelected) 1f else 0f,
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>(),
-        label = "navRailIndicatorAlpha",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            WeatherYouTheme.colorScheme.onSecondaryContainer
-        } else {
-            WeatherYouTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Color>(),
-        label = "navRailIconColor",
-    )
-    val labelColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            WeatherYouTheme.colorScheme.onSurface
-        } else {
-            WeatherYouTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Color>(),
-        label = "navRailLabelColor",
-    )
-    val iconScale by animateFloatAsState(
-        targetValue = when {
-            isPressed -> 0.90f
-            isSelected -> 1.12f
-            else -> 1.0f
-        },
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
-        label = "navRailIconScale",
-    )
-
-    val labelText = stringResource(screen.stringRes)
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .width(RailWidth)
-            .heightIn(min = 56.dp)
-            .selectable(
-                selected = isSelected,
-                interactionSource = interactionSource,
-                indication = ripple(bounded = false, radius = 36.dp),
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .padding(vertical = 4.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .width(RailIndicatorWidth)
-                .height(IndicatorHeight),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(indicatorWidth.coerceAtLeast(0.dp))
-                    .height(IndicatorHeight)
-                    .graphicsLayer { alpha = indicatorAlpha.coerceIn(0f, 1f) }
-                    .clip(CircleShape)
-                    .background(WeatherYouTheme.colorScheme.secondaryContainer),
+        HomeEntry.entries.forEach { screen ->
+            val isSelected = currentDestination == screen.route
+            val interactionSource = remember(screen) { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            val iconScale by animateFloatAsState(
+                targetValue = when {
+                    isPressed -> 0.90f
+                    isSelected -> 1.08f
+                    else -> 1.0f
+                },
+                animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
+                label = "wideRailIconScale",
             )
-            Icon(
-                imageVector = screen.expressiveIcon(selected = isSelected),
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier
-                    .size(IconSize)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    },
+            val labelText = stringResource(screen.stringRes)
+
+            WideNavigationRailItem(
+                selected = isSelected,
+                onClick = { onEntrySelected(screen) },
+                railExpanded = railExpanded,
+                iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded),
+                colors = itemColors,
+                interactionSource = interactionSource,
+                icon = {
+                    Icon(
+                        imageVector = screen.expressiveIcon(selected = isSelected),
+                        contentDescription = labelText,
+                        modifier = Modifier
+                            .size(NavIconSize)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            },
+                    )
+                },
+                label = {
+                    Text(
+                        text = labelText,
+                        style = WeatherYouTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = labelText,
-            style = WeatherYouTheme.typography.labelMedium,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-            color = labelColor,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 /**
- * Material 3 Expressive Search FAB (`primaryContainer` / `onPrimaryContainer`) with spring
- * corner-radius press morph (`16.dp` -> `12.dp`) and tactile scale compression.
+ * Material 3 Expressive `MediumFloatingActionButton` (`primaryContainer` / `onPrimaryContainer`)
+ * with signature squircle-to-circle corner morph (`20.dp` -> `40.dp`) and tactile spring scale
+ * (`0.92f`) on press.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveSearchFab(
     onClick: () -> Unit,
@@ -561,17 +397,17 @@ fun ExpressiveSearchFab(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val cornerRadius by animateDpAsState(
-        targetValue = if (isPressed) 12.dp else 16.dp,
+        targetValue = if (isPressed) MediumFabPressedCorner else MediumFabRestCorner,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Dp>(),
-        label = "expressiveFabCorner",
+        label = "expressiveMediumFabCorner",
     )
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1f,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>(),
-        label = "expressiveFabScale",
+        label = "expressiveMediumFabScale",
     )
 
-    FloatingActionButton(
+    MediumFloatingActionButton(
         onClick = onClick,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp)),
@@ -589,7 +425,7 @@ fun ExpressiveSearchFab(
         Icon(
             imageVector = Icons.Rounded.Search,
             contentDescription = stringResource(DomainR.string.search_location),
-            modifier = Modifier.size(IconSize),
+            modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
         )
     }
 }
@@ -601,11 +437,11 @@ private fun HomeEntry.expressiveIcon(selected: Boolean): ImageVector = when (thi
 }
 
 @Preview(
-    name = "M3 Navigation Bar + FAB · Locations (Light)",
+    name = "M3E ShortNavigationBar + Medium FAB · Locations (Light)",
     showBackground = true,
 )
 @Preview(
-    name = "M3 Navigation Bar + FAB · Locations (Dark)",
+    name = "M3E ShortNavigationBar + Medium FAB · Locations (Dark)",
     uiMode = Configuration.UI_MODE_NIGHT_YES,
     showBackground = true,
 )
@@ -619,7 +455,7 @@ private fun ExpressiveNavigationBarLocationsPreview() {
             contentAlignment = Alignment.BottomCenter,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
+                .height(200.dp)
                 .background(WeatherYouTheme.colorScheme.background),
         ) {
             ExpressiveCompactNavigationBarWithFab(
@@ -632,11 +468,11 @@ private fun ExpressiveNavigationBarLocationsPreview() {
 }
 
 @Preview(
-    name = "M3 Navigation Bar · Settings (Light)",
+    name = "M3E ShortNavigationBar · Settings (Light)",
     showBackground = true,
 )
 @Preview(
-    name = "M3 Navigation Bar · Settings (Dark)",
+    name = "M3E ShortNavigationBar · Settings (Dark)",
     uiMode = Configuration.UI_MODE_NIGHT_YES,
     showBackground = true,
 )
@@ -663,11 +499,11 @@ private fun ExpressiveNavigationBarSettingsPreview() {
 }
 
 @Preview(
-    name = "M3 Navigation Rail · Locations (Light)",
+    name = "M3E WideNavigationRail · Locations (Light)",
     showBackground = true,
 )
 @Preview(
-    name = "M3 Navigation Rail · Locations (Dark)",
+    name = "M3E WideNavigationRail · Locations (Dark)",
     uiMode = Configuration.UI_MODE_NIGHT_YES,
     showBackground = true,
 )

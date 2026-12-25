@@ -92,6 +92,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
@@ -270,8 +271,19 @@ fun ExpressiveConditionsSheetContent(
     val weatherLocation = viewState.weatherLocation ?: return
     val day = viewState.day ?: return
     val context = LocalContext.current
-    val resolvedPalette = palette ?: remember(weatherLocation.currentCondition, weatherLocation.isDaylight) {
+    val basePalette = palette ?: remember(weatherLocation.currentCondition, weatherLocation.isDaylight) {
         expressiveConditionPalette(weatherLocation.currentCondition, weatherLocation.isDaylight)
+    }
+    val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+    val resolvedPalette = if (isCustomTheme) {
+        basePalette.copy(
+            accent = WeatherYouTheme.colorScheme.primary,
+            onAccent = WeatherYouTheme.colorScheme.onPrimary,
+            chartLine = WeatherYouTheme.colorScheme.primary,
+            chartFillTop = WeatherYouTheme.colorScheme.primary,
+        )
+    } else {
+        basePalette
     }
     val accentColor by animateColorAsState(
         targetValue = resolvedPalette.accent,
@@ -305,12 +317,13 @@ fun ExpressiveConditionsSheetContent(
     val glassBorder = BorderStroke(1.dp, resolvedPalette.sheetBorder)
     val payload = buildExpressiveSheetPayload(
         type = viewState.type,
+        temperatureType = viewState.temperatureType,
         location = weatherLocation,
         day = day,
         context = context,
     )
 
-    var activePointIndex by remember(viewState.type, day.dateTime) {
+    var activePointIndex by remember(viewState.type, viewState.temperatureType, day.dateTime) {
         mutableIntStateOf((payload.chartValues.size / 2).coerceAtLeast(0))
     }
 
@@ -479,6 +492,17 @@ fun ExpressiveConditionsSheetContent(
                 color = Color(0xCCEBF4FF),
                 fontSize = 13.sp,
             )
+
+            // Actual / Feels Like M3E Segmented Toggle Pill (Conditions only)
+            if (viewState.type == ConditionType.Conditions) {
+                Spacer(Modifier.height(14.dp))
+                ExpressiveTemperatureTypeSelector(
+                    selected = viewState.temperatureType,
+                    accentColor = accentColor,
+                    onAccentColor = onAccentColor,
+                    onSelect = onTemperatureTypeChange,
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -804,6 +828,7 @@ fun ExpressiveConditionsSheetContent(
 @Composable
 private fun buildExpressiveSheetPayload(
     type: ConditionType,
+    temperatureType: TemperatureType,
     location: WeatherLocation,
     day: WeatherDay,
     context: android.content.Context,
@@ -952,26 +977,45 @@ private fun buildExpressiveSheetPayload(
             )
         }
         ConditionType.Conditions -> {
-            val vals = if (hours.isNotEmpty()) hours.map { it.temperature.toFloat() }
-            else listOf(
-                day.minTemperature.toFloat(),
-                ((day.minTemperature + day.maxTemperature) / 2.0).toFloat(),
-                day.maxTemperature.toFloat(),
-                ((day.minTemperature + day.maxTemperature) / 2.0).toFloat(),
-                day.minTemperature.toFloat(),
-            )
+            val isFeelsLike = temperatureType == TemperatureType.FeelsLike
+            val vals = if (hours.isNotEmpty()) {
+                hours.map { if (isFeelsLike) it.feelsLike.toFloat() else it.temperature.toFloat() }
+            } else {
+                listOf(
+                    day.minTemperature.toFloat(),
+                    ((day.minTemperature + day.maxTemperature) / 2.0).toFloat(),
+                    day.maxTemperature.toFloat(),
+                    ((day.minTemperature + day.maxTemperature) / 2.0).toFloat(),
+                    day.minTemperature.toFloat(),
+                )
+            }
+            val heroText = if (isFeelsLike) {
+                val maxFl = (vals.maxOrNull() ?: location.feelsLike.toFloat()).toDouble()
+                val minFl = (vals.minOrNull() ?: location.feelsLike.toFloat()).toDouble()
+                "${maxFl.temperatureString()} / ${minFl.temperatureString()}"
+            } else {
+                "${day.maxTemperature.temperatureString()} / ${day.minTemperature.temperatureString()}"
+            }
             ExpressiveSheetPayload(
-                heroValue = "${day.maxTemperature.temperatureString()} / ${day.minTemperature.temperatureString()}",
-                subtitle = "Rain chance ${day.precipitationProbability.percentageString()} · Wind ${day.windSpeed.speedString()}",
+                heroValue = heroText,
+                subtitle = if (isFeelsLike) {
+                    "Apparent temperature · Actual ${location.currentWeather.temperatureString()}"
+                } else {
+                    "Rain chance ${day.precipitationProbability.percentageString()} · Wind ${day.windSpeed.speedString()}"
+                },
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { "${it.roundToInt()}°" },
-                stat1Label = "Feels Like",
-                stat1Value = location.feelsLike.temperatureString(),
+                stat1Label = if (isFeelsLike) "Actual Now" else "Feels Like",
+                stat1Value = if (isFeelsLike) location.currentWeather.temperatureString() else location.feelsLike.temperatureString(),
                 stat2Label = "Rain Chance",
                 stat2Value = day.precipitationProbability.percentageString(),
-                insightTitle = "Daily Summary",
-                insightBody = "Highs near ${day.maxTemperature.temperatureString()} and lows around ${day.minTemperature.temperatureString()} with winds near ${day.windSpeed.speedString()}.",
+                insightTitle = if (isFeelsLike) "Feels Like Summary" else "Daily Summary",
+                insightBody = if (isFeelsLike) {
+                    "Apparent temperature accounts for humidity (${location.humidity.percentageString()}) and wind (${day.windSpeed.speedString()})."
+                } else {
+                    "Highs near ${day.maxTemperature.temperatureString()} and lows around ${day.minTemperature.temperatureString()} with winds near ${day.windSpeed.speedString()}."
+                },
             )
         }
     }
@@ -1302,15 +1346,80 @@ private fun uvIndexColor(uv: Float): Color = when {
     else -> Color(0xFFC084FC)       // Extreme 11+ (Violet)
 }
 
+/**
+ * Matches WeatherYou's 10-day temperature bar (`WeatherGradient.kt` -> `toGradientList()`)
+ * 1:1 so the Conditions chart curve & pill always align with the temperature range bar.
+ */
 private fun temperatureThermalColor(temp: Float): Color {
-    // Handles both Celsius (typical -10..45) and Fahrenheit (typical 15..110) gracefully
     val c = if (temp > 52f) (temp - 32f) * 5f / 9f else temp
     return when {
-        c <= 0f -> Color(0xFF38BDF8)   // Freezing Cyan
-        c <= 10f -> Color(0xFF60A5FA)  // Cold Blue
-        c <= 18f -> Color(0xFF34D399)  // Mild Emerald
-        c <= 24f -> Color(0xFFFACC15)  // Pleasant Gold
-        c <= 30f -> Color(0xFFFB923C)  // Warm Orange
-        else -> Color(0xFFEF4444)      // Hot Red-Coral
+        c <= 0.0f -> Color(0xFF1A70F3)
+        c <= 10.0f -> Color(0xFF5ACAF5)
+        c <= 13.0f -> Color(0xFF8BCEB4)
+        c <= 15.0f -> Color(0xFFA1D4A7)
+        c <= 20.0f -> Color(0xFFD2D176)
+        c <= 25.0f -> Color(0xFFCECC75)
+        c <= 30.0f -> Color(0xFFFACC04)
+        c <= 38.0f -> Color(0xFFFF820C)
+        else -> Color(0xFFFE412C)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveTemperatureTypeSelector(
+    selected: TemperatureType,
+    accentColor: Color,
+    onAccentColor: Color,
+    onSelect: (TemperatureType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = CircleShape,
+        color = Color(0x22FFFFFF),
+        border = BorderStroke(1.dp, Color(0x28FFFFFF)),
+        modifier = modifier,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(4.dp),
+        ) {
+            listOf(
+                TemperatureType.Actual to "Actual",
+                TemperatureType.FeelsLike to "Feels Like",
+            ).forEach { (type, label) ->
+                val isSelected = selected == type
+                val bg by animateColorAsState(
+                    targetValue = if (isSelected) accentColor else Color.Transparent,
+                    animationSpec = tween(240),
+                    label = "tempTypeBg_${type.name}",
+                )
+                val fg by animateColorAsState(
+                    targetValue = if (isSelected) onAccentColor else Color.White.copy(alpha = 0.82f),
+                    animationSpec = tween(240),
+                    label = "tempTypeFg_${type.name}",
+                )
+                val corner by animateDpAsState(
+                    targetValue = if (isSelected) 20.dp else 14.dp,
+                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                    label = "tempTypeCorner_${type.name}",
+                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(corner))
+                        .background(bg)
+                        .clickable { onSelect(type) }
+                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = label,
+                        color = fg,
+                        fontSize = 13.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
     }
 }

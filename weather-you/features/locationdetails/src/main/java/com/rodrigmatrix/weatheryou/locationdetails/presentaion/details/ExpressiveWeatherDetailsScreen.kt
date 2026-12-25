@@ -31,7 +31,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
+import com.rodrigmatrix.weatheryou.components.theme.ColorMode
+import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -155,15 +159,47 @@ fun ExpressiveWeatherDetailsContent(
     }
     val activeCondition = selectedHour?.weatherCondition ?: weatherLocation.currentCondition
     val activeDaylight = selectedHour?.isDaylight ?: weatherLocation.isDaylight
+    val isRaining = activeCondition in setOf(
+        WeatherCondition.Rain,
+        WeatherCondition.HeavyRain,
+        WeatherCondition.Drizzle,
+        WeatherCondition.Showers,
+        WeatherCondition.ScatteredShowers,
+        WeatherCondition.MixedRainfall,
+        WeatherCondition.FreezingRain,
+        WeatherCondition.FreezingDrizzle,
+        WeatherCondition.Thunderstorm,
+        WeatherCondition.Thunderstorms,
+        WeatherCondition.SevereThunderstorm,
+        WeatherCondition.ScatteredThunderstorms,
+        WeatherCondition.IsolatedThunderstorms,
+    )
+    val showSkyBackdrop = WeatherYouTheme.themeSettings.showWeatherAnimations
+    val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
     val pullToRefreshState = rememberPullToRefreshState()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Zero-recomposition GPU atmospheric sky that smoothly morphs when an hourly slot is tapped
-        ExpressiveWeatherSkyBackdrop(
-            condition = activeCondition,
-            isDaylight = activeDaylight,
-            modifier = Modifier.fillMaxSize(),
-        )
+    CompositionLocalProvider(LocalIsRaining provides (isRaining && showSkyBackdrop)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WeatherYouTheme.colorScheme.background),
+    ) {
+        if (showSkyBackdrop) {
+            // Zero-recomposition GPU atmospheric sky that smoothly morphs when an hourly slot is tapped
+            ExpressiveWeatherSkyBackdrop(
+                condition = activeCondition,
+                isDaylight = activeDaylight,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Harmonize subtle theme tint when user selected a non-default ColorMode
+            if (isCustomTheme) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(WeatherYouTheme.colorScheme.primary.copy(alpha = 0.22f)),
+                )
+            }
+        }
 
         PullToRefreshBox(
             state = pullToRefreshState,
@@ -471,6 +507,7 @@ fun ExpressiveWeatherDetailsContent(
         }
             }
         }
+    }
     }
 
     if (showWeatherAlertsSheet && weatherLocation.alerts.isNotEmpty()) {

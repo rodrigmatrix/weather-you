@@ -176,7 +176,7 @@ fun WeatherDetailsScreen(
                 },
         ) {
             WeatherYouTheme(
-                themeMode = if (WeatherYouTheme.themeSettings.showWeatherAnimations || WeatherYouTheme.themeSettings.enableExpressiveUi) {
+                themeMode = if (WeatherYouTheme.themeSettings.showWeatherAnimations) {
                     ThemeMode.Dark
                 } else {
                     WeatherYouTheme.themeMode

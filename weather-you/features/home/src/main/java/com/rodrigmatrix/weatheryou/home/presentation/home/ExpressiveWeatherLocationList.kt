@@ -582,14 +582,19 @@ private fun ExpressiveSwipeToDeleteContainer(
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                onDelete()
-                true
-            } else {
-                false
-            }
+            // Allow settling to EndToStart without deleting mid-drag; deletion happens
+            // only in LaunchedEffect once the user lifts their finger and the swipe settles.
+            value == SwipeToDismissBoxValue.EndToStart
         },
+        positionalThreshold = { totalDistance -> totalDistance * 0.65f },
     )
+
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            onDelete()
+            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+        }
+    }
 
     SwipeToDismissBox(
         state = dismissState,

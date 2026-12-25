@@ -335,55 +335,178 @@ private fun DrawScope.drawCloudBands(
 }
 
 private fun DrawScope.drawRainStreaks(fast: Float, seeds: List<SkyParticleSeed>, heavy: Boolean) {
-    val count = if (heavy) 44 else 30
-    val streakColor = Color(0xFFC8E8FF)
-    seeds.take(count).forEach { s ->
-        val progress = (s.y + fast * (1.4f + s.speed)) % 1.15f - 0.08f
-        val x = ((s.x - fast * 0.22f + 1f) % 1f) * size.width
+    // Subtle wet atmospheric mist near bottom horizon
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.Transparent, Color(0x208AC4E8)),
+            startY = size.height * 0.55f,
+            endY = size.height,
+        ),
+    )
+
+    // Layer 1: Distant soft rain sheet (fast, thin, translucent)
+    val farCount = if (heavy) 44 else 30
+    seeds.take(farCount).forEach { s ->
+        val progress = (s.y + fast * (1.5f + s.speed * 0.9f)) % 1.18f - 0.09f
+        val x = ((s.x - fast * 0.14f + 1f) % 1f) * size.width
         val y = progress * size.height
-        val length = (22f + s.size * 18f) * if (heavy) 1.25f else 1f
-        val slant = length * 0.22f
+        val length = (18f + s.size * 14f) * if (heavy) 1.25f else 1f
+        val slant = length * 0.18f
         drawLine(
-            color = streakColor.copy(alpha = s.alpha * if (heavy) 0.82f else 0.62f),
+            color = Color(0xFFAAD8FF).copy(alpha = s.alpha * if (heavy) 0.42f else 0.30f),
             start = Offset(x, y),
             end = Offset(x - slant, y + length),
-            strokeWidth = (1.1f + s.size * 0.6f),
+            strokeWidth = 1.0f + s.size * 0.35f,
             cap = StrokeCap.Round,
+        )
+    }
+
+    // Layer 2: Crisp mid/foreground rain streaks with bright tapered droplet heads
+    val nearCount = if (heavy) 32 else 22
+    seeds.take(nearCount).forEachIndexed { idx, s ->
+        val progress = ((s.y + 0.37f + fast * (2.3f + s.speed * 1.35f)) % 1.22f) - 0.11f
+        val x = ((s.x + idx * 0.07f - fast * 0.24f + 2f) % 1f) * size.width
+        val y = progress * size.height
+        val length = (34f + s.size * 26f) * if (heavy) 1.3f else 1f
+        val slant = length * 0.21f
+        val start = Offset(x, y)
+        val end = Offset(x - slant, y + length)
+
+        drawLine(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color(0xFFCDEAFF).copy(alpha = (s.alpha * 0.65f).coerceIn(0.18f, 0.65f)),
+                    Color(0xFFF0F9FF).copy(alpha = (s.alpha + 0.22f).coerceIn(0.35f, 0.88f)),
+                ),
+                start = start,
+                end = end,
+            ),
+            start = start,
+            end = end,
+            strokeWidth = 1.5f + s.size * 0.85f,
+            cap = StrokeCap.Round,
+        )
+        // Bright teardrop head
+        drawCircle(
+            color = Color(0xFFEAF7FF).copy(alpha = (s.alpha + 0.15f).coerceIn(0.25f, 0.72f)),
+            radius = 1.15f + s.size * 0.55f,
+            center = end,
         )
     }
 }
 
 private fun DrawScope.drawLightningBloom(fast: Float) {
-    // Brief, non-jarring atmospheric lightning sheet flash twice per cycle
-    val flashWindow = when {
-        fast in 0.18f..0.215f -> 1f - ((fast - 0.18f) / 0.035f)
-        fast in 0.64f..0.665f -> (1f - ((fast - 0.64f) / 0.025f)) * 0.7f
+    // Realistic double-flicker storm timing: two distinct strikes with natural decay
+    val strikeA = when {
+        fast in 0.14f..0.165f -> 1f - ((fast - 0.14f) / 0.025f)
+        fast in 0.175f..0.205f -> (1f - ((fast - 0.175f) / 0.030f)) * 0.85f
         else -> 0f
     }
-    if (flashWindow > 0.01f) {
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFEAF4FF).copy(alpha = 0.28f * flashWindow),
-                    Color.Transparent,
-                ),
-                center = Offset(size.width * 0.62f, size.height * 0.18f),
-                radius = size.maxDimension * 0.75f,
-            ),
-        )
+    val strikeB = when {
+        fast in 0.61f..0.64f -> (1f - ((fast - 0.61f) / 0.030f)) * 0.92f
+        else -> 0f
     }
+    val intensity = maxOf(strikeA, strikeB)
+    if (intensity <= 0.01f) return
+
+    val originX = if (strikeA >= strikeB) size.width * 0.64f else size.width * 0.34f
+    val originY = size.height * 0.06f
+
+    // 1. Wide cloud under-illumination bloom
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color(0xFFD6E6FF).copy(alpha = 0.36f * intensity),
+                Color(0xFF818CF8).copy(alpha = 0.16f * intensity),
+                Color.Transparent,
+            ),
+            center = Offset(originX, originY + size.height * 0.10f),
+            radius = size.maxDimension * 0.78f,
+        ),
+    )
+
+    // 2. Jagged branching lightning bolt path
+    val dir = if (strikeA >= strikeB) 1f else -1f
+    val h = size.height
+    val w = size.width
+    val boltPts = listOf(
+        Offset(originX, originY),
+        Offset(originX - dir * w * 0.045f, originY + h * 0.075f),
+        Offset(originX + dir * w * 0.020f, originY + h * 0.135f),
+        Offset(originX - dir * w * 0.055f, originY + h * 0.215f),
+        Offset(originX + dir * w * 0.012f, originY + h * 0.285f),
+        Offset(originX - dir * w * 0.035f, originY + h * 0.365f),
+    )
+    val mainBolt = Path().apply {
+        moveTo(boltPts.first().x, boltPts.first().y)
+        boltPts.drop(1).forEach { lineTo(it.x, it.y) }
+    }
+    // Fork 1 branching off segment 2
+    val fork1 = Path().apply {
+        moveTo(boltPts[2].x, boltPts[2].y)
+        lineTo(boltPts[2].x + dir * w * 0.065f, boltPts[2].y + h * 0.065f)
+        lineTo(boltPts[2].x + dir * w * 0.045f, boltPts[2].y + h * 0.115f)
+    }
+    // Fork 2 branching off segment 3
+    val fork2 = Path().apply {
+        moveTo(boltPts[3].x, boltPts[3].y)
+        lineTo(boltPts[3].x - dir * w * 0.060f, boltPts[3].y + h * 0.055f)
+        lineTo(boltPts[3].x - dir * w * 0.085f, boltPts[3].y + h * 0.095f)
+    }
+
+    // Outer electric violet-blue glow
+    val glowStroke = Stroke(width = 14f, cap = StrokeCap.Round)
+    val midStroke = Stroke(width = 6f, cap = StrokeCap.Round)
+    val coreStroke = Stroke(width = 2.4f, cap = StrokeCap.Round)
+    val forkCore = Stroke(width = 1.6f, cap = StrokeCap.Round)
+
+    drawPath(mainBolt, color = Color(0xFF93C5FD).copy(alpha = 0.34f * intensity), style = glowStroke)
+    drawPath(mainBolt, color = Color(0xFFE0ECFF).copy(alpha = 0.65f * intensity), style = midStroke)
+    drawPath(mainBolt, color = Color.White.copy(alpha = 0.96f * intensity), style = coreStroke)
+
+    drawPath(fork1, color = Color(0xFF93C5FD).copy(alpha = 0.26f * intensity), style = midStroke)
+    drawPath(fork1, color = Color.White.copy(alpha = 0.82f * intensity), style = forkCore)
+    drawPath(fork2, color = Color(0xFF93C5FD).copy(alpha = 0.22f * intensity), style = midStroke)
+    drawPath(fork2, color = Color.White.copy(alpha = 0.75f * intensity), style = forkCore)
 }
 
 private fun DrawScope.drawSnowflakes(fast: Float, slow: Float, seeds: List<SkyParticleSeed>) {
-    seeds.take(40).forEach { s ->
-        val progress = (s.y + slow * (1.2f + s.speed * 0.7f)) % 1.08f - 0.04f
-        val sway = sin(fast * 2f * PI.toFloat() + s.phase) * 18f * s.size
+    // Layer 1: Distant fine drifting flurries
+    seeds.take(30).forEach { s ->
+        val progress = (s.y + slow * (0.9f + s.speed * 0.6f)) % 1.08f - 0.04f
+        val sway = sin(fast * 2f * PI.toFloat() + s.phase) * 14f * s.size
         val x = (s.x * size.width + sway + size.width) % size.width
         val y = progress * size.height
         drawCircle(
-            color = Color.White.copy(alpha = (s.alpha + 0.18f).coerceAtMost(0.85f)),
-            radius = 2.4f * s.size,
+            color = Color(0xFFEBF6FF).copy(alpha = (s.alpha * 0.65f).coerceIn(0.18f, 0.55f)),
+            radius = 1.7f * s.size,
             center = Offset(x, y),
+        )
+    }
+
+    // Layer 2: Mid & foreground soft-glowing bokeh snowflakes
+    seeds.drop(14).take(24).forEachIndexed { idx, s ->
+        val progress = ((s.y + idx * 0.09f + slow * (1.45f + s.speed * 0.85f)) % 1.12f) - 0.06f
+        val sway = sin(fast * 2f * PI.toFloat() * 0.85f + s.phase) * 28f * s.size
+        val x = ((s.x * 1.13f + idx * 0.05f) % 1f * size.width + sway + size.width) % size.width
+        val y = progress * size.height
+        val radius = (3.8f + s.size * 3.8f)
+        val center = Offset(x, y)
+        val a = (s.alpha + 0.25f).coerceIn(0.35f, 0.85f)
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = a),
+                    Color(0xFFD6EEFF).copy(alpha = a * 0.55f),
+                    Color.Transparent,
+                ),
+                center = center,
+                radius = radius * 1.6f,
+            ),
+            radius = radius * 1.6f,
+            center = center,
         )
     }
 }

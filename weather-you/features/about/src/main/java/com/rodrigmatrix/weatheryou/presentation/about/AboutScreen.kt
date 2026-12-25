@@ -37,6 +37,13 @@ fun AboutScreen(
     donationContent: @Composable () -> Unit = {},
     showTvDonationNotice: Boolean = false,
 ) {
+    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+        ExpressiveAboutScreen(
+            donationContent = donationContent,
+            showTvDonationNotice = showTvDonationNotice,
+        )
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()

@@ -46,9 +46,11 @@ class WeatherRepositoryImpl(
     ): Flow<Unit> {
         return searchRepository.getTimezone(latitude, longitude)
             .flatMapLatest { timezone ->
+                val existingLocations = weatherLocalDataSource.getAllLocations().firstOrNull().orEmpty()
+                val nextOrderIndex = (existingLocations.maxOfOrNull { it.orderIndex } ?: -1) + 1
                 val weatherEntity = WeatherLocationEntity(
                     latitude = latitude,
-                    orderIndex = getLocationsSize().firstOrNull() ?: 0,
+                    orderIndex = nextOrderIndex,
                     longitude = longitude,
                     name = name,
                     countryCode = countryCode.uppercase(),
@@ -261,14 +263,14 @@ class WeatherRepositoryImpl(
             locationsList to currentLocationInfo
         }.flatMapLatest { pair ->
             val locations = pair.first.toMutableList()
-            var currentLocationFlow: Flow<WeatherLocation>? = null
+            var currentLocationFlow: Flow<WeatherLocation?>? = null
             if (pair.second != null) {
-                currentLocationFlow = weatherLocalDataSource.getCurrentLocationWeather().mapNotNull {
+                currentLocationFlow = weatherLocalDataSource.getCurrentLocationWeather().map {
                     it?.toWeatherLocation(id = -1, orderIndex = -1)
                 }
             }
             val locationDetailFlows = locations.map { location ->
-                weatherLocalDataSource.getWeather(location.latitude, location.longitude).mapNotNull {
+                weatherLocalDataSource.getWeather(location.latitude, location.longitude).map {
                     it?.toWeatherLocation(id = location.id, orderIndex = location.orderIndex)
                 }
             } + if (currentLocationFlow != null) listOf(currentLocationFlow) else emptyList()
@@ -277,7 +279,7 @@ class WeatherRepositoryImpl(
                 flowOf(emptyList())
             } else {
                 combine(locationDetailFlows) {
-                    it.asList()
+                    it.filterNotNull()
                 }
             }
         }

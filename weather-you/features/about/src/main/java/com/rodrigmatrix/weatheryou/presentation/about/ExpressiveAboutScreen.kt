@@ -1,0 +1,580 @@
+package com.rodrigmatrix.weatheryou.presentation.about
+
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices.PIXEL_C
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.about.R
+import com.rodrigmatrix.weatheryou.components.theme.ColorMode
+import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
+import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.domain.R as Strings
+import com.rodrigmatrix.weatheryou.presentation.about.model.SocialNetwork
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private enum class AboutSegmentedPosition {
+    Single,
+    Top,
+    Middle,
+    Bottom,
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveAboutScreen(
+    donationContent: @Composable () -> Unit = {},
+    showTvDonationNotice: Boolean = false,
+) {
+    val context = LocalContext.current
+    val colors = WeatherYouTheme.colorScheme
+    val versionLabel = remember(context) {
+        runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            info.versionName?.takeIf { it.isNotBlank() }?.let { "v$it" }
+        }.getOrNull() ?: "Weather You"
+    }
+
+    val openUrl: (String) -> Unit = { url ->
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+    ) {
+        Spacer(Modifier.height(16.dp))
+
+        // Screen Title
+        AboutStaggeredSection(index = 0) {
+            Text(
+                text = stringResource(Strings.string.about),
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 34.sp,
+                lineHeight = 40.sp,
+                letterSpacing = (-0.8).sp,
+                color = colors.onBackground,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Expressive Brand Hero Card
+        AboutStaggeredSection(index = 1) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = colors.surfaceContainerLow,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    colors.primaryContainer.copy(alpha = 0.42f),
+                                    colors.surfaceContainerLow,
+                                ),
+                            ),
+                        )
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(116.dp)
+                                .clip(CircleShape)
+                                .background(colors.primaryContainer)
+                                .border(
+                                    width = 3.dp,
+                                    color = colors.primary,
+                                    shape = CircleShape,
+                                )
+                                .padding(4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_about),
+                                contentDescription = stringResource(Strings.string.image_of_developer),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                            )
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+
+                        Text(
+                            text = stringResource(Strings.string.app_name),
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 26.sp,
+                            lineHeight = 32.sp,
+                            letterSpacing = (-0.4).sp,
+                            color = colors.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        ) {
+                            Text(
+                                text = versionLabel,
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            )
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Text(
+                            text = stringResource(Strings.string.developed_by),
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 17.sp,
+                            lineHeight = 22.sp,
+                            color = colors.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+
+                        Spacer(Modifier.height(6.dp))
+
+                        Text(
+                            text = stringResource(Strings.string.about_description),
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // Segmented Action Group: Social Links
+        AboutStaggeredSection(index = 2) {
+            val socials = SocialNetwork.entries
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                socials.forEachIndexed { index, social ->
+                    val position = when {
+                        socials.size == 1 -> AboutSegmentedPosition.Single
+                        index == 0 -> AboutSegmentedPosition.Top
+                        index == socials.lastIndex -> AboutSegmentedPosition.Bottom
+                        else -> AboutSegmentedPosition.Middle
+                    }
+                    val (label, subtitle, badgeBg, badgeFg) = when (social) {
+                        SocialNetwork.GITHUB -> Quad(
+                            "GitHub",
+                            "@rodrigmatrix",
+                            colors.primaryContainer,
+                            colors.onPrimaryContainer,
+                        )
+                        SocialNetwork.TWITTER -> Quad(
+                            "X / Twitter",
+                            "@rodrigmatrix",
+                            colors.secondaryContainer,
+                            colors.onSecondaryContainer,
+                        )
+                        SocialNetwork.LINKEDIN -> Quad(
+                            "LinkedIn",
+                            "in/rodrigmatrix",
+                            colors.tertiaryContainer,
+                            colors.onTertiaryContainer,
+                        )
+                    }
+                    AboutSegmentedDrawableRow(
+                        title = label,
+                        subtitle = subtitle,
+                        iconRes = social.icon,
+                        iconContainerColor = badgeBg,
+                        iconTint = badgeFg,
+                        position = position,
+                        onClick = { openUrl(social.link) },
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // Segmented Action Group: Project & Weather Attribution
+        AboutStaggeredSection(index = 3) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                AboutSegmentedDrawableRow(
+                    title = "WeatherYou Open Source",
+                    subtitle = "github.com/rodrigmatrix/WeatherYou",
+                    iconRes = R.drawable.ic_github,
+                    iconContainerColor = colors.primaryContainer,
+                    iconTint = colors.onPrimaryContainer,
+                    position = AboutSegmentedPosition.Top,
+                    onClick = { openUrl("https://github.com/rodrigmatrix/WeatherYou") },
+                )
+                AboutSegmentedVectorRow(
+                    title = stringResource(Strings.string.apple_weather),
+                    subtitle = stringResource(Strings.string.visit_apple_weather),
+                    iconContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    iconContainerColor = colors.secondaryContainer,
+                    iconTint = colors.onSecondaryContainer,
+                    position = AboutSegmentedPosition.Bottom,
+                    onClick = { openUrl("https://weatherkit.apple.com/legal-attribution.html") },
+                )
+            }
+        }
+
+        // TV Donation Notice (when applicable)
+        if (showTvDonationNotice) {
+            Spacer(Modifier.height(24.dp))
+            AboutStaggeredSection(index = 4) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = colors.tertiaryContainer.copy(alpha = 0.65f),
+                    contentColor = colors.onTertiaryContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.tertiary,
+                            contentColor = colors.onTertiary,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Favorite,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.tv_donation_notice),
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            color = colors.onTertiaryContainer,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Preserved donation slot
+        Spacer(Modifier.height(16.dp))
+        AboutStaggeredSection(index = 5) {
+            donationContent()
+        }
+
+        Spacer(Modifier.height(120.dp))
+    }
+}
+
+private data class Quad<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AboutStaggeredSection(
+    index: Int,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val alpha = remember { Animatable(0f) }
+    val offsetY = remember { Animatable(24f) }
+    val spatialSpec = WeatherYouExpressiveTokens.defaultSpatialSpec<Float>()
+    val effectsSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>()
+
+    LaunchedEffect(Unit) {
+        delay(index * 45L)
+        launch { alpha.animateTo(1f, animationSpec = effectsSpec) }
+        launch { offsetY.animateTo(0f, animationSpec = spatialSpec) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                this.alpha = alpha.value
+                translationY = offsetY.value
+            },
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun aboutSegmentedShape(
+    position: AboutSegmentedPosition,
+    isPressed: Boolean,
+): RoundedCornerShape {
+    val outerTarget: Dp = if (isPressed) 18.dp else 24.dp
+    val innerTarget: Dp = if (isPressed) 14.dp else 6.dp
+    val outer by animateDpAsState(
+        targetValue = outerTarget,
+        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        label = "aboutOuterCorner",
+    )
+    val inner by animateDpAsState(
+        targetValue = innerTarget,
+        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        label = "aboutInnerCorner",
+    )
+    return when (position) {
+        AboutSegmentedPosition.Single -> RoundedCornerShape(outer)
+        AboutSegmentedPosition.Top -> RoundedCornerShape(
+            topStart = outer,
+            topEnd = outer,
+            bottomStart = inner,
+            bottomEnd = inner,
+        )
+        AboutSegmentedPosition.Middle -> RoundedCornerShape(inner)
+        AboutSegmentedPosition.Bottom -> RoundedCornerShape(
+            topStart = inner,
+            topEnd = inner,
+            bottomStart = outer,
+            bottomEnd = outer,
+        )
+    }
+}
+
+@Composable
+private fun AboutSegmentedDrawableRow(
+    title: String,
+    subtitle: String,
+    @DrawableRes iconRes: Int,
+    iconContainerColor: Color,
+    iconTint: Color,
+    position: AboutSegmentedPosition,
+    onClick: () -> Unit,
+) {
+    AboutSegmentedVectorRow(
+        title = title,
+        subtitle = subtitle,
+        iconContent = {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        iconContainerColor = iconContainerColor,
+        iconTint = iconTint,
+        position = position,
+        onClick = onClick,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AboutSegmentedVectorRow(
+    title: String,
+    subtitle: String,
+    iconContent: @Composable () -> Unit,
+    iconContainerColor: Color,
+    iconTint: Color,
+    position: AboutSegmentedPosition,
+    onClick: () -> Unit,
+) {
+    val colors = WeatherYouTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.97f else 1f,
+        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        label = "aboutRowScale",
+    )
+    val shape = aboutSegmentedShape(position = position, isPressed = isPressed)
+
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = iconContainerColor,
+                contentColor = iconTint,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    iconContent()
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "Expressive About Light", showBackground = true)
+@Composable
+private fun ExpressiveAboutLightPreview() {
+    WeatherYouTheme(
+        themeMode = ThemeMode.Light,
+        colorMode = ColorMode.Default,
+        themeSettings = ThemeSettings(enableExpressiveUi = true),
+    ) {
+        ExpressiveAboutScreen(showTvDonationNotice = true)
+    }
+}
+
+@Preview(name = "Expressive About Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Preview(name = "Expressive About Tablet", uiMode = Configuration.UI_MODE_NIGHT_YES, device = PIXEL_C)
+@Composable
+private fun ExpressiveAboutDarkPreview() {
+    WeatherYouTheme(
+        themeMode = ThemeMode.Dark,
+        colorMode = ColorMode.Default,
+        themeSettings = ThemeSettings(enableExpressiveUi = true),
+    ) {
+        ExpressiveAboutScreen()
+    }
+}

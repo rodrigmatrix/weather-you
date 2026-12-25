@@ -146,6 +146,23 @@ fun SettingsScreen(
     requestLocationPermission: () -> Unit,
     onPermissionChanged: () -> Unit,
 ) {
+    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+        ExpressiveSettingsScreen(
+            viewState = viewState,
+            onEditTheme = onEditTheme,
+            onSettingsUpdate = onSettingsUpdate,
+            onNewTheme = onNewTheme,
+            onNewColor = onNewColor,
+            onWeatherAnimationsChange = onWeatherAnimationsChange,
+            onExpressiveUiChange = onExpressiveUiChange,
+            onDismissDialog = onDismissDialog,
+            onDialogStateChanged = onDialogStateChanged,
+            requestBackgroundPermission = requestBackgroundPermission,
+            requestLocationPermission = requestLocationPermission,
+            onPermissionChanged = onPermissionChanged,
+        )
+        return
+    }
     when (viewState.dialogState) {
         SettingsDialogState.HIDDEN -> Unit
         SettingsDialogState.THEME -> ThemeAndColorModeSelector(
