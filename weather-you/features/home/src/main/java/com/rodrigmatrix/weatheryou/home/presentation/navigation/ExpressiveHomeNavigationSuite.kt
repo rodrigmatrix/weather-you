@@ -51,11 +51,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MediumFloatingActionButton
-import androidx.compose.material3.NavigationItemIconPosition
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarArrangement
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
@@ -90,9 +85,9 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
 /**
- * Material 3 Expressive Short Navigation Bar content height (excluding system navigation bar insets).
+ * Material 3 Expressive Navigation Bar content height (excluding system navigation bar insets).
  */
-val ExpressiveNavigationBarHeight: Dp = 64.dp
+val ExpressiveNavigationBarHeight: Dp = 68.dp
 
 private val NavIconSize = 24.dp
 private val MediumFabRestCorner = 20.dp
@@ -247,7 +242,7 @@ fun ExpressiveNavigationBar(
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .height(ExpressiveNavigationBarHeight)
-                    .padding(horizontal = 8.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
                     .selectableGroup(),
             ) {
                 HomeEntry.entries.forEach { screen ->
@@ -376,7 +371,7 @@ fun ExpressiveNavigationRail(
     )
     val itemColors = WideNavigationRailItemDefaults.colors(
         selectedIconColor = WeatherYouTheme.colorScheme.onSecondaryContainer,
-        selectedTextColor = WeatherYouTheme.colorScheme.secondary,
+        selectedTextColor = WeatherYouTheme.colorScheme.onSurface,
         selectedIndicatorColor = WeatherYouTheme.colorScheme.secondaryContainer,
         unselectedIconColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
         unselectedTextColor = WeatherYouTheme.colorScheme.onSurfaceVariant,

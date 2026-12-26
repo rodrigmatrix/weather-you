@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Thermostat
@@ -61,9 +63,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.core.extensions.distanceString
 import com.rodrigmatrix.weatheryou.core.extensions.getHourWithMinutesString
 import com.rodrigmatrix.weatheryou.core.extensions.percentageString
 import com.rodrigmatrix.weatheryou.core.extensions.precipitationString
@@ -120,9 +124,19 @@ fun ExpressiveUvIndexCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.uv_index))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.uv_index),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.WbSunny,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.weight(1f))
         Row(
             verticalAlignment = Alignment.Bottom,
@@ -138,7 +152,7 @@ fun ExpressiveUvIndexCard(
                 Text(
                     text = uvLabel,
                     color = mutedColor,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
@@ -196,9 +210,19 @@ fun ExpressiveWindCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.wind))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.wind),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Air,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.weight(1f))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -215,7 +239,7 @@ fun ExpressiveWindCard(
                 Text(
                     text = "${windDirection.windDirectionIndicator()} · ${windGust.speedString()}",
                     color = mutedColor,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     modifier = Modifier.padding(top = 3.dp),
                 )
@@ -315,9 +339,19 @@ fun ExpressiveSunriseSunsetCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.sunset))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.sunset),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.WbTwilight,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.height(4.dp))
         Text(
             text = sunset.getHourWithMinutesString(context),
@@ -480,7 +514,7 @@ fun ExpressiveSunriseSunsetCard(
         Text(
             text = "${stringResource(DomainR.string.sunrise)} ${sunrise.getHourWithMinutesString(context)}",
             color = mutedColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             maxLines = 1,
         )
     }
@@ -510,9 +544,19 @@ fun ExpressiveHumidityCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.humidity))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.humidity),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.WaterDrop,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.weight(1f))
         Text(
             text = humidity.percentageString(),
@@ -539,7 +583,7 @@ fun ExpressiveHumidityCard(
         Text(
             text = "${stringResource(DomainR.string.dew_point)} ${dewPoint.temperatureString()}",
             color = mutedColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             maxLines = 1,
         )
     }
@@ -562,9 +606,19 @@ fun ExpressivePressureCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.pressure))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.pressure),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Speed,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.weight(1f))
         Text(
             text = "${pressure.pressureString()} ${pressure.pressureUnitString()}",
@@ -575,7 +629,7 @@ fun ExpressivePressureCard(
         Text(
             text = trendLabel,
             color = mutedColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -590,23 +644,33 @@ fun ExpressiveVisibilityCard(
 ) {
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
-    val visKm = visibility.roundToInt()
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.visibility))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.visibility),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Visibility,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.weight(1f))
         Text(
-            text = "$visKm km",
+            text = visibility.distanceString(),
             color = primaryColor,
             style = WeatherYouExpressiveTokens.MetricValueStyle.copy(fontSize = 23.sp),
+            maxLines = 1,
         )
         Text(
             text = "Cloud ${cloudCover.percentageString()}",
             color = mutedColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -630,9 +694,19 @@ fun ExpressiveFeelsLikeCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.feels_like))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.feels_like),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Thermostat,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.weight(1f))
         Text(
             text = feelsLike.temperatureString(),
@@ -642,7 +716,7 @@ fun ExpressiveFeelsLikeCard(
         Text(
             text = note,
             color = mutedColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             maxLines = 1,
             modifier = Modifier.padding(top = 4.dp),
         )
@@ -662,9 +736,19 @@ fun ExpressivePrecipitationCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
-        modifier = modifier.height(132.dp),
+        modifier = modifier.height(138.dp),
     ) {
-        ExpressiveSectionHeader(title = stringResource(DomainR.string.precipitation))
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.precipitation),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.WaterDrop,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+        )
         Spacer(Modifier.weight(1f))
         Text(
             text = probability.percentageString(),
@@ -674,8 +758,173 @@ fun ExpressivePrecipitationCard(
         Text(
             text = amount.precipitationString(type),
             color = mutedColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/**
+ * Material 3 Expressive Cloud Cover card matching [ExpressiveMoonCard] & [ExpressiveHumidityCard].
+ * Renders total cloud coverage plus optional High / Mid / Low altitude layer bars when available.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveCloudCoverCard(
+    cloudCover: Double,
+    cloudCoverLow: Double,
+    cloudCoverMid: Double,
+    cloudCoverHigh: Double,
+    modifier: Modifier = Modifier,
+) {
+    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
+    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val trackColor = WeatherYouExpressiveTokens.trackColor()
+    val accentColor = WeatherYouExpressiveTokens.accentColor()
+    val hasAltitudeLayers = cloudCoverLow > 0.0 || cloudCoverMid > 0.0 || cloudCoverHigh > 0.0
+
+    var animated by remember(cloudCover, cloudCoverLow, cloudCoverMid, cloudCoverHigh) {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(cloudCover, cloudCoverLow, cloudCoverMid, cloudCoverHigh) {
+        delay(160L)
+        animated = true
+    }
+
+    ExpressiveWeatherCard(modifier = modifier) {
+        ExpressiveSectionHeader(
+            title = stringResource(DomainR.string.cloud_cover),
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Cloud,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
+            trailingAction = {
+                Text(
+                    text = cloudCover.percentageString(),
+                    color = accentColor,
+                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+            },
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        if (hasAltitudeLayers) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ExpressiveCloudLayerRow(
+                    label = stringResource(DomainR.string.cloud_layer_high),
+                    percentage = cloudCoverHigh,
+                    animated = animated,
+                    primaryColor = primaryColor,
+                    mutedColor = mutedColor,
+                    trackColor = trackColor,
+                    barColor = Color(0xFFBAE6FD),
+                )
+                ExpressiveCloudLayerRow(
+                    label = stringResource(DomainR.string.cloud_layer_mid),
+                    percentage = cloudCoverMid,
+                    animated = animated,
+                    primaryColor = primaryColor,
+                    mutedColor = mutedColor,
+                    trackColor = trackColor,
+                    barColor = Color(0xFF93C5FD),
+                )
+                ExpressiveCloudLayerRow(
+                    label = stringResource(DomainR.string.cloud_layer_low),
+                    percentage = cloudCoverLow,
+                    animated = animated,
+                    primaryColor = primaryColor,
+                    mutedColor = mutedColor,
+                    trackColor = trackColor,
+                    barColor = WeatherYouExpressiveTokens.RainBlue,
+                )
+            }
+        } else {
+            val fill by animateFloatAsState(
+                targetValue = if (animated) (cloudCover / 100.0).toFloat().coerceIn(0.04f, 1f) else 0.04f,
+                animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+                label = "cloudCoverTotalFill",
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(trackColor),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fill)
+                        .height(8.dp)
+                        .clip(CircleShape)
+                        .background(WeatherYouExpressiveTokens.RainBlue),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveCloudLayerRow(
+    label: String,
+    percentage: Double,
+    animated: Boolean,
+    primaryColor: Color,
+    mutedColor: Color,
+    trackColor: Color,
+    barColor: Color,
+) {
+    val fill by animateFloatAsState(
+        targetValue = if (animated) (percentage / 100.0).toFloat().coerceIn(0f, 1f) else 0f,
+        animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+        label = "cloudLayerFill_$label",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = label,
+            color = mutedColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.width(42.dp),
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(trackColor),
+        ) {
+            if (fill > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fill.coerceAtLeast(0.04f))
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(barColor),
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = percentage.percentageString(),
+            color = primaryColor,
+            style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(38.dp),
         )
     }
 }
@@ -892,6 +1141,14 @@ fun ExpressiveAirQualityCard(
     ExpressiveWeatherCard(modifier = modifier) {
         ExpressiveSectionHeader(
             title = "Air Quality",
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Air,
+                    contentDescription = null,
+                    tint = mutedColor,
+                    modifier = Modifier.size(15.dp),
+                )
+            },
             trailingAction = {
                 Box(
                     modifier = Modifier

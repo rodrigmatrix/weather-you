@@ -49,7 +49,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -120,6 +119,8 @@ fun WeatherDetailsScreen(
     onFullScreenModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onSwipeRefresh: () -> Unit = { },
+    pageCount: Int = 1,
+    currentPage: Int = 0,
     viewModel: WeatherDetailsViewModel = koinViewModel(key = weatherLocation?.id.toString()) {
         parametersOf(weatherLocation)
     },
@@ -157,21 +158,27 @@ fun WeatherDetailsScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        val bgBlurDp = if (isExpressive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (18f * expressiveSheetProgress.coerceIn(0f, 1f)).dp
-        } else {
-            0.dp
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (isExpressive && expressiveSheetProgress > 0.001f) {
+                    Modifier.background(Color(0xFF080C16))
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (bgBlurDp > 0.dp) Modifier.blur(bgBlurDp) else Modifier)
                 .graphicsLayer {
                     if (isExpressive && expressiveSheetProgress > 0.001f) {
-                        val s = 1f - 0.045f * expressiveSheetProgress.coerceIn(0f, 1.05f)
+                        val p = expressiveSheetProgress.coerceIn(0f, 1.05f)
+                        val s = 1f - 0.045f * p
                         scaleX = s
                         scaleY = s
+                        alpha = 1f - 0.12f * p.coerceIn(0f, 1f)
                     }
                 },
         ) {
@@ -211,6 +218,8 @@ fun WeatherDetailsScreen(
                         },
                         onWeatherCardListOrderChange = viewModel::onWeatherCardListOrderChange,
                         onSwipeRefresh = onSwipeRefresh,
+                        pageCount = pageCount,
+                        currentPage = currentPage,
                         modifier = modifier,
                     )
                 }
@@ -279,6 +288,8 @@ fun WeatherDetailsScreen(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
     onSwipeRefresh: () -> Unit = { },
+    pageCount: Int = 1,
+    currentPage: Int = 0,
 ) {
     Scaffold(
         containerColor = if (WeatherYouTheme.themeSettings.showWeatherAnimations || WeatherYouTheme.themeSettings.enableExpressiveUi) {
@@ -296,6 +307,8 @@ fun WeatherDetailsScreen(
                 onWeatherCardListOrderChange = onWeatherCardListOrderChange,
                 paddingValues = paddingValues,
                 onRefresh = onSwipeRefresh,
+                pageCount = pageCount,
+                currentPage = currentPage,
             )
         } else {
             WeatherDetailsContent(
@@ -632,9 +645,18 @@ fun AppleWeatherAttribution(
             contentDescription = stringResource(R.string.apple_weather),
         )
         Spacer(Modifier.height(10.dp))
+        val attributionColor = if (
+            WeatherYouTheme.themeSettings.enableExpressiveUi &&
+            WeatherYouTheme.themeSettings.showWeatherAnimations
+        ) {
+            WeatherYouExpressiveTokens.mutedContentColor()
+        } else {
+            WeatherYouTheme.colorScheme.onBackground
+        }
         Text(
             text = buildAnnotatedString {
                 append(stringResource(R.string.for_more_information))
+                append(" ")
                 withStyle(
                     style = SpanStyle(
                         textDecoration = TextDecoration.Underline
@@ -644,7 +666,7 @@ fun AppleWeatherAttribution(
                 }
             },
             style = WeatherYouTheme.typography.bodyMedium,
-            color = WeatherYouTheme.colorScheme.onBackground,
+            color = attributionColor,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -660,7 +682,7 @@ fun AppleWeatherAttribution(
                     }
                 )
         )
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 

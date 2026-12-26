@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -181,6 +182,19 @@ fun ExpressiveWeatherSkyBackdrop(
                 drawWindRibbons(fast, isDaylight)
             }
         }
+
+        // Subtle top atmospheric contrast scrim over daylight sky/clouds so white Hero typography stays crisp
+        if (isDaylight) {
+            val scrimHeight = size.height * 0.36f
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0x470A1322), Color.Transparent),
+                    startY = 0f,
+                    endY = scrimHeight,
+                ),
+                size = Size(size.width, scrimHeight),
+            )
+        }
     }
 }
 
@@ -309,6 +323,9 @@ private fun DrawScope.drawCloudBands(
         val dstH = (dstW * aspect * cloud.heightScale).roundToInt().coerceAtLeast(1)
         val leftPx = (wrapX * size.width).roundToInt()
         val topPx = (cloud.yFrac * size.height).roundToInt()
+        // Slightly soften lower cloud sprites so frosted card interiors remain calm and legible
+        val lowerSoftening = if (cloud.yFrac > 0.25f) 0.70f else 1f
+        val effectiveAlpha = (cloud.alpha * lowerSoftening).coerceIn(0.06f, 0.74f)
 
         if (cloud.flipX) {
             val pivotX = leftPx + dstW / 2f
@@ -318,7 +335,7 @@ private fun DrawScope.drawCloudBands(
                     image = sprite,
                     dstOffset = IntOffset(leftPx, topPx),
                     dstSize = IntSize(dstW, dstH),
-                    alpha = cloud.alpha.coerceIn(0.08f, 0.74f),
+                    alpha = effectiveAlpha,
                     colorFilter = tintFilter,
                 )
             }
@@ -327,7 +344,7 @@ private fun DrawScope.drawCloudBands(
                 image = sprite,
                 dstOffset = IntOffset(leftPx, topPx),
                 dstSize = IntSize(dstW, dstH),
-                alpha = cloud.alpha.coerceIn(0.08f, 0.74f),
+                alpha = effectiveAlpha,
                 colorFilter = tintFilter,
             )
         }

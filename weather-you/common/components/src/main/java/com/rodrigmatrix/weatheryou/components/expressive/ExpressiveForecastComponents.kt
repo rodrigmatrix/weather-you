@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -64,18 +66,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.extensions.toGradientList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.core.extensions.convertSpeed
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
 import com.rodrigmatrix.weatheryou.core.extensions.getHourString
 import com.rodrigmatrix.weatheryou.core.extensions.percentageString
+import com.rodrigmatrix.weatheryou.core.extensions.precipitationString
 import com.rodrigmatrix.weatheryou.core.extensions.speedString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
+import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.NextHourForecast
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
@@ -235,7 +245,8 @@ fun ExpressiveHourlyForecastCard(
     val highlightColor = WeatherYouExpressiveTokens.cardHighlightColor()
     val trackColor = WeatherYouExpressiveTokens.trackColor()
 
-    val previewTemps = remember(hoursList) { hoursList.take(8).map { it.temperature } }
+    val hourlyListState = rememberLazyListState()
+    val hourlyTemps = remember(hoursList) { hoursList.map { it.temperature } }
     val maxWind = remember(hoursList) {
         (hoursList.maxOfOrNull { it.windSpeed } ?: 30.0).coerceAtLeast(15.0)
     }
@@ -264,25 +275,48 @@ fun ExpressiveHourlyForecastCard(
                 ) { activeLens ->
                     val (title, subtitle) = when (activeLens) {
                         ExpressiveForecastLens.Conditions ->
-                            stringResource(DomainR.string.conditions) to "Temperature · Tap for chart"
+                            stringResource(DomainR.string.conditions) to "Temperature"
                         ExpressiveForecastLens.Precipitation ->
-                            stringResource(DomainR.string.precipitation) to "Intensity · Chance of Rain"
+                            stringResource(DomainR.string.precipitation) to "Rain chance"
                         ExpressiveForecastLens.Wind ->
-                            stringResource(DomainR.string.wind) to "Speed · Direction"
+                            stringResource(DomainR.string.wind) to "Wind speed"
                     }
                     Column {
-                        Text(
-                            text = title,
-                            color = primaryColor,
-                            style = WeatherYouExpressiveTokens.SectionTitleStyle,
-                        )
-                        Text(
-                            text = subtitle,
-                            color = mutedColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = mutedColor,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = title,
+                                color = primaryColor,
+                                style = WeatherYouExpressiveTokens.SectionTitleStyle,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = 2.dp),
+                        ) {
+                            Text(
+                                text = "$subtitle · ",
+                                color = mutedColor,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = "Chart →",
+                                color = accentColor,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -297,23 +331,31 @@ fun ExpressiveHourlyForecastCard(
 
         Spacer(Modifier.height(10.dp))
 
-        // Connected trend curve (Temperature in Conditions mode)
-        if (lens == ExpressiveForecastLens.Conditions && previewTemps.size >= 2) {
-            val minT = previewTemps.minOrNull() ?: 0.0
-            val maxT = previewTemps.maxOrNull() ?: 1.0
+        // Connected trend curve aligned 1:1 with the visible hourly column centers
+        val slotWidthDp = 62.dp
+        val slotSpacingDp = 6.dp
+        if (lens == ExpressiveForecastLens.Conditions && hourlyTemps.size >= 2) {
+            val minT = remember(hourlyTemps) { hourlyTemps.minOrNull() ?: 0.0 }
+            val maxT = remember(hourlyTemps) { hourlyTemps.maxOrNull() ?: 1.0 }
             val span = (maxT - minT).takeIf { it > 0.1 } ?: 1.0
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(22.dp)
-                    .padding(horizontal = 12.dp),
+                    .height(24.dp)
+                    .clipToBounds(),
             ) {
-                val stepX = size.width / (previewTemps.size - 1).coerceAtLeast(1)
-                val points = previewTemps.mapIndexed { idx, temp ->
+                val itemWidthPx = slotWidthDp.toPx()
+                val stridePx = (slotWidthDp + slotSpacingDp).toPx()
+                val scrollOffsetPx = hourlyListState.firstVisibleItemIndex * stridePx +
+                    hourlyListState.firstVisibleItemScrollOffset
+                val verticalPad = 5.dp.toPx()
+                val usableHeight = (size.height - verticalPad * 2f).coerceAtLeast(1f)
+
+                val points = hourlyTemps.mapIndexed { idx, temp ->
                     val normalized = ((temp - minT) / span).toFloat()
                     Offset(
-                        x = idx * stepX,
-                        y = size.height - 4.dp.toPx() - normalized * (size.height - 8.dp.toPx()),
+                        x = idx * stridePx + itemWidthPx / 2f - scrollOffsetPx,
+                        y = size.height - verticalPad - normalized * usableHeight,
                     )
                 }
                 val path = Path().apply {
@@ -331,19 +373,22 @@ fun ExpressiveHourlyForecastCard(
                     style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round),
                 )
                 points.forEachIndexed { idx, pt ->
-                    val isSel = idx == selectedIndex.coerceAtMost(points.lastIndex)
-                    drawCircle(
-                        color = if (isSel) accentColor else primaryColor.copy(alpha = 0.5f),
-                        radius = if (isSel) 4.dp.toPx() else 2.2.dp.toPx(),
-                        center = pt,
-                    )
+                    if (pt.x in -12.dp.toPx()..(size.width + 12.dp.toPx())) {
+                        val isSel = idx == selectedIndex
+                        drawCircle(
+                            color = if (isSel) accentColor else primaryColor.copy(alpha = 0.55f),
+                            radius = if (isSel) 4.dp.toPx() else 2.2.dp.toPx(),
+                            center = pt,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(6.dp))
         }
 
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            state = hourlyListState,
+            horizontalArrangement = Arrangement.spacedBy(slotSpacingDp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             itemsIndexed(hoursList) { index, hour ->
@@ -572,9 +617,13 @@ private fun ExpressiveForecastLensSwitcher(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(30.dp)
+                        .size(width = 38.dp, height = 34.dp)
                         .clip(CircleShape)
                         .background(bg)
+                        .semantics {
+                            role = Role.Tab
+                            this.selected = isSelected
+                        }
                         .clickable {
                             if (!isSelected) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -587,7 +636,7 @@ private fun ExpressiveForecastLensSwitcher(
                         contentDescription = desc,
                         tint = tint,
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(17.dp)
                             .graphicsLayer {
                                 scaleX = iconScale
                                 scaleY = iconScale
@@ -780,6 +829,7 @@ fun ExpressiveTenDayForecastCard(
                                         listOf(0.55f, 0.72f, 0.90f, 1.0f, 0.92f, 0.76f, 0.62f, 0.48f).map { base * it }
                                     }
                                 }
+                                val pillShape = RoundedCornerShape(4.dp)
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.fillMaxWidth(),
@@ -792,33 +842,41 @@ fun ExpressiveTenDayForecastCard(
                                             .height(22.dp)
                                             .padding(end = 10.dp),
                                     ) {
-                                        buckets.forEachIndexed { bIdx, frac ->
+                                        buckets.forEach { frac ->
                                             Box(
                                                 contentAlignment = Alignment.BottomCenter,
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .fillMaxHeight()
-                                                    .clip(CircleShape)
-                                                    .background(trackColor),
+                                                    .fillMaxHeight(),
                                             ) {
-                                                if (frac > 0.04f) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .fillMaxHeight(frac.coerceAtLeast(0.16f))
-                                                            .clip(CircleShape)
-                                                            .background(Color(0xFF38BDF8)),
-                                                    )
+                                                Box(
+                                                    contentAlignment = Alignment.BottomCenter,
+                                                    modifier = Modifier
+                                                        .width(6.dp)
+                                                        .fillMaxHeight()
+                                                        .clip(pillShape)
+                                                        .background(trackColor.copy(alpha = trackColor.alpha * 0.40f)),
+                                                ) {
+                                                    if (frac > 0.04f) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .fillMaxHeight(frac.coerceAtLeast(0.16f))
+                                                                .clip(pillShape)
+                                                                .background(Color(0xFF38BDF8)),
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                     Text(
-                                        text = "${day.precipitationAmount.roundToInt()} mm",
+                                        text = day.precipitationAmount.precipitationString(day.precipitationType),
                                         color = mutedColor,
                                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 13.sp),
                                         textAlign = TextAlign.End,
-                                        modifier = Modifier.width(46.dp),
+                                        maxLines = 1,
+                                        modifier = Modifier.width(50.dp),
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Icon(
@@ -861,12 +919,15 @@ fun ExpressiveTenDayForecastCard(
                                         listOf(lo, (lo + hi) * 0.45f, hi * 0.9f, hi, hi * 0.85f, (lo + hi) * 0.5f, lo)
                                     }
                                 }
-                                val minW = (windSeries.minOrNull() ?: day.windSpeed.toFloat()).roundToInt()
-                                val maxW = maxOf(
-                                    (windSeries.maxOrNull() ?: day.windSpeedMax.toFloat()).roundToInt(),
-                                    minW + 2,
+                                val windUnit = WeatherYouAppState.appSettings.windUnitPreference
+                                val minWindRaw = (windSeries.minOrNull() ?: day.windSpeed.toFloat()).toDouble()
+                                val maxWindRaw = maxOf(
+                                    (windSeries.maxOrNull() ?: day.windSpeedMax.toFloat()).toDouble(),
+                                    minWindRaw + 2.0,
                                 )
-                                val peakColor = windSpeedColor(maxW.toDouble())
+                                val peakColor = windSpeedColor(maxWindRaw)
+                                val minWindText = minWindRaw.convertSpeed(windUnit)
+                                val maxWindText = maxWindRaw.speedString(windUnit)
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -917,7 +978,7 @@ fun ExpressiveTenDayForecastCard(
                                     }
 
                                     Text(
-                                        text = "$minW–${maxW.toDouble().speedString()}",
+                                        text = "$minWindText–$maxWindText",
                                         color = primaryColor,
                                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                                             fontSize = 13.sp,

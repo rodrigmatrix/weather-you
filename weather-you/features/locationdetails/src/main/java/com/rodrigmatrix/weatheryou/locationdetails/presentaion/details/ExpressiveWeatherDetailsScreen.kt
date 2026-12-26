@@ -45,18 +45,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveCloudCoverCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveFeelsLikeCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHeroWeather
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHourlyForecastCard
@@ -72,9 +68,9 @@ import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveUvIndexCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveVisibilityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWindCard
-import com.rodrigmatrix.weatheryou.components.extensions.getGradientList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.core.extensions.getDateTimeFromTimezone
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
@@ -109,6 +105,8 @@ fun ExpressiveWeatherDetailsContent(
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit = { },
     alwaysStaticIcons: Boolean = false,
+    pageCount: Int = 1,
+    currentPage: Int = 0,
 ) {
     val weatherLocation = viewState.weatherLocation ?: return
     val view = LocalView.current
@@ -187,7 +185,8 @@ fun ExpressiveWeatherDetailsContent(
         WeatherCondition.IsolatedThunderstorms,
     )
     val showSkyBackdrop = WeatherYouTheme.themeSettings.showWeatherAnimations
-    val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+    val isCustomTheme = WeatherYouTheme.themeSettings.enableThemeColorForWeatherAnimations &&
+        WeatherYouTheme.colorMode != ColorMode.Default
     val pullToRefreshState = rememberPullToRefreshState()
 
     CompositionLocalProvider(LocalIsRaining provides (isRaining && showSkyBackdrop)) {
@@ -203,7 +202,7 @@ fun ExpressiveWeatherDetailsContent(
                 isDaylight = activeDaylight,
                 modifier = Modifier.fillMaxSize(),
             )
-            // Harmonize subtle theme tint when user selected a non-default ColorMode
+            // Harmonize subtle theme tint only when user enabled theme color with weather animations
             if (isCustomTheme) {
                 Box(
                     modifier = Modifier
@@ -223,13 +222,15 @@ fun ExpressiveWeatherDetailsContent(
                 onRefresh()
             },
             indicator = {
-                PullToRefreshDefaults.LoadingIndicator(
-                    isRefreshing = isUpdating,
-                    state = pullToRefreshState,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = statusBarHeight),
-                )
+                if (pullToRefreshState.distanceFraction > 0.05f) {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        isRefreshing = isUpdating,
+                        state = pullToRefreshState,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = statusBarHeight),
+                    )
+                }
             },
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -240,26 +241,12 @@ fun ExpressiveWeatherDetailsContent(
                 state = listState,
                 contentPadding = PaddingValues(
                     top = 8.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp,
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 104.dp,
                 ),
                 modifier = modifier
                     .padding(top = statusBarHeight)
-                    .padding(horizontal = horizontalPadding)
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val fadeHeightPx = 16.dp.toPx()
-                        if (size.height > fadeHeightPx) {
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(Color.Transparent, Color.Black),
-                                    startY = 0f,
-                                    endY = fadeHeightPx,
-                                ),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        }
-                    },
+                    .clipToBounds()
+                    .padding(horizontal = horizontalPadding),
             ) {
         // 1. Unboxed Hero Weather Stage (preserves live Lottie WeatherIcon + rolling temp)
         item(span = { GridItemSpan(2) }, key = "expressive_hero") {
@@ -267,6 +254,9 @@ fun ExpressiveWeatherDetailsContent(
                 ExpressiveHeroWeather(
                     weatherLocation = weatherLocation,
                     selectedHour = selectedHour,
+                    isUpdating = isUpdating,
+                    pageCount = pageCount,
+                    currentPage = currentPage,
                     onRefreshClick = {
                         selectedHourIndex = 0
                         onRefresh()
@@ -281,7 +271,7 @@ fun ExpressiveWeatherDetailsContent(
         if (alerts.isNotEmpty()) {
             item(span = { GridItemSpan(2) }, key = "expressive_alerts") {
                 ExpressiveStaggeredEntrance(index = 1, animationKey = weatherLocation.id) {
-                    WeatherAlertsCard(
+                    ExpressiveWeatherAlertsCard(
                         alerts = alerts,
                         onClick = { showWeatherAlertsSheet = true },
                     )
@@ -516,7 +506,7 @@ fun ExpressiveWeatherDetailsContent(
                         modifier = dragModifier,
                     )
 
-                    WeatherCard.CloudCover -> CloudCoverCard(
+                    WeatherCard.CloudCover -> ExpressiveCloudCoverCard(
                         cloudCover = weatherLocation.cloudCover,
                         cloudCoverLow = weatherLocation.cloudCoverLow,
                         cloudCoverMid = weatherLocation.cloudCoverMid,
@@ -536,6 +526,25 @@ fun ExpressiveWeatherDetailsContent(
         }
             }
         }
+
+        // Lightweight top scroll-fade scrim below status bar (zero offscreen FBO!)
+        val topScrimColor = if (showSkyBackdrop) {
+            expressiveSkyPalette(activeCondition, activeDaylight).first().copy(alpha = 0.72f)
+        } else {
+            WeatherYouTheme.colorScheme.background
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = statusBarHeight)
+                .fillMaxWidth()
+                .height(18.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(topScrimColor, Color.Transparent),
+                    ),
+                ),
+        )
     }
     }
 

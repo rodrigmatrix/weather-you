@@ -20,10 +20,13 @@
     <string name="settings">Settings</string>
     <string name="about">About</string>
     <string name="developed_by">Developed by Rodrigo Gomes</string>
-    <string name="about_description">I am a Senior Android Engineer in love with compose</string>
+    <string name="about_description">I am a Senior Android Engineer in love with Jetpack Compose</string>
+    <string name="about_connect">Connect</string>
+    <string name="about_project_and_data">Project &amp; Data</string>
     <string name="delete_location_title">Are you sure you want to delete this location?</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
     <string name="add_location">Add location</string>
     <string name="label_search">Label search</string>
     <string name="search_location">Search Location</string>
@@ -138,6 +141,7 @@
     <string name="color_mode">Color mode</string>
     <string name="theme_and_color_mode">Theme &amp; color mode</string>
     <string name="enable_weather_animations">Enable Weather Animations</string>
+    <string name="enable_expressive_ui">Material 3 Expressive Redesign (Preview)</string>
     <string name="click_to_search">Click on the search icon to search</string>
 
     <string name="updating_location">Updating location…</string>
@@ -228,4 +232,44 @@
 
     <string name="weather_trend_up">Warmer tomorrow, with a high of %s</string>
     <string name="weather_trend_down">Cooler tomorrow, with a high of %s</string>
+
+    <string name="weather_alerts">Weather Alerts</string>
+    <string name="weather_alerts_more_format">%1$s &amp; %2$d More</string>
+    <string name="weather_alert_expected_by">These conditions are expected by %s.</string>
+    <string name="weather_alert_additional">Additional alert: %s.</string>
+    <string name="weather_alert_additional_plural">Additional alerts: %s.</string>
+    <string name="weather_alert_more_details">More details</string>
+    <string name="weather_alert_until">Until %s</string>
+    <string name="weather_alert_responses">Recommended actions</string>
+
+    <string name="next_hour_precipitation">Next-Hour Precipitation</string>
+    <string name="next_hour_rain_now">Precipitation for the next %d min</string>
+    <string name="next_hour_rain_starting">Precipitation starting in %d min</string>
+    <string name="next_hour_rain_continuing">Precipitation expected for the next hour</string>
+    <string name="next_hour_now">Now</string>
+    <string name="precipitation_today_chance">Today\'s chance: %s</string>
+    <string name="precipitation_intensity_value">Intensity: %.1f mm/h</string>
+    <string name="moon">Moon</string>
+    <string name="moonrise">Moonrise</string>
+    <string name="moonset">Moonset</string>
+    <string name="moon_phase_new">New Moon</string>
+    <string name="moon_phase_waxing_crescent">Waxing Crescent</string>
+    <string name="moon_phase_first_quarter">First Quarter</string>
+    <string name="moon_phase_waxing_gibbous">Waxing Gibbous</string>
+    <string name="moon_phase_full">Full Moon</string>
+    <string name="moon_phase_waning_gibbous">Waning Gibbous</string>
+    <string name="moon_phase_third_quarter">Third Quarter</string>
+    <string name="moon_phase_waning_crescent">Waning Crescent</string>
+    <string name="cloud_cover">Cloud Cover</string>
+    <string name="cloud_layer_low">Low</string>
+    <string name="cloud_layer_mid">Mid</string>
+    <string name="cloud_layer_high">High</string>
+    <string name="solar_noon">Solar Noon</string>
+    <string name="solar_midnight">Solar Midnight</string>
+    <string name="civil_twilight">Civil Twilight</string>
+    <string name="nautical_twilight">Nautical Twilight</string>
+    <string name="astronomical_twilight">Astronomical Twilight</string>
+    <string name="dew_point">Dew Point</string>
+    <string name="daytime">Daytime</string>
+    <string name="overnight">Overnight</string>
 </resources>

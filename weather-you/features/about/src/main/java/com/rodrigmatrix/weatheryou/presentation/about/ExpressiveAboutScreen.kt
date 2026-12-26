@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -90,7 +92,11 @@ fun ExpressiveAboutScreen(
     val versionLabel = remember(context) {
         runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            info.versionName?.takeIf { it.isNotBlank() }?.let { "v$it" }
+            info.versionName
+                ?.substringBefore("_")
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { "Version $it" }
         }.getOrNull() ?: "Weather You"
     }
 
@@ -105,7 +111,6 @@ fun ExpressiveAboutScreen(
             .fillMaxSize()
             .background(colors.background)
             .statusBarsPadding()
-            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
     ) {
@@ -146,7 +151,7 @@ fun ExpressiveAboutScreen(
                                 ),
                             ),
                         )
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -154,7 +159,7 @@ fun ExpressiveAboutScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(116.dp)
+                                .size(92.dp)
                                 .clip(CircleShape)
                                 .background(colors.primaryContainer)
                                 .border(
@@ -175,20 +180,20 @@ fun ExpressiveAboutScreen(
                             )
                         }
 
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(12.dp))
 
                         Text(
                             text = stringResource(Strings.string.app_name),
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 26.sp,
-                            lineHeight = 32.sp,
+                            fontSize = 24.sp,
+                            lineHeight = 30.sp,
                             letterSpacing = (-0.4).sp,
                             color = colors.onSurface,
                             textAlign = TextAlign.Center,
                         )
 
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(6.dp))
 
                         Surface(
                             shape = CircleShape,
@@ -197,26 +202,27 @@ fun ExpressiveAboutScreen(
                         ) {
                             Text(
                                 text = versionLabel,
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
+                                style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                             )
                         }
 
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(12.dp))
 
                         Text(
                             text = stringResource(Strings.string.developed_by),
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 17.sp,
+                            fontSize = 16.sp,
                             lineHeight = 22.sp,
                             color = colors.onSurface,
                             textAlign = TextAlign.Center,
                         )
 
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(4.dp))
 
                         Text(
                             text = stringResource(Strings.string.about_description),
@@ -232,10 +238,11 @@ fun ExpressiveAboutScreen(
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         // Segmented Action Group: Social Links
         AboutStaggeredSection(index = 2) {
+            AboutSectionHeader(title = stringResource(Strings.string.about_connect))
             val socials = SocialNetwork.entries
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -281,10 +288,11 @@ fun ExpressiveAboutScreen(
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         // Segmented Action Group: Project & Weather Attribution
         AboutStaggeredSection(index = 3) {
+            AboutSectionHeader(title = stringResource(Strings.string.about_project_and_data))
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -367,8 +375,23 @@ fun ExpressiveAboutScreen(
             donationContent()
         }
 
-        Spacer(Modifier.height(120.dp))
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Spacer(Modifier.height(120.dp + navBarBottom))
     }
+}
+
+@Composable
+private fun AboutSectionHeader(title: String) {
+    Text(
+        text = title,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.2.sp,
+        color = WeatherYouTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+    )
 }
 
 private data class Quad<A, B, C, D>(

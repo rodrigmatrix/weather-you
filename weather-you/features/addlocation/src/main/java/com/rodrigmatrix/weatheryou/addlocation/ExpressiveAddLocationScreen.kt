@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -98,6 +100,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.rodrigmatrix.weatheryou.addlocation.preview.PreviewFamousCities
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveStaggeredEntrance
@@ -154,7 +157,7 @@ fun ExpressiveAddLocationScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = WeatherYouTheme.colorScheme.background,
         topBar = {
             ExpressiveSearchHeader(
                 query = viewState.searchText,
@@ -311,18 +314,18 @@ private fun ExpressiveSearchHeader(
     )
     val containerColor by animateColorAsState(
         targetValue = if (isFocused) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
+            WeatherYouTheme.colorScheme.surfaceContainerHighest
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            WeatherYouTheme.colorScheme.surfaceContainerHigh
         },
         animationSpec = effectsColor,
         label = "searchBarContainer",
     )
     val borderColor by animateColorAsState(
         targetValue = if (isFocused) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+            WeatherYouTheme.colorScheme.primary.copy(alpha = 0.65f)
         } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         },
         animationSpec = effectsColor,
         label = "searchBarBorder",
@@ -361,7 +364,7 @@ private fun ExpressiveSearchHeader(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(Strings.string.back),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = WeatherYouTheme.colorScheme.onSurface,
                     )
                 }
 
@@ -378,7 +381,7 @@ private fun ExpressiveSearchHeader(
                                 fontFamily = FontFamily.SansSerif,
                                 fontWeight = FontWeight.Normal,
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = WeatherYouTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -390,9 +393,9 @@ private fun ExpressiveSearchHeader(
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = WeatherYouTheme.colorScheme.onSurface,
                         ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        cursorBrush = SolidColor(WeatherYouTheme.colorScheme.primary),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Search,
@@ -415,7 +418,7 @@ private fun ExpressiveSearchHeader(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(Strings.string.cancel),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = WeatherYouTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -442,7 +445,7 @@ private fun ExpressiveSearchHeader(
                             ) {
                                 LoadingIndicator(
                                     modifier = Modifier.size(30.dp),
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = WeatherYouTheme.colorScheme.primary,
                                 )
                             }
                         }
@@ -451,7 +454,7 @@ private fun ExpressiveSearchHeader(
                             Surface(
                                 onClick = onSearchClick,
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primaryContainer,
+                                color = WeatherYouTheme.colorScheme.primaryContainer,
                                 modifier = Modifier
                                     .padding(end = 4.dp)
                                     .size(42.dp),
@@ -460,7 +463,7 @@ private fun ExpressiveSearchHeader(
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
                                         contentDescription = stringResource(Strings.string.label_search),
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        tint = WeatherYouTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(22.dp),
                                     )
                                 }
@@ -468,19 +471,7 @@ private fun ExpressiveSearchHeader(
                         }
 
                         else -> {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .padding(end = 6.dp)
-                                    .size(40.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
+                            Spacer(Modifier.width(10.dp))
                         }
                     }
                 }
@@ -510,14 +501,14 @@ private fun ExpressiveQueryHintBanner(
             stringResource(Strings.string.keep_typing)
         }
         val containerColor = if (showClickToSearch) {
-            MaterialTheme.colorScheme.primaryContainer
+            WeatherYouTheme.colorScheme.primaryContainer
         } else {
-            MaterialTheme.colorScheme.secondaryContainer
+            WeatherYouTheme.colorScheme.secondaryContainer
         }
         val contentColor = if (showClickToSearch) {
-            MaterialTheme.colorScheme.onPrimaryContainer
+            WeatherYouTheme.colorScheme.onPrimaryContainer
         } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            WeatherYouTheme.colorScheme.onSecondaryContainer
         }
 
         Box(
@@ -588,13 +579,13 @@ private fun ExpressiveLoadingState(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                color = WeatherYouTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                 modifier = Modifier.size(84.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     LoadingIndicator(
                         modifier = Modifier.size(52.dp),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = WeatherYouTheme.colorScheme.primary,
                     )
                 }
             }
@@ -604,7 +595,7 @@ private fun ExpressiveLoadingState(
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = WeatherYouTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -622,10 +613,10 @@ private fun ExpressiveEmptySearchState(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = WeatherYouTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                color = WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
             ),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -636,14 +627,14 @@ private fun ExpressiveEmptySearchState(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = WeatherYouTheme.colorScheme.secondaryContainer,
                     modifier = Modifier.size(56.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            tint = WeatherYouTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(28.dp),
                         )
                     }
@@ -654,7 +645,7 @@ private fun ExpressiveEmptySearchState(
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = WeatherYouTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
                 if (query.isNotBlank()) {
@@ -663,7 +654,7 @@ private fun ExpressiveEmptySearchState(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = FontFamily.SansSerif,
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = WeatherYouTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -702,16 +693,17 @@ private fun ExpressiveSearchResultsList(
 ) {
     val listState = rememberLazyListState()
     val isAnyAdding = addingLocationKey != null
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
             top = 8.dp,
-            bottom = 24.dp,
+            bottom = 24.dp + navBarBottom,
         ),
         verticalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = modifier.navigationBarsPadding(),
+        modifier = modifier,
     ) {
         itemsIndexed(
             items = locations,
@@ -805,7 +797,7 @@ private fun ExpressiveSegmentedLocationItem(
     )
     val borderColor by animateColorAsState(
         targetValue = if (isAdding) {
-            MaterialTheme.colorScheme.primary
+            WeatherYouTheme.colorScheme.primary
         } else {
             Color.Transparent
         },
@@ -814,9 +806,9 @@ private fun ExpressiveSegmentedLocationItem(
     )
     val containerColor by animateColorAsState(
         targetValue = when {
-            isAdding -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            isPressed && enabled -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
+            isAdding -> WeatherYouTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            isPressed && enabled -> WeatherYouTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            else -> WeatherYouTheme.colorScheme.surfaceContainerLow
         },
         animationSpec = effectsColor,
         label = "resultItemContainer",
@@ -851,14 +843,14 @@ private fun ExpressiveSegmentedLocationItem(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = WeatherYouTheme.colorScheme.secondaryContainer,
                 modifier = Modifier.size(40.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.LocationOn,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        tint = WeatherYouTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -874,7 +866,7 @@ private fun ExpressiveSegmentedLocationItem(
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = WeatherYouTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -892,7 +884,7 @@ private fun ExpressiveSegmentedLocationItem(
                                 fontFamily = FontFamily.SansSerif,
                                 fontWeight = FontWeight.Medium,
                             ),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = WeatherYouTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -903,7 +895,7 @@ private fun ExpressiveSegmentedLocationItem(
                                 fontFamily = FontFamily.SansSerif,
                                 fontWeight = FontWeight.Medium,
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = WeatherYouTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -911,7 +903,7 @@ private fun ExpressiveSegmentedLocationItem(
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = WeatherYouTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(38.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -926,13 +918,13 @@ private fun ExpressiveSegmentedLocationItem(
                         if (adding) {
                             LoadingIndicator(
                                 modifier = Modifier.size(28.dp),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = WeatherYouTheme.colorScheme.primary,
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = stringResource(Strings.string.add_x_location, location.name),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = WeatherYouTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -943,6 +935,17 @@ private fun ExpressiveSegmentedLocationItem(
     }
 }
 
+private val FamousCityFallbackGradients: List<List<Color>> = listOf(
+    listOf(Color(0xFF10254D), Color(0xFF1F4B8A), Color(0xFF3E7CB8)), // Deep cobalt twilight
+    listOf(Color(0xFF3B1E3D), Color(0xFF8A3E4B), Color(0xFFD97E4A)), // Warm amber dusk
+    listOf(Color(0xFF0E2C36), Color(0xFF1A5666), Color(0xFF3E8E9E)), // Alpine teal
+    listOf(Color(0xFF1F1B42), Color(0xFF4B3372), Color(0xFF9C5D8A)), // Sakura indigo
+    listOf(Color(0xFF142230), Color(0xFF28425C), Color(0xFF4C7294)), // Ocean slate
+    listOf(Color(0xFF102924), Color(0xFF1F5447), Color(0xFF458775)), // Misty emerald
+    listOf(Color(0xFF2C1E2E), Color(0xFF6E3B42), Color(0xFFB86B43)), // Golden terracotta
+    listOf(Color(0xFF141736), Color(0xFF2B2F66), Color(0xFF565896)), // Midnight violet
+)
+
 @Composable
 private fun ExpressiveFamousCitiesGrid(
     cities: List<City>,
@@ -952,6 +955,7 @@ private fun ExpressiveFamousCitiesGrid(
 ) {
     val gridState = rememberLazyGridState()
     val isAnyAdding = addingCityName != null
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 156.dp),
@@ -960,43 +964,25 @@ private fun ExpressiveFamousCitiesGrid(
             start = 16.dp,
             end = 16.dp,
             top = 8.dp,
-            bottom = 24.dp,
+            bottom = 24.dp + navBarBottom,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.navigationBarsPadding(),
+        modifier = modifier,
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Text(
+                text = stringResource(Strings.string.famous_cities),
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.2.sp,
+                color = WeatherYouTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationOn,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-                Text(
-                    text = stringResource(Strings.string.famous_cities),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
+                    .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 2.dp),
+            )
         }
 
         itemsIndexed(
@@ -1011,6 +997,7 @@ private fun ExpressiveFamousCitiesGrid(
             ) {
                 ExpressiveFamousCityCard(
                     city = city,
+                    index = index,
                     isAdding = isAdding,
                     isDimmed = isDimmed,
                     enabled = !isAnyAdding,
@@ -1025,6 +1012,7 @@ private fun ExpressiveFamousCitiesGrid(
 @Composable
 private fun ExpressiveFamousCityCard(
     city: City,
+    index: Int,
     isAdding: Boolean,
     isDimmed: Boolean,
     enabled: Boolean,
@@ -1034,6 +1022,9 @@ private fun ExpressiveFamousCityCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val cityName = stringResource(city.name)
+    val fallbackGradient = remember(cityName, index) {
+        FamousCityFallbackGradients[index % FamousCityFallbackGradients.size]
+    }
 
     val fastSpatialFloat = WeatherYouExpressiveTokens.fastSpatialSpec<Float>()
     val fastSpatialDp = WeatherYouExpressiveTokens.fastSpatialSpec<Dp>()
@@ -1070,23 +1061,23 @@ private fun ExpressiveFamousCityCard(
     )
     val borderColor by animateColorAsState(
         targetValue = if (isAdding) {
-            MaterialTheme.colorScheme.primary
+            WeatherYouTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
         },
         animationSpec = effectsColor,
         label = "famousCityBorderColor",
     )
     val badgeSize by animateDpAsState(
-        targetValue = if (isAdding) 40.dp else 32.dp,
+        targetValue = if (isAdding) 40.dp else 36.dp,
         animationSpec = fastSpatialDp,
         label = "famousCityBadgeSize",
     )
     val badgeContainerColor by animateColorAsState(
         targetValue = if (isAdding) {
-            MaterialTheme.colorScheme.primaryContainer
+            WeatherYouTheme.colorScheme.primaryContainer
         } else {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+            Color(0x880D1320)
         },
         animationSpec = effectsColor,
         label = "famousCityBadgeContainer",
@@ -1098,9 +1089,9 @@ private fun ExpressiveFamousCityCard(
     )
     val badgeBorderColor by animateColorAsState(
         targetValue = if (isAdding) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+            WeatherYouTheme.colorScheme.primary.copy(alpha = 0.55f)
         } else {
-            Color.Transparent
+            Color.White.copy(alpha = 0.24f)
         },
         animationSpec = effectsColor,
         label = "famousCityBadgeBorder",
@@ -1113,7 +1104,7 @@ private fun ExpressiveFamousCityCard(
         enabled = enabled,
         interactionSource = interactionSource,
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = WeatherYouTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(
             width = borderWidth,
             color = borderColor,
@@ -1125,16 +1116,13 @@ private fun ExpressiveFamousCityCard(
             .alpha(cardAlpha),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Tonal gradient backdrop visible while image loads or in previews
+            // Curated per-city atmospheric twilight/sky backdrop visible while loading or offline
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.primaryContainer,
-                            ),
+                            colors = fallbackGradient,
                         ),
                     ),
             )
@@ -1150,17 +1138,16 @@ private fun ExpressiveFamousCityCard(
                 )
             }
 
-            // Contrast scrim for legible city typography
+            // Bottom text legibility scrim starting at 45% height so photos stay bright at the top
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Black.copy(alpha = 0.08f),
-                                Color.Black.copy(alpha = 0.28f),
-                                Color.Black.copy(alpha = 0.72f),
-                            ),
+                            0.0f to Color.Transparent,
+                            0.45f to Color.Transparent,
+                            0.78f to Color(0x880D1320),
+                            1.0f to Color(0xCC0D1320),
                         ),
                     ),
             )
@@ -1178,20 +1165,20 @@ private fun ExpressiveFamousCityCard(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.30f),
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.36f),
+                                    WeatherYouTheme.colorScheme.surface.copy(alpha = 0.30f),
+                                    WeatherYouTheme.colorScheme.primaryContainer.copy(alpha = 0.36f),
                                 ),
                             ),
                         ),
                 )
             }
 
-            // Top-end tactile Add badge morphing into M3E LoadingIndicator pill
+            // Top-end tactile dark-frosted Add badge morphing into M3E LoadingIndicator pill
             Surface(
                 shape = CircleShape,
                 color = badgeContainerColor,
                 shadowElevation = badgeShadowElevation,
-                border = if (isAdding) BorderStroke(1.dp, badgeBorderColor) else null,
+                border = BorderStroke(1.dp, badgeBorderColor),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(10.dp)
@@ -1209,13 +1196,13 @@ private fun ExpressiveFamousCityCard(
                         if (adding) {
                             LoadingIndicator(
                                 modifier = Modifier.size(28.dp),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = WeatherYouTheme.colorScheme.primary,
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = stringResource(Strings.string.add_x_location, cityName),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Color.White,
                                 modifier = Modifier.size(18.dp),
                             )
                         }

@@ -495,19 +495,33 @@ fun HomeScreen(
                                         sharedTransitionScope = sharedTransitionScope,
                                         onDeleteLocationClicked = onDeleteLocationClicked,
                                         onSwipeRefresh = onSwipeRefresh,
+                                        pageCount = homeUiState.locationsList.size,
+                                        currentPage = page,
                                         modifier = pageModifier,
                                     )
                                 }
                             }
                             val activeToolbarLocation = homeUiState.locationsList.getOrNull(pagerState.currentPage)
                                 ?: homeUiState.selectedWeatherLocation
+                            val navBarBottomPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                            val extraHiddenOffsetPx = with(density) { (navBarBottomPadding + 28.dp).toPx() }
                             AnimatedVisibility(
                                 visible = showDragHandle,
                                 enter = slideInVertically { it } + fadeIn(),
                                 exit = slideOutVertically { it } + fadeOut(),
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
+                                    .padding(bottom = navBarBottomPadding)
+                                    .graphicsLayer {
+                                        val limit = exitAlwaysScrollBehavior.state.offsetLimit
+                                        val exitFraction = if (limit < 0f) {
+                                            (exitAlwaysScrollBehavior.state.offset / limit).coerceIn(0f, 1f)
+                                        } else {
+                                            0f
+                                        }
+                                        translationY = exitFraction * extraHiddenOffsetPx
+                                        alpha = 1f - ((exitFraction - 0.75f) / 0.25f).coerceIn(0f, 1f)
+                                    },
                             ) {
                                 LocationBottomToolbar(
                                     isCurrentLocation = homeUiState.selectedWeatherLocation?.isCurrentLocation == true,
@@ -658,27 +672,29 @@ fun LocationBottomToolbar(
         scrollBehavior = scrollBehavior,
         modifier = modifier.padding(bottom = 16.dp),
     ) {
-        IconButton(
-            onClick = onPreviousLocationClicked,
-            enabled = canNavigateBack,
-            shapes = IconButtonDefaults.shapes(),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                tint = toolbarContentColor.copy(alpha = if (canNavigateBack) 1f else 0.38f),
-                contentDescription = "Previous location"
-            )
-        }
-        IconButton(
-            onClick = onNextLocationClicked,
-            enabled = canNavigateForward,
-            shapes = IconButtonDefaults.shapes(),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                tint = toolbarContentColor.copy(alpha = if (canNavigateForward) 1f else 0.38f),
-                contentDescription = "Next location"
-            )
+        if (canNavigateBack || canNavigateForward) {
+            IconButton(
+                onClick = onPreviousLocationClicked,
+                enabled = canNavigateBack,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    tint = toolbarContentColor.copy(alpha = if (canNavigateBack) 1f else 0.38f),
+                    contentDescription = "Previous location"
+                )
+            }
+            IconButton(
+                onClick = onNextLocationClicked,
+                enabled = canNavigateForward,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    tint = toolbarContentColor.copy(alpha = if (canNavigateForward) 1f else 0.38f),
+                    contentDescription = "Next location"
+                )
+            }
         }
     }
 }

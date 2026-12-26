@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,6 +89,7 @@ import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.core.extensions.getHourWithMinutesString
 import com.rodrigmatrix.weatheryou.core.extensions.getTimeZoneHourAndMinutes
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
@@ -152,6 +154,7 @@ fun ExpressiveWeatherLocationList(
     }
 
     val adaptiveInfo = currentWindowAdaptiveInfo()
+    val showSelection = adaptiveInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
     val listState = rememberLazyGridState()
     val reorderableLazyGridState = rememberReorderableLazyGridState(
         lazyGridState = listState,
@@ -176,16 +179,16 @@ fun ExpressiveWeatherLocationList(
         state = listState,
         modifier = modifier,
     ) {
-        item(key = "status_bar_spacer") {
-            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-        }
-
         item(key = "expressive_header") {
-            ExpressiveLocationHeader(
-                locationCount = weatherLocationList.size,
-                isRefreshing = isRefreshingLocations,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-            )
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+                Spacer(Modifier.height(16.dp))
+                ExpressiveLocationHeader(
+                    locationCount = weatherLocationList.size,
+                    isRefreshing = isRefreshingLocations,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                )
+            }
         }
 
         if (currentLocation != null) {
@@ -197,7 +200,7 @@ fun ExpressiveWeatherLocationList(
                     with(sharedTransitionScope) {
                         ExpressiveWeatherLocationCard(
                             weatherLocation = currentLocation,
-                            isSelected = selectedLocation == currentLocation,
+                            isSelected = showSelection && selectedLocation == currentLocation,
                             isDragging = false,
                             onClick = { onItemClick(currentLocation) },
                             alwaysStaticIcon = alwaysStaticIcons,
@@ -236,7 +239,7 @@ fun ExpressiveWeatherLocationList(
                         with(sharedTransitionScope) {
                             ExpressiveWeatherLocationCard(
                                 weatherLocation = item,
-                                isSelected = selectedLocation == item,
+                                isSelected = showSelection && selectedLocation == item,
                                 isDragging = isDragging,
                                 onClick = { onItemClick(item) },
                                 alwaysStaticIcon = alwaysStaticIcons,
@@ -264,7 +267,8 @@ fun ExpressiveWeatherLocationList(
 
         item(key = "bottom_spacer") {
             if (adaptiveInfo.windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.COMPACT) {
-                Spacer(Modifier.height(116.dp))
+                val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                Spacer(Modifier.height(176.dp + navBarBottom))
             } else {
                 Spacer(
                     Modifier.windowInsetsBottomHeight(
@@ -296,8 +300,8 @@ fun ExpressiveLocationHeader(
             color = titleColor,
             fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.Bold,
-            fontSize = 30.sp,
-            lineHeight = 34.sp,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
             letterSpacing = (-0.8).sp,
         )
 
@@ -383,7 +387,7 @@ fun ExpressiveWeatherLocationCard(
     )
 
     val skyPalette = remember(weatherLocation.currentCondition, weatherLocation.isDaylight) {
-        expressiveLocationSkyPalette(
+        expressiveSkyPalette(
             condition = weatherLocation.currentCondition,
             isDaylight = weatherLocation.isDaylight,
         )
@@ -408,8 +412,16 @@ fun ExpressiveWeatherLocationCard(
         label = "locationCardBorderWidth",
     )
 
+    val (displayCityName, regionSubtitle) = remember(weatherLocation.name) {
+        formatLocationDisplayName(weatherLocation.name)
+    }
     val localTime = weatherLocation.timeZone.getTimeZoneHourAndMinutes(context).ifEmpty {
         weatherLocation.currentTime.getHourWithMinutesString(context)
+    }
+    val subtitleText = remember(localTime, regionSubtitle) {
+        listOf(localTime, regionSubtitle)
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
     }
     val conditionText = stringResource(
         weatherLocation.currentCondition.getString(weatherLocation.isDaylight),
@@ -432,7 +444,7 @@ fun ExpressiveWeatherLocationCard(
             }
             .semantics {
                 contentDescription =
-                    "${weatherLocation.name}, $currentTempText, $conditionText"
+                    "$displayCityName, $currentTempText, $conditionText"
             },
     ) {
         Box(
@@ -446,12 +458,12 @@ fun ExpressiveWeatherLocationCard(
         ) {
             // Subtle atmospheric horizon bloom drawn purely on GPU Canvas
             Canvas(modifier = Modifier.matchParentSize()) {
-                val glowCenter = Offset(size.width * 0.88f, size.height * 0.20f)
-                val glowRadius = size.maxDimension * 0.52f
+                val glowCenter = Offset(size.width * 0.72f, size.height * 0.22f)
+                val glowRadius = size.maxDimension * 0.48f
                 val glowColor = if (weatherLocation.isDaylight) {
-                    Color(0x33FFE6A8)
+                    Color(0xFFFFE6A8).copy(alpha = 0.10f)
                 } else {
-                    Color(0x24C8DCFF)
+                    Color(0xFFC8DCFF).copy(alpha = 0.10f)
                 }
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -507,7 +519,7 @@ fun ExpressiveWeatherLocationCard(
                     }
 
                     Text(
-                        text = weatherLocation.name,
+                        text = displayCityName,
                         color = Color.White,
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Bold,
@@ -518,12 +530,13 @@ fun ExpressiveWeatherLocationCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    if (localTime.isNotEmpty()) {
+                    if (subtitleText.isNotEmpty()) {
                         Text(
-                            text = localTime,
+                            text = subtitleText,
                             color = WeatherYouExpressiveTokens.SkyMutedText,
                             style = WeatherYouExpressiveTokens.TelemetryMonoStyle,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -761,58 +774,19 @@ fun ExpressiveEmptyLocationsState(
     }
 }
 
-internal fun expressiveLocationSkyPalette(
-    condition: WeatherCondition,
-    isDaylight: Boolean,
-): List<Color> = when {
-    condition in listOf(
-        WeatherCondition.Thunderstorm,
-        WeatherCondition.Thunderstorms,
-        WeatherCondition.SevereThunderstorm,
-        WeatherCondition.ScatteredThunderstorms,
-        WeatherCondition.IsolatedThunderstorms,
-    ) -> listOf(Color(0xFF1A2233), Color(0xFF28334A), Color(0xFF39465E))
-
-    condition in listOf(
-        WeatherCondition.Snow,
-        WeatherCondition.HeavySnow,
-        WeatherCondition.Flurries,
-        WeatherCondition.Blizzard,
-        WeatherCondition.SnowShowers,
-        WeatherCondition.ScatteredSnowShowers,
-        WeatherCondition.MixedRainAndSnow,
-        WeatherCondition.BlowingSnow,
-    ) -> if (isDaylight) {
-        listOf(Color(0xFF475C75), Color(0xFF6A819B), Color(0xFF98AEC2))
-    } else {
-        listOf(Color(0xFF162030), Color(0xFF263449), Color(0xFF3A4C66))
-    }
-
-    condition in listOf(
-        WeatherCondition.Rain,
-        WeatherCondition.HeavyRain,
-        WeatherCondition.Drizzle,
-        WeatherCondition.Showers,
-        WeatherCondition.ScatteredShowers,
-        WeatherCondition.MixedRainfall,
-        WeatherCondition.Cloudy,
-        WeatherCondition.MostlyCloudy,
-    ) -> if (isDaylight) {
-        listOf(Color(0xFF475769), Color(0xFF607185), Color(0xFF8393A6))
-    } else {
-        listOf(Color(0xFF18202C), Color(0xFF232E3F), Color(0xFF313F54))
-    }
-
-    condition in listOf(
-        WeatherCondition.Fog,
-        WeatherCondition.Haze,
-        WeatherCondition.Smoke,
-        WeatherCondition.Dust,
-    ) -> listOf(Color(0xFF5A6770), Color(0xFF7B8890), Color(0xFFA2ADB3))
-
-    isDaylight -> listOf(Color(0xFF24589C), Color(0xFF3A79BC), Color(0xFF629FD8))
-
-    else -> listOf(Color(0xFF0A1024), Color(0xFF1B2444), Color(0xFF31446B))
+private fun formatLocationDisplayName(rawName: String): Pair<String, String> {
+    val deduped = mutableListOf<String>()
+    rawName.split(",")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .forEach { part ->
+            if (deduped.none { it.equals(part, ignoreCase = true) }) {
+                deduped.add(part)
+            }
+        }
+    val primary = deduped.firstOrNull() ?: rawName.trim()
+    val secondary = deduped.drop(1).joinToString(", ")
+    return primary to secondary
 }
 
 private fun View.performExpressiveHaptic(action: HapticAction) {

@@ -22,19 +22,23 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,7 +48,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +79,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -226,7 +231,6 @@ fun ExpressiveSettingsScreen(
             .fillMaxSize()
             .background(colors.background)
             .statusBarsPadding()
-            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
     ) {
@@ -234,48 +238,16 @@ fun ExpressiveSettingsScreen(
 
         // Expressive Display Header
         ExpressiveStaggeredGroup(index = 0) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.settings),
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 34.sp,
-                    lineHeight = 40.sp,
-                    letterSpacing = (-0.8).sp,
-                    color = colors.onBackground,
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = activeColorLabel.ifEmpty { activeThemeLabel },
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
+            Text(
+                text = stringResource(R.string.settings),
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 34.sp,
+                lineHeight = 40.sp,
+                letterSpacing = (-0.8).sp,
+                color = colors.onBackground,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
         }
 
         Spacer(Modifier.height(16.dp))
@@ -425,9 +397,9 @@ fun ExpressiveSettingsScreen(
                 val isForegroundMissing = !viewState.hasLocationPermission
                 ExpressiveLocationPermissionCard(
                     description = if (isForegroundMissing) {
-                        "You don't have location permissions set up. You will not be able to see the weather for your current location, update local weather widget or get weather alerts. If you like those feature, please enable the permission"
+                        "You don't have location permissions set up. You will not be able to see the weather for your current location, update local weather widget or get weather alerts. If you like those features, please enable the permission"
                     } else {
-                        "You don't have background location permissions set up. You will not be able to see the weather for your current location, update local weather widget or get weather alerts. If you like those feature, please enable the permission"
+                        "You don't have background location permissions set up. You will not be able to see the weather for your current location, update local weather widget or get weather alerts. If you like those features, please enable the permission"
                     },
                     buttonLabel = if (isForegroundMissing) {
                         "Enable location permission"
@@ -443,7 +415,8 @@ fun ExpressiveSettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(120.dp))
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Spacer(Modifier.height(120.dp + navBarBottom))
     }
 }
 
@@ -619,12 +592,15 @@ private fun ExpressiveOptionRow(
                     shape = CircleShape,
                     color = colors.secondaryContainer.copy(alpha = 0.7f),
                     contentColor = colors.onSecondaryContainer,
+                    modifier = Modifier.widthIn(min = 48.dp),
                 ) {
                     Text(
                         text = valuePill,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp,
+                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -664,17 +640,23 @@ private fun ExpressiveSwitchRow(
     val shape = segmentedCardShape(position = position, isPressed = isPressed)
 
     Surface(
-        onClick = { onCheckedChange(!checked) },
         shape = shape,
         color = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
-        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            },
+            }
+            .clip(shape)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onValueChange = onCheckedChange,
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -706,7 +688,7 @@ private fun ExpressiveSwitchRow(
 
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = null,
                 thumbContent = {
                     Icon(
                         imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
@@ -921,7 +903,7 @@ private fun <T> ExpressiveUnitsDialog(
                 ) {
                     TextButton(onClick = onDismissRequest) {
                         Text(
-                            text = stringResource(R.string.cancel),
+                            text = stringResource(R.string.done),
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.primary,

@@ -2,9 +2,17 @@ package com.rodrigmatrix.weatheryou.components.expressive
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,9 +31,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -37,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.extensions.getString
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.formatExpressiveLocationName
 import com.rodrigmatrix.weatheryou.core.extensions.getHourString
 import com.rodrigmatrix.weatheryou.core.extensions.getTimeZoneHourAndMinutes
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
@@ -50,7 +61,8 @@ import kotlin.math.roundToInt
 /**
  * Unboxed Material 3 Expressive Hero Weather Stage.
  * Features a real rolling temperature counter, spring-popping Lottie [WeatherIcon],
- * live hourly preview override when an hourly slot is tapped, and Google Material Rounded icons.
+ * live hourly preview override when an hourly slot is tapped, inline refresh rotation,
+ * pill-dot pager indicator, and Google Material Rounded icons.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -60,23 +72,31 @@ fun ExpressiveHeroWeather(
     selectedHour: WeatherHour? = null,
     onRefreshClick: (() -> Unit)? = null,
     compact: Boolean = false,
-    iconSize: Dp = if (compact) 84.dp else 118.dp,
+    iconSize: Dp = if (compact) 84.dp else 114.dp,
     alwaysStaticIcon: Boolean = false,
+    isUpdating: Boolean = false,
+    pageCount: Int = 1,
+    currentPage: Int = 0,
 ) {
     val context = LocalContext.current
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
     val tempPref = WeatherYouAppState.appSettings.temperaturePreference
 
+    val (cityName, regionName) = remember(weatherLocation.name) {
+        formatExpressiveLocationName(weatherLocation.name)
+    }
     val activeCondition = selectedHour?.weatherCondition ?: weatherLocation.currentCondition
     val activeDaylight = selectedHour?.isDaylight ?: weatherLocation.isDaylight
     val activeTempC = selectedHour?.temperature ?: weatherLocation.currentWeather
     val activeFeelsC = selectedHour?.feelsLike ?: weatherLocation.feelsLike
     val conditionText = stringResource(activeCondition.getString(activeDaylight))
-    val timeSubtitle = if (selectedHour != null) {
-        "Previewing ${selectedHour.dateTime.getHourString(context)}"
-    } else {
-        weatherLocation.timeZone.getTimeZoneHourAndMinutes(context)
+    val localTime = weatherLocation.timeZone.getTimeZoneHourAndMinutes(context)
+    val timeSubtitle = when {
+        selectedHour != null -> "Previewing ${selectedHour.dateTime.getHourString(context)}"
+        !regionName.isNullOrBlank() && localTime.isNotEmpty() -> "$regionName · $localTime"
+        !regionName.isNullOrBlank() -> regionName
+        else -> localTime
     }
 
     val targetDisplayTemp = remember(activeTempC, tempPref) {
@@ -109,7 +129,7 @@ fun ExpressiveHeroWeather(
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = if (compact) 6.dp else 10.dp),
     ) {
-        // City + Local time header + M3E Refresh button
+        // City + Region/Local time header + M3E Pager Indicator + Refresh button
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -127,7 +147,7 @@ fun ExpressiveHeroWeather(
                         Spacer(Modifier.width(5.dp))
                     }
                     Text(
-                        text = weatherLocation.name,
+                        text = cityName,
                         color = primaryColor,
                         fontSize = if (compact) 20.sp else 24.sp,
                         fontWeight = FontWeight.Bold,
@@ -141,78 +161,105 @@ fun ExpressiveHeroWeather(
                         text = timeSubtitle,
                         color = if (selectedHour != null) WeatherYouExpressiveTokens.accentColor() else mutedColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
             }
 
-            if (onRefreshClick != null && !compact) {
-                Surface(
-                    onClick = onRefreshClick,
-                    shape = CircleShape,
-                    color = WeatherYouExpressiveTokens.cardContainerColor(),
-                    border = BorderStroke(1.dp, WeatherYouExpressiveTokens.cardBorderColor()),
+            if (!compact && (pageCount > 1 || onRefreshClick != null)) {
+                Spacer(Modifier.width(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh",
-                        tint = primaryColor,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(18.dp),
-                    )
+                    if (pageCount > 1) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            repeat(pageCount) { index ->
+                                val isCurrent = index == currentPage
+                                val dotWidth by animateDpAsState(
+                                    targetValue = if (isCurrent) 18.dp else 5.dp,
+                                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                                    label = "heroPagerDotWidth_$index",
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .height(5.dp)
+                                        .width(dotWidth)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isCurrent) primaryColor else primaryColor.copy(alpha = 0.35f),
+                                        ),
+                                )
+                            }
+                        }
+                    }
+
+                    if (onRefreshClick != null) {
+                        val refreshRotation = if (isUpdating) {
+                            val spinTransition = rememberInfiniteTransition(label = "heroRefreshSpin")
+                            val angle by spinTransition.animateFloat(
+                                initialValue = 0f,
+                                targetValue = 360f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(durationMillis = 900, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Restart,
+                                ),
+                                label = "heroRefreshAngle",
+                            )
+                            angle
+                        } else {
+                            0f
+                        }
+
+                        Surface(
+                            onClick = onRefreshClick,
+                            shape = CircleShape,
+                            color = WeatherYouExpressiveTokens.cardContainerColor(),
+                            border = BorderStroke(1.dp, WeatherYouExpressiveTokens.cardBorderColor()),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Refresh",
+                                tint = primaryColor,
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .size(18.dp)
+                                    .graphicsLayer { rotationZ = refreshRotation },
+                            )
+                        }
+                    }
                 }
             }
         }
 
         Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
 
-        // Asymmetric Hero Stage: Rolling Emphasized Temp + Spring-Popping Live Lottie Icon
+        // Focal Hero Stage: Rolling Emphasized Temp + Spring-Popping Live Lottie Icon
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${rollingTemp.value.roundToInt()}°",
-                    color = primaryColor,
-                    style = if (compact) {
-                        WeatherYouExpressiveTokens.CompactHeroTemperatureStyle
-                    } else {
-                        WeatherYouExpressiveTokens.HeroTemperatureStyle
-                    },
-                    maxLines = 1,
-                    modifier = Modifier.graphicsLayer {
-                        val s = tempScale.value
-                        scaleX = s
-                        scaleY = s
-                    },
-                )
-
-                Spacer(Modifier.height(6.dp))
-
-                Text(
-                    text = conditionText,
-                    color = primaryColor,
-                    fontSize = if (compact) 15.sp else 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                Spacer(Modifier.height(4.dp))
-
-                Text(
-                    text = "${stringResource(DomainR.string.feels_like_x, activeFeelsC.temperatureString())}  ·  " +
-                        "H ${weatherLocation.maxTemperature.temperatureString()}  " +
-                        "L ${weatherLocation.lowestTemperature.temperatureString()}",
-                    color = mutedColor,
-                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = "${rollingTemp.value.roundToInt()}°",
+                color = primaryColor,
+                style = if (compact) {
+                    WeatherYouExpressiveTokens.CompactHeroTemperatureStyle
+                } else {
+                    WeatherYouExpressiveTokens.HeroTemperatureStyle
+                },
+                maxLines = 1,
+                modifier = Modifier.graphicsLayer {
+                    val s = tempScale.value
+                    scaleX = s
+                    scaleY = s
+                },
+            )
 
             val iconScale = remember(weatherLocation.id, activeCondition, activeDaylight) {
                 Animatable(0.74f)
@@ -237,5 +284,30 @@ fun ExpressiveHeroWeather(
                     },
             )
         }
+
+        Spacer(Modifier.height(6.dp))
+
+        Text(
+            text = conditionText,
+            color = primaryColor,
+            fontSize = if (compact) 15.sp else 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = "${stringResource(DomainR.string.feels_like_x, activeFeelsC.temperatureString())}  ·  " +
+                "H ${weatherLocation.maxTemperature.temperatureString()}  ·  " +
+                "L ${weatherLocation.lowestTemperature.temperatureString()}",
+            color = mutedColor,
+            style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

@@ -76,7 +76,7 @@ fun WeatherYouMobileApp(
     val activity = context as? Activity
     val intent = activity?.intent
     var colorMode by remember { mutableStateOf(ColorMode.Default) }
-    var themeMode by remember { mutableStateOf(ThemeMode.Dark) }
+    var themeMode by remember { mutableStateOf(ThemeMode.System) }
     var appSettings by remember { mutableStateOf(defaultSettings) }
     val navController = rememberNavController()
     var currentDestination by remember {
@@ -114,12 +114,12 @@ fun WeatherYouMobileApp(
                 AppColorPreference.GIGAS -> ColorMode.Gigas
             }
             themeMode = when (it.appThemePreference) {
-                AppThemePreference.SYSTEM_DEFAULT -> ThemeMode.Dark
+                AppThemePreference.SYSTEM_DEFAULT -> ThemeMode.System
                 AppThemePreference.LIGHT -> ThemeMode.Light
                 AppThemePreference.DARK -> ThemeMode.Dark
             }
 
-            appThemeManager.setAppTheme(enableFollowSystem = false)
+            appThemeManager.setAppTheme(enableFollowSystem = true)
             appSettings = it
         }
     }

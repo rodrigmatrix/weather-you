@@ -296,6 +296,11 @@ fun ExpressiveSunriseSunsetContent(
     )
 
     val glassBorder = BorderStroke(1.dp, palette.sheetBorder)
+    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
+    val primaryTextColor = if (isSkyActive) Color.White else WeatherYouTheme.colorScheme.onSurface
+    val secondaryTextColor = if (isSkyActive) Color(0xCCEBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant
+    val mutedTextColor = if (isSkyActive) Color(0xB8EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+    val axisTextColor = if (isSkyActive) Color(0xA6EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
 
     Column(
         modifier = modifier
@@ -311,7 +316,7 @@ fun ExpressiveSunriseSunsetContent(
             ) {
                 Text(
                     text = day.dateTime.getFullDate(),
-                    color = Color(0xB8EBF4FF),
+                    color = mutedTextColor,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -334,13 +339,13 @@ fun ExpressiveSunriseSunsetContent(
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = "Reset to current time",
-                                tint = Color.White,
+                                tint = primaryTextColor,
                                 modifier = Modifier.size(13.dp),
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = "Live",
-                                color = Color.White,
+                                color = primaryTextColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -373,7 +378,7 @@ fun ExpressiveSunriseSunsetContent(
                 Crossfade(targetState = heroHeadline, label = "solarHeroVal") { headline ->
                     Text(
                         text = headline,
-                        color = Color.White,
+                        color = primaryTextColor,
                         style = WeatherYouExpressiveTokens.MetricValueStyle.copy(
                             fontSize = 42.sp,
                             lineHeight = 44.sp,
@@ -401,7 +406,7 @@ fun ExpressiveSunriseSunsetContent(
                         Spacer(Modifier.width(5.dp))
                         Text(
                             text = heroContextLabel,
-                            color = Color.White,
+                            color = primaryTextColor,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -413,7 +418,7 @@ fun ExpressiveSunriseSunsetContent(
 
             Text(
                 text = "$daylightDurationText of daylight · Drag across horizon to scrub 24h",
-                color = Color(0xCCEBF4FF),
+                color = secondaryTextColor,
                 fontSize = 13.sp,
             )
         }
@@ -787,7 +792,7 @@ fun ExpressiveSunriseSunsetContent(
                     axisLabels.forEach { label ->
                         Text(
                             text = label,
-                            color = Color(0xA6EBF4FF),
+                            color = axisTextColor,
                             style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 10.sp),
                         )
                     }
@@ -812,6 +817,9 @@ fun ExpressiveSunriseSunsetContent(
                 subtitle = "Dawn · ${firstLightTime.getHourWithMinutesString(context)}",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                subtitleTextColor = axisTextColor,
                 modifier = Modifier.weight(1f),
             )
             SolarMetricGlassTile(
@@ -822,6 +830,9 @@ fun ExpressiveSunriseSunsetContent(
                 subtitle = "Dusk · ${lastLightTime.getHourWithMinutesString(context)}",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                subtitleTextColor = axisTextColor,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -842,6 +853,9 @@ fun ExpressiveSunriseSunsetContent(
                 subtitle = "$daylightPercent% of day",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                subtitleTextColor = axisTextColor,
                 modifier = Modifier.weight(1f),
             )
             SolarMetricGlassTile(
@@ -852,6 +866,9 @@ fun ExpressiveSunriseSunsetContent(
                 subtitle = "Peak elevation",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
+                primaryTextColor = primaryTextColor,
+                mutedTextColor = mutedTextColor,
+                subtitleTextColor = axisTextColor,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -867,6 +884,9 @@ private fun SolarMetricGlassTile(
     subtitle: String,
     tileColor: Color,
     border: BorderStroke,
+    primaryTextColor: Color,
+    mutedTextColor: Color,
+    subtitleTextColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -888,7 +908,7 @@ private fun SolarMetricGlassTile(
                 )
                 Text(
                     text = label,
-                    color = Color(0xB8EBF4FF),
+                    color = mutedTextColor,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -896,7 +916,7 @@ private fun SolarMetricGlassTile(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = value,
-                color = Color.White,
+                color = primaryTextColor,
                 style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                     fontSize = 20.sp,
                     lineHeight = 24.sp,
@@ -907,7 +927,7 @@ private fun SolarMetricGlassTile(
             Spacer(Modifier.height(3.dp))
             Text(
                 text = subtitle,
-                color = Color(0xA6EBF4FF),
+                color = subtitleTextColor,
                 style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,

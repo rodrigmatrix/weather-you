@@ -103,14 +103,14 @@ fun expressiveConditionPalette(
             WeatherCondition.IsolatedThunderstorms,
         ) -> ExpressiveConditionPalette(
             skyStops = sky,
-            sheetGlass = Color(0xD2151B2E),
+            sheetGlass = Color(0xEE151B2E),
             sheetBorder = Color(0x33A5B4FC),
             tileGlass = Color(0x22818CF8),
             accent = Color(0xFFA5B4FC),
             onAccent = Color(0xFF11142B),
             chartLine = Color(0xFFA5B4FC),
             chartFillTop = Color(0xFF818CF8),
-            toolbarGlass = Color(0xE6151B2E),
+            toolbarGlass = Color(0xF0151B2E),
         )
 
         condition in listOf(
@@ -126,14 +126,14 @@ fun expressiveConditionPalette(
             WeatherCondition.Frigid,
         ) -> ExpressiveConditionPalette(
             skyStops = sky,
-            sheetGlass = Color(0xD01B2838),
+            sheetGlass = Color(0xEE1B2838),
             sheetBorder = Color(0x36BAE6FD),
             tileGlass = Color(0x24E0F2FE),
             accent = Color(0xFFBAE6FD),
             onAccent = Color(0xFF0B253A),
             chartLine = Color(0xFFBAE6FD),
             chartFillTop = Color(0xFF7DD3FC),
-            toolbarGlass = Color(0xE61B2838),
+            toolbarGlass = Color(0xF01B2838),
         )
 
         condition in listOf(
@@ -150,14 +150,14 @@ fun expressiveConditionPalette(
             WeatherCondition.MixedRainAndSleet,
         ) -> ExpressiveConditionPalette(
             skyStops = sky,
-            sheetGlass = Color(0xD2142230),
+            sheetGlass = Color(0xEE142230),
             sheetBorder = Color(0x335ACAF5),
             tileGlass = Color(0x225ACAF5),
             accent = Color(0xFF5ACAF5),
             onAccent = Color(0xFF062333),
             chartLine = Color(0xFF5ACAF5),
             chartFillTop = Color(0xFF38BDF8),
-            toolbarGlass = Color(0xE6142230),
+            toolbarGlass = Color(0xF0142230),
         )
 
         condition in listOf(
@@ -169,38 +169,38 @@ fun expressiveConditionPalette(
             WeatherCondition.Dust,
         ) -> ExpressiveConditionPalette(
             skyStops = sky,
-            sheetGlass = Color(0xD21E2936),
+            sheetGlass = Color(0xEE1E2936),
             sheetBorder = Color(0x2ECBD5E1),
             tileGlass = Color(0x20FFFFFF),
             accent = Color(0xFF93C5FD),
             onAccent = Color(0xFF0E2138),
             chartLine = Color(0xFF93C5FD),
             chartFillTop = Color(0xFF60A5FA),
-            toolbarGlass = Color(0xE61E2936),
+            toolbarGlass = Color(0xF01E2936),
         )
 
         isDaylight -> ExpressiveConditionPalette(
             skyStops = sky,
-            sheetGlass = Color(0xCC123057),
+            sheetGlass = Color(0xEB123057),
             sheetBorder = Color(0x33FFFFFF),
             tileGlass = Color(0x22FFFFFF),
             accent = Color(0xFFF4B852),
             onAccent = Color(0xFF261600),
             chartLine = Color(0xFFF4B852),
             chartFillTop = Color(0xFFF4B852),
-            toolbarGlass = Color(0xE0102A4C),
+            toolbarGlass = Color(0xF0102A4C),
         )
 
         else -> ExpressiveConditionPalette(
             skyStops = sky,
-            sheetGlass = Color(0xD40D1529),
+            sheetGlass = Color(0xF00D1529),
             sheetBorder = Color(0x2EA6C5FF),
             tileGlass = Color(0x1E9FC3F8),
             accent = Color(0xFF9FC3F8),
             onAccent = Color(0xFF062145),
             chartLine = Color(0xFF9FC3F8),
             chartFillTop = Color(0xFF6EA8F5),
-            toolbarGlass = Color(0xE60D1529),
+            toolbarGlass = Color(0xF20D1529),
         )
     }
 }
@@ -236,9 +236,11 @@ object WeatherYouExpressiveTokens {
     val CoolMutedDark = Color(0xFF95A2BA)
 
     // Translucent frosted card fills when Weather Animations are active
-    val SkyGlassContainer = Color(0x470C1A32) // rgba(12, 26, 50, 0.28)
+    val SkyGlassContainer = Color(0x6B0D1829) // rgba(13, 24, 41, 0.42)
     val SkyGlassHighlight = Color(0x38FFFFFF) // rgba(255, 255, 255, 0.22)
     val SkyGlassBorder = Color(0x26FFFFFF)    // rgba(255, 255, 255, 0.15)
+    val SheetGlassDark = Color(0xF00D1529)    // High-opacity frosted dark overlay glass
+    val SheetGlassLight = Color(0xEBF5F7FA)   // High-opacity frosted light overlay glass
     val SkyMutedText = Color(0xC7EBF4FF)
     val SkyTrack = Color(0x2EFFFFFF)
     val SolarAmber = Color(0xFFF4B852)
@@ -255,7 +257,7 @@ object WeatherYouExpressiveTokens {
     // Emphasized Native Android Tabular Typography (SansSerif + tnum — no thin monospace!)
     val HeroTemperatureStyle = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 78.sp,
         lineHeight = 76.sp,
         letterSpacing = (-2.5).sp,
@@ -345,16 +347,23 @@ object WeatherYouExpressiveTokens {
         WeatherYouTheme.themeSettings.showWeatherAnimations
 
     @Composable
+    private fun shouldApplyCustomThemeOverSky(): Boolean {
+        val colorMode = WeatherYouTheme.colorMode
+        val isExplicitCustomSeed = colorMode != ColorMode.Default && colorMode != ColorMode.Dynamic
+        return isExplicitCustomSeed || WeatherYouTheme.themeSettings.enableThemeColorForWeatherAnimations
+    }
+
+    @Composable
     fun cardContainerColor(): Color {
-        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+        val applyCustomTheme = shouldApplyCustomThemeOverSky()
         return if (isSkyBackdropActive()) {
-            if (isCustomTheme) {
+            if (applyCustomTheme) {
                 val themeTint = WeatherYouTheme.colorScheme.primaryContainer
                 Color(
                     red = SkyGlassContainer.red * 0.65f + themeTint.red * 0.35f,
                     green = SkyGlassContainer.green * 0.65f + themeTint.green * 0.35f,
                     blue = SkyGlassContainer.blue * 0.65f + themeTint.blue * 0.35f,
-                    alpha = 0.42f,
+                    alpha = 0.48f,
                 )
             } else {
                 SkyGlassContainer
@@ -366,9 +375,9 @@ object WeatherYouExpressiveTokens {
 
     @Composable
     fun cardHighlightColor(): Color {
-        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+        val applyCustomTheme = shouldApplyCustomThemeOverSky()
         return if (isSkyBackdropActive()) {
-            if (isCustomTheme) {
+            if (applyCustomTheme) {
                 WeatherYouTheme.colorScheme.primary.copy(alpha = 0.28f)
             } else {
                 SkyGlassHighlight
@@ -380,9 +389,9 @@ object WeatherYouExpressiveTokens {
 
     @Composable
     fun cardBorderColor(): Color {
-        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
+        val applyCustomTheme = shouldApplyCustomThemeOverSky()
         return if (isSkyBackdropActive()) {
-            if (isCustomTheme) {
+            if (applyCustomTheme) {
                 WeatherYouTheme.colorScheme.primary.copy(alpha = 0.36f)
             } else {
                 SkyGlassBorder
@@ -415,8 +424,7 @@ object WeatherYouExpressiveTokens {
 
     @Composable
     fun accentColor(): Color {
-        val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
-        return if (isSkyBackdropActive() && !isCustomTheme) {
+        return if (isSkyBackdropActive() && !shouldApplyCustomThemeOverSky()) {
             SolarAmber
         } else {
             WeatherYouTheme.colorScheme.primary
@@ -434,4 +442,23 @@ object WeatherYouExpressiveTokens {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     fun <T> defaultEffectsSpec() = MaterialTheme.motionScheme.defaultEffectsSpec<T>()
+}
+
+/**
+ * Formats a comma-separated location name into a clean primary city title and optional secondary
+ * region subtitle, stripping empty and case-insensitive duplicate tokens.
+ * Examples: `"São Paulo,São Paulo,Brazil"` -> `"São Paulo" to "Brazil"`, `"Tokyo"` -> `"Tokyo" to null`.
+ */
+fun formatExpressiveLocationName(rawName: String): Pair<String, String?> {
+    val seen = HashSet<String>()
+    val tokens = rawName
+        .split(",")
+        .map { it.trim() }
+        .filter { token -> token.isNotEmpty() && seen.add(token.lowercase()) }
+    if (tokens.isEmpty()) {
+        return rawName.trim() to null
+    }
+    val primary = tokens.first()
+    val secondary = tokens.drop(1).joinToString(", ").takeIf { it.isNotBlank() }
+    return primary to secondary
 }

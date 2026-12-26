@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,20 +24,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -70,7 +71,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,7 +90,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -97,7 +103,9 @@ import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
+import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
+import com.rodrigmatrix.weatheryou.core.extensions.distanceString
 import com.rodrigmatrix.weatheryou.core.extensions.getDayNumberString
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
 import com.rodrigmatrix.weatheryou.core.extensions.getFullDate
@@ -109,6 +117,7 @@ import com.rodrigmatrix.weatheryou.core.extensions.pressureUnitString
 import com.rodrigmatrix.weatheryou.core.extensions.speedString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.core.extensions.windDirectionIndicator
+import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import kotlin.math.roundToInt
@@ -118,7 +127,7 @@ private data class ExpressiveSheetPayload(
     val subtitle: String,
     val chartValues: List<Float>,
     val chartLabels: List<String>,
-    val valueFormatter: (Float) -> String,
+    val valueFormatter: @Composable (Float) -> String,
     val stat1Label: String,
     val stat1Value: String,
     val stat2Label: String,
@@ -134,10 +143,11 @@ private data class ExpressiveSheetPayload(
  * Canvas chart with gliding ChartPopupHeader, 2-column quick stats, and Daily Summary.
  */
 /**
- * 1:1 In-window synchronized spring-animated fullscreen blurred overlay.
+ * 1:1 In-window synchronized spring-animated fullscreen frosted overlay.
  * Avoids Android ModalBottomSheet separate-window stutter and pairs directly
- * with WeatherDetailsScreen's animated 0dp->18dp background blur & 0.955x scale.
+ * with WeatherDetailsScreen's spring 0.955x scale & deepened backdrop scrim.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveConditionsOverlay(
     viewState: ConditionsViewState,
@@ -161,16 +171,35 @@ fun ExpressiveConditionsOverlay(
             isDaylight = location?.isDaylight ?: true,
         )
     }
+    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
+    val isLightSheet = !isSkyActive && !WeatherYouTheme.isDarkTheme
+    val targetSheetGlass = if (isLightSheet) Color(0xF2F5F7FA) else Color(0xEE0F172A)
+    val targetSheetBorder = if (isLightSheet) {
+        WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    } else {
+        palette.sheetBorder
+    }
     val sheetGlassColor by animateColorAsState(
-        targetValue = palette.sheetGlass,
-        animationSpec = tween(420),
+        targetValue = targetSheetGlass,
+        animationSpec = tween(320),
         label = "sheetGlassColor",
     )
     val sheetBorderColor by animateColorAsState(
-        targetValue = palette.sheetBorder,
-        animationSpec = tween(420),
+        targetValue = targetSheetBorder,
+        animationSpec = tween(320),
         label = "sheetBorderColor",
     )
+
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 90.dp.toPx() }
+    var rawDragOffsetY by remember(isOpen) { mutableFloatStateOf(0f) }
+    var isDraggingSheet by remember(isOpen) { mutableStateOf(false) }
+    val snapBackDragY by animateFloatAsState(
+        targetValue = if (isDraggingSheet) rawDragOffsetY else 0f,
+        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        label = "sheetSwipeSnapBack",
+    )
+    val effectiveDragY = (if (isDraggingSheet) rawDragOffsetY else snapBackDragY).coerceAtLeast(0f)
 
     val clamped = progress.coerceIn(0f, 1f)
     BoxWithConstraints(
@@ -179,11 +208,11 @@ fun ExpressiveConditionsOverlay(
         val fullHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
         val dismissInteraction = remember { MutableInteractionSource() }
 
-        // Scrim backdrop
+        // Deepened scrim backdrop (crisp contrast without GPU blur crashes)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF080C16).copy(alpha = 0.40f * clamped))
+                .background(Color(0xFF080C16).copy(alpha = 0.62f * clamped))
                 .clickable(
                     interactionSource = dismissInteraction,
                     indication = null,
@@ -202,7 +231,7 @@ fun ExpressiveConditionsOverlay(
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
                 .graphicsLayer {
-                    translationY = (1f - progress) * fullHeightPx
+                    translationY = (1f - progress) * fullHeightPx + effectiveDragY
                 },
         ) {
             ExpressiveConditionsSheetContent(
@@ -213,6 +242,22 @@ fun ExpressiveConditionsOverlay(
                 onTemperatureTypeChange = onTemperatureTypeChange,
                 onCloseClicked = onDismissRequest,
                 palette = palette,
+                onHeaderDragStart = { isDraggingSheet = true },
+                onHeaderDragDelta = { delta ->
+                    rawDragOffsetY = (rawDragOffsetY + delta).coerceAtLeast(0f)
+                },
+                onHeaderDragEnd = {
+                    val shouldDismiss = rawDragOffsetY > dismissThresholdPx
+                    isDraggingSheet = false
+                    rawDragOffsetY = 0f
+                    if (shouldDismiss) {
+                        onDismissRequest()
+                    }
+                },
+                onHeaderDragCancel = {
+                    isDraggingSheet = false
+                    rawDragOffsetY = 0f
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -231,18 +276,15 @@ fun ExpressiveConditionsBottomSheet(
     onTemperatureTypeChange: (TemperatureType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isLightSheet = !WeatherYouExpressiveTokens.isSkyBackdropActive() && !WeatherYouTheme.isDarkTheme
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         dragHandle = { },
         sheetState = bottomSheetState,
         shape = WeatherYouExpressiveTokens.SheetTopShape,
         tonalElevation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 16.dp else 0.dp,
-        containerColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Color(0x9E0E182C)
-        } else {
-            Color(0xF5111826)
-        },
-        scrimColor = Color(0x33080C16),
+        containerColor = if (isLightSheet) Color(0xF2F5F7FA) else Color(0xEE0F172A),
+        scrimColor = Color(0x9E080C16),
     ) {
         ExpressiveConditionsSheetContent(
             viewState = viewState,
@@ -267,23 +309,38 @@ fun ExpressiveConditionsSheetContent(
     onCloseClicked: () -> Unit,
     modifier: Modifier = Modifier,
     palette: ExpressiveConditionPalette? = null,
+    onHeaderDragStart: () -> Unit = {},
+    onHeaderDragDelta: (Float) -> Unit = {},
+    onHeaderDragEnd: () -> Unit = {},
+    onHeaderDragCancel: () -> Unit = {},
 ) {
     val weatherLocation = viewState.weatherLocation ?: return
     val day = viewState.day ?: return
     val context = LocalContext.current
+    val appSettings = LocalWeatherYouAppSettings.current
+    val temperaturePreference = appSettings.temperaturePreference
+    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
     val basePalette = palette ?: remember(weatherLocation.currentCondition, weatherLocation.isDaylight) {
         expressiveConditionPalette(weatherLocation.currentCondition, weatherLocation.isDaylight)
     }
-    val isCustomTheme = WeatherYouTheme.colorMode != ColorMode.Default
-    val resolvedPalette = if (isCustomTheme) {
-        basePalette.copy(
+    val isCustomTheme = WeatherYouTheme.themeSettings.enableThemeColorForWeatherAnimations &&
+        WeatherYouTheme.colorMode != ColorMode.Default
+    val resolvedPalette = when {
+        !isSkyActive -> basePalette.copy(
+            tileGlass = WeatherYouTheme.colorScheme.surfaceContainerLow,
+            sheetBorder = WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
             accent = WeatherYouTheme.colorScheme.primary,
             onAccent = WeatherYouTheme.colorScheme.onPrimary,
             chartLine = WeatherYouTheme.colorScheme.primary,
             chartFillTop = WeatherYouTheme.colorScheme.primary,
         )
-    } else {
-        basePalette
+        isCustomTheme -> basePalette.copy(
+            accent = WeatherYouTheme.colorScheme.primary,
+            onAccent = WeatherYouTheme.colorScheme.onPrimary,
+            chartLine = WeatherYouTheme.colorScheme.primary,
+            chartFillTop = WeatherYouTheme.colorScheme.primary,
+        )
+        else -> basePalette
     }
     val accentColor by animateColorAsState(
         targetValue = resolvedPalette.accent,
@@ -300,13 +357,18 @@ fun ExpressiveConditionsSheetContent(
         animationSpec = tween(380),
         label = "sheetChartLine",
     )
-    val chartFillColor by animateColorAsState(
-        targetValue = resolvedPalette.chartFillTop,
-        animationSpec = tween(380),
-        label = "sheetChartFill",
-    )
 
-    var expandedMenu by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val primaryTextColor = if (isSkyActive) Color.White else WeatherYouTheme.colorScheme.onSurface
+    val secondaryTextColor = if (isSkyActive) Color(0xCCEBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant
+    val mutedTextColor = if (isSkyActive) Color(0xB8EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+    val axisTextColor = if (isSkyActive) Color(0xA6EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+    val dividerColor = if (isSkyActive) Color(0x22FFFFFF) else WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val dropdownContainerColor = if (isSkyActive) Color(0xF5141C2E) else WeatherYouTheme.colorScheme.surfaceContainerHigh
+    val chipUnselectedBg = if (isSkyActive) Color(0x22FFFFFF) else WeatherYouTheme.colorScheme.surfaceContainerHigh
+    val dragHandleColor = if (isSkyActive) Color.White.copy(alpha = 0.36f) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
+    val chartGuideColor = if (isSkyActive) Color.White.copy(alpha = 0.30f) else WeatherYouTheme.colorScheme.onSurface.copy(alpha = 0.25f)
+
+    var expandedMenu by remember { mutableStateOf(false) }
     val menuIconRotation by animateFloatAsState(
         targetValue = if (expandedMenu) 180f else 0f,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
@@ -318,6 +380,7 @@ fun ExpressiveConditionsSheetContent(
     val payload = buildExpressiveSheetPayload(
         type = viewState.type,
         temperatureType = viewState.temperatureType,
+        temperaturePreference = temperaturePreference,
         location = weatherLocation,
         day = day,
         context = context,
@@ -328,105 +391,138 @@ fun ExpressiveConditionsSheetContent(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxHeight(0.92f)
-            .verticalScroll(scrollState)
-            .padding(bottom = 48.dp),
+        modifier = modifier.fillMaxSize(),
     ) {
-        // 1. Unified M3E Top Bar: Condition Switcher Pill (left) + Circular Close (right)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        // Pinned Drag Handle + Unified M3E Top Bar (supports vertical swipe-down-to-dismiss)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { onHeaderDragStart() },
+                        onVerticalDrag = { _, dragAmount -> onHeaderDragDelta(dragAmount) },
+                        onDragEnd = { onHeaderDragEnd() },
+                        onDragCancel = { onHeaderDragCancel() },
+                    )
+                },
         ) {
-            Box {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 2.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(dragHandleColor),
+            )
+
+            // 1. Unified M3E Top Bar: Condition Switcher Pill (left) + 48dp Circular Close (right)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Box {
+                    Surface(
+                        onClick = { expandedMenu = !expandedMenu },
+                        shape = CircleShape,
+                        color = glassTileColor,
+                        border = glassBorder,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .heightIn(min = 44.dp)
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                        ) {
+                            Icon(
+                                imageVector = viewState.type.toMaterialIcon(),
+                                contentDescription = viewState.type.getTitle(),
+                                tint = primaryTextColor,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = viewState.type.getTitle(),
+                                color = primaryTextColor,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = primaryTextColor,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .rotate(menuIconRotation),
+                            )
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = expandedMenu,
+                        shape = RoundedCornerShape(22.dp),
+                        containerColor = dropdownContainerColor,
+                        onDismissRequest = { expandedMenu = false },
+                    ) {
+                        ConditionType.entries.forEach { condition ->
+                            val selected = condition == viewState.type
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = condition.getTitle(),
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) accentColor else primaryTextColor,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = condition.toMaterialIcon(),
+                                        contentDescription = condition.getTitle(),
+                                        tint = if (selected) accentColor else primaryTextColor.copy(alpha = 0.8f),
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                },
+                                onClick = {
+                                    onTypeChange(condition)
+                                    expandedMenu = false
+                                },
+                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                            )
+                        }
+                    }
+                }
+
                 Surface(
-                    onClick = { expandedMenu = !expandedMenu },
+                    onClick = onCloseClicked,
                     shape = CircleShape,
                     color = glassTileColor,
                     border = glassBorder,
+                    modifier = Modifier.size(48.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = viewState.type.toMaterialIcon(),
-                            contentDescription = viewState.type.getTitle(),
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = viewState.type.getTitle(),
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .rotate(menuIconRotation),
+                            imageVector = Icons.Rounded.Close,
+                            tint = primaryTextColor,
+                            contentDescription = "Close",
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
-
-                DropdownMenu(
-                    expanded = expandedMenu,
-                    shape = RoundedCornerShape(22.dp),
-                    containerColor = Color(0xF5141C2E),
-                    onDismissRequest = { expandedMenu = false },
-                ) {
-                    ConditionType.entries.forEach { condition ->
-                        val selected = condition == viewState.type
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = condition.getTitle(),
-                                    fontSize = 13.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) accentColor else Color.White,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = condition.toMaterialIcon(),
-                                    contentDescription = condition.getTitle(),
-                                    tint = if (selected) accentColor else Color.White.copy(alpha = 0.8f),
-                                    modifier = Modifier.size(19.dp),
-                                )
-                            },
-                            onClick = {
-                                onTypeChange(condition)
-                                expandedMenu = false
-                            },
-                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                onClick = onCloseClicked,
-                shape = CircleShape,
-                color = glassTileColor,
-                border = glassBorder,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    tint = Color.White,
-                    contentDescription = "Close",
-                    modifier = Modifier.padding(9.dp).size(18.dp),
-                )
             }
         }
 
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp),
+        ) {
         // 2. Specialized Pages: Moon (Apple Weather style) & Sunrise/Sunset (Solar Horizon Arc)
         if (viewState.type == ConditionType.Moon) {
             ExpressiveMoonFullscreenContent(
@@ -434,6 +530,10 @@ fun ExpressiveConditionsSheetContent(
                 days = weatherLocation.days,
                 onSelectDay = onClick,
                 context = context,
+                primaryTextColor = primaryTextColor,
+                secondaryTextColor = secondaryTextColor,
+                mutedTextColor = mutedTextColor,
+                dividerColor = dividerColor,
             )
             return@Column
         }
@@ -444,12 +544,14 @@ fun ExpressiveConditionsSheetContent(
             days = weatherLocation.days,
             accentColor = accentColor,
             onAccentColor = onAccentColor,
+            unselectedBgColor = chipUnselectedBg,
+            unselectedFgColor = primaryTextColor,
             onClick = onClick,
         )
 
         Spacer(Modifier.height(14.dp))
         HorizontalDivider(
-            color = Color(0x22FFFFFF),
+            color = dividerColor,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(Modifier.height(14.dp))
@@ -469,7 +571,7 @@ fun ExpressiveConditionsSheetContent(
             Crossfade(targetState = day.dateTime.getFullDate(), label = "sheetDate") { dateText ->
                 Text(
                     text = dateText,
-                    color = Color(0xB8EBF4FF),
+                    color = mutedTextColor,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -478,7 +580,7 @@ fun ExpressiveConditionsSheetContent(
             Crossfade(targetState = payload.heroValue, label = "sheetHeroVal") { valText ->
                 Text(
                     text = valText,
-                    color = Color.White,
+                    color = primaryTextColor,
                     style = WeatherYouExpressiveTokens.MetricValueStyle.copy(
                         fontSize = 44.sp,
                         lineHeight = 46.sp,
@@ -489,7 +591,7 @@ fun ExpressiveConditionsSheetContent(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = payload.subtitle,
-                color = Color(0xCCEBF4FF),
+                color = secondaryTextColor,
                 fontSize = 13.sp,
             )
 
@@ -500,6 +602,9 @@ fun ExpressiveConditionsSheetContent(
                     selected = viewState.temperatureType,
                     accentColor = accentColor,
                     onAccentColor = onAccentColor,
+                    unselectedBgColor = chipUnselectedBg,
+                    unselectedFgColor = primaryTextColor,
+                    borderColor = resolvedPalette.sheetBorder,
                     onSelect = onTemperatureTypeChange,
                 )
             }
@@ -530,6 +635,7 @@ fun ExpressiveConditionsSheetContent(
                         targetValue = semanticValueColor(
                             type = viewState.type,
                             value = activeValue,
+                            temperaturePreference = temperaturePreference,
                             fallback = accentColor,
                         ),
                         animationSpec = tween(220),
@@ -542,20 +648,22 @@ fun ExpressiveConditionsSheetContent(
                         if (lum > 0.52f) Color(0xFF141821) else Color.White
                     }
 
-                    // Gliding Semantic-Colored ChartPopupHeader Pill
+                    // Gliding Semantic-Colored ChartPopupHeader Pill (exact measured width)
+                    var pillWidthPx by remember { mutableIntStateOf(0) }
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(30.dp),
                     ) {
-                        val maxOffsetPx = (constraints.maxWidth - 110.dp.value * 2.5f).coerceAtLeast(0f)
-                        val clampedFraction = animatedFraction.coerceIn(0.08f, 0.92f)
-                        val xPx = ((constraints.maxWidth * clampedFraction) - 48.dp.value * 2f)
-                            .coerceIn(0f, maxOffsetPx)
+                        val xPx = ((constraints.maxWidth * animatedFraction) - (pillWidthPx / 2f))
+                            .roundToInt()
+                            .coerceIn(0, (constraints.maxWidth - pillWidthPx).coerceAtLeast(0))
                         Surface(
                             shape = CircleShape,
                             color = activePointAccent,
-                            modifier = Modifier.offset { IntOffset(xPx.roundToInt(), 0) },
+                            modifier = Modifier
+                                .onSizeChanged { pillWidthPx = it.width }
+                                .offset { IntOffset(xPx, 0) },
                         ) {
                             Text(
                                 text = "${payload.chartLabels[safeIdx]} · ${payload.valueFormatter(activeValue)}",
@@ -564,6 +672,7 @@ fun ExpressiveConditionsSheetContent(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                 ),
+                                maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                             )
                         }
@@ -620,7 +729,7 @@ fun ExpressiveConditionsSheetContent(
                         // Vertical dashed hairline at active scrubbed point
                         val guideX = padX + animatedFraction * usableW
                         drawLine(
-                            color = Color.White.copy(alpha = 0.30f),
+                            color = chartGuideColor,
                             start = Offset(guideX, 4.dp.toPx()),
                             end = Offset(guideX, size.height - padBot),
                             strokeWidth = 1.2.dp.toPx(),
@@ -647,6 +756,7 @@ fun ExpressiveConditionsSheetContent(
                             type = viewState.type,
                             minVal = minV,
                             maxVal = maxV,
+                            temperaturePreference = temperaturePreference,
                             fallbackLine = chartLineColor,
                         )
                         val fillProgress = drawProgress.value.coerceIn(0f, 1f)
@@ -681,6 +791,7 @@ fun ExpressiveConditionsSheetContent(
                             val ptColor = semanticValueColor(
                                 type = viewState.type,
                                 value = payload.chartValues[idx],
+                                temperaturePreference = temperaturePreference,
                                 fallback = chartLineColor,
                             )
                             if (isActive) {
@@ -727,7 +838,7 @@ fun ExpressiveConditionsSheetContent(
                         axisLabels.forEach { lbl ->
                             Text(
                                 text = lbl,
-                                color = Color(0xA6EBF4FF),
+                                color = axisTextColor,
                                 style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 10.sp),
                             )
                         }
@@ -754,14 +865,14 @@ fun ExpressiveConditionsSheetContent(
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = payload.stat1Label,
-                        color = Color(0xB8EBF4FF),
+                        color = mutedTextColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = payload.stat1Value,
-                        color = Color.White,
+                        color = primaryTextColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -778,14 +889,14 @@ fun ExpressiveConditionsSheetContent(
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = payload.stat2Label,
-                        color = Color(0xB8EBF4FF),
+                        color = mutedTextColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = payload.stat2Value,
-                        color = Color.White,
+                        color = primaryTextColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -809,18 +920,19 @@ fun ExpressiveConditionsSheetContent(
             Column(modifier = Modifier.padding(15.dp)) {
                 Text(
                     text = payload.insightTitle,
-                    color = Color.White,
+                    color = primaryTextColor,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
                     text = payload.insightBody,
-                    color = Color(0xCCEBF4FF),
+                    color = secondaryTextColor,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
                 )
             }
+        }
         }
     }
 }
@@ -829,6 +941,7 @@ fun ExpressiveConditionsSheetContent(
 private fun buildExpressiveSheetPayload(
     type: ConditionType,
     temperatureType: TemperatureType,
+    temperaturePreference: TemperaturePreference,
     location: WeatherLocation,
     day: WeatherDay,
     context: android.content.Context,
@@ -867,7 +980,7 @@ private fun buildExpressiveSheetPayload(
                 subtitle = "${location.windDirection.windDirectionIndicator()} · Gusts ${location.windGust.speedString()}",
                 chartValues = vals,
                 chartLabels = labels,
-                valueFormatter = { "${it.roundToInt()} km/h" },
+                valueFormatter = { it.toDouble().speedString() },
                 stat1Label = "Direction",
                 stat1Value = location.windDirection.windDirectionIndicator(),
                 stat2Label = "Max Gusts",
@@ -918,7 +1031,7 @@ private fun buildExpressiveSheetPayload(
                 subtitle = "Trend: ${location.pressureTrend.name}",
                 chartValues = vals,
                 chartLabels = labels,
-                valueFormatter = { "${it.roundToInt()}" },
+                valueFormatter = { it.toDouble().pressureString() },
                 stat1Label = "Trend",
                 stat1Value = location.pressureTrend.name,
                 stat2Label = "Current",
@@ -931,11 +1044,11 @@ private fun buildExpressiveSheetPayload(
             val vals = if (hours.isNotEmpty()) hours.map { it.visibility.toFloat() }
             else listOf(10f, 10f, 9f, location.visibility.toFloat(), 10f, 10f)
             ExpressiveSheetPayload(
-                heroValue = "${location.visibility.roundToInt()} km",
+                heroValue = location.visibility.distanceString(),
                 subtitle = "Cloud cover ${location.cloudCover.percentageString()}",
                 chartValues = vals,
                 chartLabels = labels,
-                valueFormatter = { "${it.roundToInt()} km" },
+                valueFormatter = { it.toDouble().distanceString() },
                 stat1Label = "Cloud Cover",
                 stat1Value = location.cloudCover.percentageString(),
                 stat2Label = "Clarity",
@@ -978,7 +1091,7 @@ private fun buildExpressiveSheetPayload(
         }
         ConditionType.Conditions -> {
             val isFeelsLike = temperatureType == TemperatureType.FeelsLike
-            val vals = if (hours.isNotEmpty()) {
+            val rawCelsiusVals = if (hours.isNotEmpty()) {
                 hours.map { if (isFeelsLike) it.feelsLike.toFloat() else it.temperature.toFloat() }
             } else {
                 listOf(
@@ -989,9 +1102,16 @@ private fun buildExpressiveSheetPayload(
                     day.minTemperature.toFloat(),
                 )
             }
+            val displayVals = rawCelsiusVals.map { c ->
+                when (temperaturePreference) {
+                    TemperaturePreference.METRIC -> c
+                    TemperaturePreference.IMPERIAL -> (c * 1.8f) + 32f
+                    TemperaturePreference.KELVIN -> c + 273.15f
+                }
+            }
             val heroText = if (isFeelsLike) {
-                val maxFl = (vals.maxOrNull() ?: location.feelsLike.toFloat()).toDouble()
-                val minFl = (vals.minOrNull() ?: location.feelsLike.toFloat()).toDouble()
+                val maxFl = (rawCelsiusVals.maxOrNull() ?: location.feelsLike.toFloat()).toDouble()
+                val minFl = (rawCelsiusVals.minOrNull() ?: location.feelsLike.toFloat()).toDouble()
                 "${maxFl.temperatureString()} / ${minFl.temperatureString()}"
             } else {
                 "${day.maxTemperature.temperatureString()} / ${day.minTemperature.temperatureString()}"
@@ -1003,7 +1123,7 @@ private fun buildExpressiveSheetPayload(
                 } else {
                     "Rain chance ${day.precipitationProbability.percentageString()} · Wind ${day.windSpeed.speedString()}"
                 },
-                chartValues = vals,
+                chartValues = displayVals,
                 chartLabels = labels,
                 valueFormatter = { "${it.roundToInt()}°" },
                 stat1Label = if (isFeelsLike) "Actual Now" else "Feels Like",
@@ -1044,6 +1164,10 @@ private fun ExpressiveMoonFullscreenContent(
     days: List<WeatherDay>,
     onSelectDay: (WeatherDay) -> Unit,
     context: android.content.Context,
+    primaryTextColor: Color,
+    secondaryTextColor: Color,
+    mutedTextColor: Color,
+    dividerColor: Color,
 ) {
     val selectedIdx = days.indexOf(day).coerceAtLeast(0)
     val daysToFull = remember(day.moonPhase) {
@@ -1078,7 +1202,7 @@ private fun ExpressiveMoonFullscreenContent(
         Crossfade(targetState = day.moonPhase.displayName(), label = "moonPhaseName") { phaseTitle ->
             Text(
                 text = phaseTitle,
-                color = Color.White,
+                color = primaryTextColor,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.4).sp,
@@ -1089,7 +1213,7 @@ private fun ExpressiveMoonFullscreenContent(
 
         Text(
             text = day.dateTime.getFullDate(),
-            color = Color(0xCCEBF4FF),
+            color = secondaryTextColor,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
         )
@@ -1131,7 +1255,7 @@ private fun ExpressiveMoonFullscreenContent(
                         val isMajor = i % 8 == 0
                         val x = i * stepX
                         drawLine(
-                            color = Color.White.copy(alpha = if (isMajor) 0.85f else 0.28f),
+                            color = primaryTextColor.copy(alpha = if (isMajor) 0.85f else 0.28f),
                             start = Offset(x, if (isMajor) 4.dp.toPx() else 9.dp.toPx()),
                             end = Offset(x, size.height - 2.dp.toPx()),
                             strokeWidth = if (isMajor) 2.dp.toPx() else 1.2.dp.toPx(),
@@ -1146,7 +1270,7 @@ private fun ExpressiveMoonFullscreenContent(
                         lineTo(ptrX + 6.dp.toPx(), 2.dp.toPx())
                         close()
                     }
-                    drawPath(path = tri, color = Color.White)
+                    drawPath(path = tri, color = primaryTextColor)
                 }
 
                 Spacer(Modifier.height(6.dp))
@@ -1159,7 +1283,7 @@ private fun ExpressiveMoonFullscreenContent(
                         val active = idx == selectedIdx
                         Text(
                             text = if (idx == 0) "TODAY" else d.dateTime.getDayString().uppercase(),
-                            color = if (active) Color.White else Color(0x99EBF4FF),
+                            color = if (active) primaryTextColor else mutedTextColor,
                             fontSize = 12.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             modifier = Modifier
@@ -1174,18 +1298,32 @@ private fun ExpressiveMoonFullscreenContent(
 
         Spacer(Modifier.height(22.dp))
 
-        // Apple-Weather-style Hairline-Divided Lunar Metric Rows
-        MoonDetailRow(label = "Illumination", value = "${day.moonPhase.illuminationPercent()}%")
+        // Hairline-Divided Lunar Metric Rows
+        MoonDetailRow(
+            label = "Illumination",
+            value = "${day.moonPhase.illuminationPercent()}%",
+            primaryTextColor = primaryTextColor,
+            dividerColor = dividerColor,
+        )
         MoonDetailRow(
             label = "Moonset",
             value = day.moonset?.getHourWithMinutesString(context) ?: "—",
+            primaryTextColor = primaryTextColor,
+            dividerColor = dividerColor,
         )
         MoonDetailRow(
             label = "Moonrise",
             value = day.moonrise?.getHourWithMinutesString(context) ?: "—",
+            primaryTextColor = primaryTextColor,
+            dividerColor = dividerColor,
         )
-        MoonDetailRow(label = "Next Full Moon", value = "$daysToFull DAYS")
-        MoonDetailRow(label = "Distance", value = "357,065 km", showDivider = false)
+        MoonDetailRow(
+            label = "Next Full Moon",
+            value = "$daysToFull DAYS",
+            primaryTextColor = primaryTextColor,
+            dividerColor = dividerColor,
+            showDivider = false,
+        )
 
         Spacer(Modifier.height(24.dp))
     }
@@ -1195,6 +1333,8 @@ private fun ExpressiveMoonFullscreenContent(
 private fun MoonDetailRow(
     label: String,
     value: String,
+    primaryTextColor: Color,
+    dividerColor: Color,
     showDivider: Boolean = true,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1207,13 +1347,13 @@ private fun MoonDetailRow(
         ) {
             Text(
                 text = label,
-                color = Color.White.copy(alpha = 0.88f),
+                color = primaryTextColor.copy(alpha = 0.88f),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
             )
             Text(
                 text = value,
-                color = Color.White,
+                color = primaryTextColor,
                 style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1221,7 +1361,7 @@ private fun MoonDetailRow(
             )
         }
         if (showDivider) {
-            HorizontalDivider(color = Color(0x24FFFFFF))
+            HorizontalDivider(color = dividerColor)
         }
     }
 }
@@ -1233,13 +1373,17 @@ private fun ExpressiveDaysSelector(
     days: List<WeatherDay>,
     accentColor: Color,
     onAccentColor: Color,
+    unselectedBgColor: Color,
+    unselectedFgColor: Color,
     onClick: (WeatherDay) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .selectableGroup(),
     ) {
         items(days) { item ->
             val isSelected = item == selectedDay
@@ -1248,8 +1392,8 @@ private fun ExpressiveDaysSelector(
                 animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
                 label = "dayChipRadius",
             )
-            val bgColor = if (isSelected) accentColor else Color(0x22FFFFFF)
-            val fgColor = if (isSelected) onAccentColor else Color.White
+            val bgColor = if (isSelected) accentColor else unselectedBgColor
+            val fgColor = if (isSelected) onAccentColor else unselectedFgColor
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1258,7 +1402,11 @@ private fun ExpressiveDaysSelector(
                     .width(54.dp)
                     .clip(RoundedCornerShape(cornerRadius))
                     .background(bgColor)
-                    .clickable { onClick(item) }
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.Tab,
+                        onClick = { onClick(item) },
+                    )
                     .padding(vertical = 9.dp, horizontal = 4.dp),
             ) {
                 Text(
@@ -1290,10 +1438,11 @@ private fun ExpressiveDaysSelector(
 private fun semanticValueColor(
     type: ConditionType,
     value: Float,
+    temperaturePreference: TemperaturePreference,
     fallback: Color,
 ): Color = when (type) {
     ConditionType.UvIndex -> uvIndexColor(value)
-    ConditionType.Conditions -> temperatureThermalColor(value)
+    ConditionType.Conditions -> temperatureThermalColor(value, temperaturePreference)
     ConditionType.Precipitation -> when {
         value >= 70f -> Color(0xFF38BDF8)
         value >= 35f -> Color(0xFF60A5FA)
@@ -1320,6 +1469,7 @@ private fun semanticVerticalGradient(
     type: ConditionType,
     minVal: Float,
     maxVal: Float,
+    temperaturePreference: TemperaturePreference,
     fallbackLine: Color,
 ): List<Color> = when (type) {
     ConditionType.UvIndex,
@@ -1332,7 +1482,7 @@ private fun semanticVerticalGradient(
         List(steps) { i ->
             val fracFromTop = i.toFloat() / (steps - 1)
             val v = maxVal - fracFromTop * span
-            semanticValueColor(type, v, fallbackLine)
+            semanticValueColor(type, v, temperaturePreference, fallbackLine)
         }
     }
     else -> listOf(fallbackLine, fallbackLine.copy(alpha = 0.85f))
@@ -1350,8 +1500,15 @@ private fun uvIndexColor(uv: Float): Color = when {
  * Matches WeatherYou's 10-day temperature bar (`WeatherGradient.kt` -> `toGradientList()`)
  * 1:1 so the Conditions chart curve & pill always align with the temperature range bar.
  */
-private fun temperatureThermalColor(temp: Float): Color {
-    val c = if (temp > 52f) (temp - 32f) * 5f / 9f else temp
+private fun temperatureThermalColor(
+    temp: Float,
+    temperaturePreference: TemperaturePreference,
+): Color {
+    val c = when (temperaturePreference) {
+        TemperaturePreference.METRIC -> temp
+        TemperaturePreference.IMPERIAL -> (temp - 32f) * 5f / 9f
+        TemperaturePreference.KELVIN -> temp - 273.15f
+    }
     return when {
         c <= 0.0f -> Color(0xFF1A70F3)
         c <= 10.0f -> Color(0xFF5ACAF5)
@@ -1371,18 +1528,23 @@ private fun ExpressiveTemperatureTypeSelector(
     selected: TemperatureType,
     accentColor: Color,
     onAccentColor: Color,
+    unselectedBgColor: Color,
+    unselectedFgColor: Color,
+    borderColor: Color,
     onSelect: (TemperatureType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         shape = CircleShape,
-        color = Color(0x22FFFFFF),
-        border = BorderStroke(1.dp, Color(0x28FFFFFF)),
+        color = unselectedBgColor,
+        border = BorderStroke(1.dp, borderColor),
         modifier = modifier,
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier
+                .selectableGroup()
+                .padding(4.dp),
         ) {
             listOf(
                 TemperatureType.Actual to "Actual",
@@ -1395,7 +1557,7 @@ private fun ExpressiveTemperatureTypeSelector(
                     label = "tempTypeBg_${type.name}",
                 )
                 val fg by animateColorAsState(
-                    targetValue = if (isSelected) onAccentColor else Color.White.copy(alpha = 0.82f),
+                    targetValue = if (isSelected) onAccentColor else unselectedFgColor.copy(alpha = 0.82f),
                     animationSpec = tween(240),
                     label = "tempTypeFg_${type.name}",
                 )
@@ -1407,10 +1569,15 @@ private fun ExpressiveTemperatureTypeSelector(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
+                        .heightIn(min = 40.dp)
                         .clip(RoundedCornerShape(corner))
                         .background(bg)
-                        .clickable { onSelect(type) }
-                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(type) },
+                        )
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
                 ) {
                     Text(
                         text = label,
