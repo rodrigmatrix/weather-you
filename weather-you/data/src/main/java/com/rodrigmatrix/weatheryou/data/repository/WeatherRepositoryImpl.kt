@@ -26,6 +26,7 @@ import com.rodrigmatrix.weatheryou.domain.repository.WeatherRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.withTimeoutOrNull
 import org.joda.time.DateTime
 import org.joda.time.Minutes
 
@@ -319,17 +320,20 @@ class WeatherRepositoryImpl(
             DateTime.now(),
         )
         return if (hasLocationPermission && (forceUpdate || minutesBetween.minutes > 60 || currentLocationEntity == null)) {
-            userLocationDataSource.getCurrentLocation()
-                .firstOrNull() ?: try {
+            withTimeoutOrNull(8_000L) {
+                userLocationDataSource.getCurrentLocation().firstOrNull()
+            } ?: try {
+                withTimeoutOrNull(4_000L) {
                     userLocationDataSource.getLastKnownLocation().firstOrNull()
-                } catch (e: Exception) {
-                    currentLocationEntity?.also {
-                        firebaseAnalytics.logEvent("LOCATION_SERVICES_ERROR", bundleOf(
-                            "error" to "Both current and last known location failed",
-                            "last_known_error" to e.localizedMessage
-                        ))
-                    }
+                } ?: currentLocationEntity
+            } catch (e: Exception) {
+                currentLocationEntity?.also {
+                    firebaseAnalytics.logEvent("LOCATION_SERVICES_ERROR", bundleOf(
+                        "error" to "Both current and last known location failed",
+                        "last_known_error" to e.localizedMessage
+                    ))
                 }
+            }
         } else {
             currentLocationEntity
         }

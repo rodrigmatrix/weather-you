@@ -286,7 +286,8 @@ fun ExpressiveSettingsScreen(
             ExpressiveSegmentedGroup {
                 ExpressiveOptionRow(
                     title = stringResource(R.string.theme_and_color_mode),
-                    valuePill = "$activeThemeLabel · $activeColorLabel".trimEnd(' ', '·'),
+                    subtitle = "$activeThemeLabel · $activeColorLabel".trimEnd(' ', '·'),
+                    valuePill = null,
                     position = SegmentedPosition.Top,
                     iconContent = {
                         Icon(
@@ -539,12 +540,13 @@ private fun segmentedCardShape(
 @Composable
 private fun ExpressiveOptionRow(
     title: String,
-    valuePill: String,
+    valuePill: String?,
     position: SegmentedPosition,
     iconContent: @Composable () -> Unit,
     iconContainerColor: Color,
     iconTint: Color,
     onClick: () -> Unit,
+    subtitle: String? = null,
 ) {
     val colors = WeatherYouTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -598,22 +600,36 @@ private fun ExpressiveOptionRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
-            Surface(
-                shape = CircleShape,
-                color = colors.secondaryContainer.copy(alpha = 0.7f),
-                contentColor = colors.onSecondaryContainer,
-            ) {
-                Text(
-                    text = valuePill,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                )
+            if (!valuePill.isNullOrBlank()) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.secondaryContainer.copy(alpha = 0.7f),
+                    contentColor = colors.onSecondaryContainer,
+                ) {
+                    Text(
+                        text = valuePill,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
             }
 
             Icon(

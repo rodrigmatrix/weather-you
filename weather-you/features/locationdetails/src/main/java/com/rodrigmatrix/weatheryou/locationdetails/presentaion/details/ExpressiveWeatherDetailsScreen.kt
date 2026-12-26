@@ -45,9 +45,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -209,6 +213,8 @@ fun ExpressiveWeatherDetailsContent(
             }
         }
 
+        val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
         PullToRefreshBox(
             state = pullToRefreshState,
             isRefreshing = isUpdating,
@@ -222,7 +228,7 @@ fun ExpressiveWeatherDetailsContent(
                     state = pullToRefreshState,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
+                        .padding(top = statusBarHeight),
                 )
             },
             modifier = Modifier.fillMaxSize(),
@@ -233,14 +239,28 @@ fun ExpressiveWeatherDetailsContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 state = listState,
                 contentPadding = PaddingValues(
+                    top = 8.dp,
                     bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp,
                 ),
-                modifier = modifier.padding(horizontal = horizontalPadding),
+                modifier = modifier
+                    .padding(top = statusBarHeight)
+                    .padding(horizontal = horizontalPadding)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val fadeHeightPx = 16.dp.toPx()
+                        if (size.height > fadeHeightPx) {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black),
+                                    startY = 0f,
+                                    endY = fadeHeightPx,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                    },
             ) {
-        item(span = { GridItemSpan(2) }) {
-            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-        }
-
         // 1. Unboxed Hero Weather Stage (preserves live Lottie WeatherIcon + rolling temp)
         item(span = { GridItemSpan(2) }, key = "expressive_hero") {
             ExpressiveStaggeredEntrance(index = 0, animationKey = weatherLocation.id) {
@@ -515,24 +535,6 @@ fun ExpressiveWeatherDetailsContent(
             AppleWeatherAttribution()
         }
             }
-
-            // Subtle top status-bar scrim so scrolled cards never collide with clock/battery icons
-            val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(statusBarHeight + 18.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0x880B1324),
-                                Color(0x400B1324),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ),
-            )
         }
     }
     }
