@@ -2,6 +2,7 @@
 <resources>
 
     <style name="Theme.WeatherYou" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#DFE5FF</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
     </style>
 </resources>

@@ -167,7 +167,7 @@ class MainActivity : AppCompatActivity() {
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                 ) {
                                     Image(
-                                        painter = painterResource(id = R.drawable.ic_launcher),
+                                        painter = painterResource(id = R.drawable.ic_logo),
                                         contentDescription = null,
                                         modifier = Modifier
                                             .size(36.dp)
