@@ -5,8 +5,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -52,11 +54,6 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.ui.graphics.graphicsLayer
-import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveMoonSphere
-import com.rodrigmatrix.weatheryou.components.expressive.displayName
-import com.rodrigmatrix.weatheryou.components.expressive.illuminationPercent
-import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,11 +67,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,23 +87,29 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveMoonSphere
+import com.rodrigmatrix.weatheryou.components.expressive.displayName
+import com.rodrigmatrix.weatheryou.components.expressive.illuminationPercent
+import com.rodrigmatrix.weatheryou.components.expressive.smoothCurveValueAt
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
-import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
-import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.core.extensions.distanceString
 import com.rodrigmatrix.weatheryou.core.extensions.getDayNumberString
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
@@ -118,9 +123,13 @@ import com.rodrigmatrix.weatheryou.core.extensions.speedString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.core.extensions.windDirectionIndicator
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
+import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
+import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
+import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private data class ExpressiveSheetPayload(
     val heroValue: String,
@@ -187,14 +196,13 @@ fun ExpressiveConditionsOverlay(
 
     val density = LocalDensity.current
     val dismissThresholdPx = with(density) { 90.dp.toPx() }
-    var rawDragOffsetY by remember(isOpen) { mutableFloatStateOf(0f) }
-    var isDraggingSheet by remember(isOpen) { mutableStateOf(false) }
-    val snapBackDragY by animateFloatAsState(
-        targetValue = if (isDraggingSheet) rawDragOffsetY else 0f,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "sheetSwipeSnapBack",
-    )
-    val effectiveDragY = (if (isDraggingSheet) rawDragOffsetY else snapBackDragY).coerceAtLeast(0f)
+    // Follows the finger 1:1; a released drag springs back, a dismissed one keeps going from where it is
+    val dragScope = rememberCoroutineScope()
+    val dragOffsetY = remember { Animatable(0f) }
+    val dragReturnSpec = WeatherYouExpressiveTokens.fastSpatialSpec<Float>()
+    LaunchedEffect(isOpen) {
+        if (isOpen) dragOffsetY.snapTo(0f)
+    }
 
     val clamped = progress.coerceIn(0f, 1f)
     BoxWithConstraints(
@@ -226,7 +234,7 @@ fun ExpressiveConditionsOverlay(
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
                 .graphicsLayer {
-                    translationY = (1f - progress) * fullHeightPx + effectiveDragY
+                    translationY = (1f - progress) * fullHeightPx + dragOffsetY.value.coerceAtLeast(0f)
                 },
         ) {
             ExpressiveConditionsSheetContent(
@@ -237,21 +245,21 @@ fun ExpressiveConditionsOverlay(
                 onTemperatureTypeChange = onTemperatureTypeChange,
                 onCloseClicked = onDismissRequest,
                 palette = palette,
-                onHeaderDragStart = { isDraggingSheet = true },
+                onHeaderDragStart = { },
                 onHeaderDragDelta = { delta ->
-                    rawDragOffsetY = (rawDragOffsetY + delta).coerceAtLeast(0f)
+                    dragScope.launch {
+                        dragOffsetY.snapTo((dragOffsetY.value + delta).coerceAtLeast(0f))
+                    }
                 },
                 onHeaderDragEnd = {
-                    val shouldDismiss = rawDragOffsetY > dismissThresholdPx
-                    isDraggingSheet = false
-                    rawDragOffsetY = 0f
-                    if (shouldDismiss) {
+                    if (dragOffsetY.value > dismissThresholdPx) {
                         onDismissRequest()
+                    } else {
+                        dragScope.launch { dragOffsetY.animateTo(0f, dragReturnSpec) }
                     }
                 },
                 onHeaderDragCancel = {
-                    isDraggingSheet = false
-                    rawDragOffsetY = 0f
+                    dragScope.launch { dragOffsetY.animateTo(0f, dragReturnSpec) }
                 },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -666,15 +674,28 @@ fun ExpressiveConditionsSheetContent(
                     Spacer(Modifier.height(6.dp))
 
                     // Animated Draw Progress
-                    val drawProgress = remember(viewState.type, day.dateTime) { Animatable(0f) }
-                    val drawSpec = WeatherYouExpressiveTokens.defaultSpatialSpec<Float>()
-                    LaunchedEffect(viewState.type, day.dateTime) {
-                        drawProgress.animateTo(1f, animationSpec = drawSpec)
-                    }
-
                     val minV = payload.chartValues.minOrNull() ?: 0f
                     val maxV = payload.chartValues.maxOrNull() ?: 1f
                     val span = (maxV - minV).takeIf { it > 0.01f } ?: 1f
+
+                    // First open draws the line in; later day/metric changes morph the current curve
+                    val targetCurve = remember(payload.chartValues) {
+                        payload.chartValues.map { (it - minV) / span }
+                    }
+                    val chartMorph = remember { ChartMorphState(targetCurve) }
+                    val drawProgress = remember { Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        drawProgress.animateTo(1f, tween(durationMillis = 760, delayMillis = 140, easing = FastOutSlowInEasing))
+                    }
+                    LaunchedEffect(targetCurve) { chartMorph.morphTo(targetCurve) }
+
+                    val haptic = LocalHapticFeedback.current
+                    val scrubTo: (Int) -> Unit = { idx ->
+                        if (idx != activePointIndex) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            activePointIndex = idx
+                        }
+                    }
 
                     Canvas(
                         modifier = Modifier
@@ -685,7 +706,7 @@ fun ExpressiveConditionsSheetContent(
                                     val idx = ((offset.x / size.width) * payload.chartValues.lastIndex)
                                         .roundToInt()
                                         .coerceIn(0, payload.chartValues.lastIndex)
-                                    activePointIndex = idx
+                                    scrubTo(idx)
                                 }
                             }
                             .pointerInput(payload.chartValues) {
@@ -693,7 +714,7 @@ fun ExpressiveConditionsSheetContent(
                                     val idx = ((change.position.x / size.width) * payload.chartValues.lastIndex)
                                         .roundToInt()
                                         .coerceIn(0, payload.chartValues.lastIndex)
-                                    activePointIndex = idx
+                                    scrubTo(idx)
                                 }
                             },
                     ) {
@@ -704,9 +725,9 @@ fun ExpressiveConditionsSheetContent(
                         val usableH = size.height - padTop - padBot
                         val count = payload.chartValues.size
 
-                        val points = payload.chartValues.mapIndexed { i, v ->
+                        val curve = chartMorph.curve(targetCurve)
+                        val points = curve.mapIndexed { i, norm ->
                             val x = padX + (i.toFloat() / (count - 1).coerceAtLeast(1)) * usableW
-                            val norm = (v - minV) / span
                             val y = padTop + (1f - norm) * usableH
                             Offset(x, y)
                         }
@@ -756,46 +777,32 @@ fun ExpressiveConditionsSheetContent(
                                 endY = size.height - padBot,
                             ),
                         )
-                        drawPath(
-                            path = linePath,
-                            brush = Brush.verticalGradient(
-                                colors = semanticGradientColors,
-                                startY = padTop,
-                                endY = size.height - padBot,
-                            ),
-                            style = Stroke(
-                                width = 3.2.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round,
-                            ),
-                        )
+                        val revealX = padX + usableW * fillProgress + 4.dp.toPx()
+                        clipRect(right = revealX) {
+                            drawPath(
+                                path = linePath,
+                                brush = Brush.verticalGradient(
+                                    colors = semanticGradientColors,
+                                    startY = padTop,
+                                    endY = size.height - padBot,
+                                ),
+                                style = Stroke(
+                                    width = 3.2.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    join = StrokeJoin.Round,
+                                ),
+                            )
+                        }
 
                         // Data points (only draw active ring + subtle markers so 24h curve stays clean)
                         points.forEachIndexed { idx, pt ->
-                            val isActive = idx == safeIdx
                             val ptColor = semanticValueColor(
                                 type = viewState.type,
                                 value = payload.chartValues[idx],
                                 temperaturePreference = temperaturePreference,
                                 fallback = chartLineColor,
                             )
-                            if (isActive) {
-                                drawCircle(
-                                    color = ptColor.copy(alpha = 0.32f),
-                                    radius = 10.dp.toPx(),
-                                    center = pt,
-                                )
-                                drawCircle(
-                                    color = Color.White,
-                                    radius = 5.5.dp.toPx(),
-                                    center = pt,
-                                )
-                                drawCircle(
-                                    color = ptColor,
-                                    radius = 3.dp.toPx(),
-                                    center = pt,
-                                )
-                            } else if (count <= 14 || idx % 2 == 0) {
+                            if (idx != safeIdx && pt.x <= revealX && (count <= 14 || idx % 2 == 0)) {
                                 drawCircle(
                                     color = ptColor,
                                     radius = 2.6.dp.toPx(),
@@ -803,6 +810,16 @@ fun ExpressiveConditionsSheetContent(
                                 )
                             }
                         }
+
+                        // Active marker glides along the curve together with the popup pill
+                        val markerScale = ((fillProgress - 0.6f) / 0.4f).coerceIn(0f, 1f)
+                        val marker = Offset(
+                            x = guideX,
+                            y = padTop + (1f - smoothCurveValueAt(curve, animatedFraction)) * usableH,
+                        )
+                        drawCircle(activePointAccent.copy(alpha = 0.32f), 10.dp.toPx() * markerScale, marker)
+                        drawCircle(Color.White, 5.5.dp.toPx() * markerScale, marker)
+                        drawCircle(activePointAccent, 3.dp.toPx() * markerScale, marker)
                     }
 
                     Spacer(Modifier.height(6.dp))
@@ -1377,14 +1394,31 @@ private fun ExpressiveDaysSelector(
                 animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
                 label = "dayChipRadius",
             )
-            val bgColor = if (isSelected) accentColor else unselectedBgColor
-            val fgColor = if (isSelected) onAccentColor else unselectedFgColor
+            val chipScale by animateFloatAsState(
+                targetValue = if (isSelected) 1f else 0.94f,
+                animationSpec = spring(dampingRatio = 0.45f, stiffness = 420f),
+                label = "dayChipScale",
+            )
+            val bgColor by animateColorAsState(
+                targetValue = if (isSelected) accentColor else unselectedBgColor,
+                animationSpec = tween(220),
+                label = "dayChipBg",
+            )
+            val fgColor by animateColorAsState(
+                targetValue = if (isSelected) onAccentColor else unselectedFgColor,
+                animationSpec = tween(220),
+                label = "dayChipFg",
+            )
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
                     .width(54.dp)
+                    .graphicsLayer {
+                        scaleX = chipScale
+                        scaleY = chipScale
+                    }
                     .clip(RoundedCornerShape(cornerRadius))
                     .background(bgColor)
                     .selectable(
@@ -1573,5 +1607,45 @@ private fun ExpressiveTemperatureTypeSelector(
                 }
             }
         }
+    }
+}
+
+/** Morphs a normalized chart curve into the next one, resampling when the point count differs. */
+@Stable
+private class ChartMorphState(initial: List<Float>) {
+    private val progress = Animatable(1f)
+    private var from = initial
+    private var to = initial
+
+    /** Curve to draw now; holds the previous shape until [morphTo] picks up a new [target]. */
+    fun curve(target: List<Float>): List<Float> {
+        val p = progress.value
+        val start = if (target === to) from else displayed(p)
+        val t = if (target === to) p else 0f
+        return target.mapIndexed { i, end ->
+            val begin = if (start.size == target.size) {
+                start[i]
+            } else {
+                smoothCurveValueAt(start, i.toFloat() / target.lastIndex.coerceAtLeast(1))
+            }
+            begin + (end - begin) * t
+        }
+    }
+
+    suspend fun morphTo(target: List<Float>) {
+        if (target === to) return
+        from = displayed(progress.value)
+        progress.snapTo(0f)
+        to = target
+        progress.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 260f))
+    }
+
+    private fun displayed(p: Float): List<Float> = to.mapIndexed { i, end ->
+        val begin = if (from.size == to.size) {
+            from[i]
+        } else {
+            smoothCurveValueAt(from, i.toFloat() / to.lastIndex.coerceAtLeast(1))
+        }
+        begin + (end - begin) * p
     }
 }

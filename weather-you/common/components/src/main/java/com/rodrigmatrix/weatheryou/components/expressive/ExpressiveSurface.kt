@@ -1,6 +1,5 @@
 package com.rodrigmatrix.weatheryou.components.expressive
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -27,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,14 +38,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -319,7 +315,7 @@ fun ExpressiveSectionHeader(
 
 /**
  * Staggered Material 3 Expressive spatial spring entrance wrapper.
- * Animates translationY, scale, and alpha with genuine spring overshoot per item index.
+ * See [expressiveSectionMotion] for the entrance, paging cascade and refresh ripple it applies.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -327,28 +323,11 @@ fun ExpressiveStaggeredEntrance(
     index: Int,
     animationKey: Any,
     modifier: Modifier = Modifier,
+    entranceKey: Any = index,
     content: @Composable () -> Unit,
 ) {
-    val progress = remember(animationKey) { Animatable(0f) }
-    val spatialSpec = WeatherYouExpressiveTokens.defaultSpatialSpec<Float>()
-
-    LaunchedEffect(animationKey) {
-        delay((index.coerceAtMost(8) * 55L))
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = spatialSpec,
-        )
-    }
-
     Box(
-        modifier = modifier.graphicsLayer {
-            val p = progress.value
-            alpha = p.coerceIn(0f, 1f)
-            translationY = (1f - p) * 28.dp.toPx()
-            val s = 0.94f + (0.06f * p)
-            scaleX = s
-            scaleY = s
-        },
+        modifier = modifier.expressiveSectionMotion(index, animationKey, entranceKey),
     ) {
         content()
     }

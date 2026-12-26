@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -61,11 +62,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.core.extensions.distanceString
 import com.rodrigmatrix.weatheryou.core.extensions.getHourWithMinutesString
@@ -81,13 +82,13 @@ import com.rodrigmatrix.weatheryou.domain.model.AirQuality
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
-import kotlinx.coroutines.delay
-import org.joda.time.DateTime
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import org.joda.time.DateTime
 
 /**
  * Reusable Material 3 Expressive Metric Instrument Cards.
@@ -204,7 +205,8 @@ fun ExpressiveWindCard(
     }
     val animatedAngle by animateFloatAsState(
         targetValue = if (animated) windDirection.toFloat() else (windDirection - 55.0).toFloat(),
-        animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+        // Under-damped so the needle hunts around its bearing before settling, like a real compass
+        animationSpec = spring(dampingRatio = 0.28f, stiffness = 90f),
         label = "windBearing",
     )
 

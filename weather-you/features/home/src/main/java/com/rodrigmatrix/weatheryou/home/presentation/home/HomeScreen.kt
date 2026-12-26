@@ -38,10 +38,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -83,6 +79,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,12 +89,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Devices
@@ -110,19 +109,21 @@ import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
+import com.rodrigmatrix.weatheryou.components.expressive.LocalPagerMotionOffset
 import com.rodrigmatrix.weatheryou.components.location.RequestBackgroundLocationDialog
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.WeatherDetailsScreen
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalSharedTransitionApi::class,
     ExperimentalMaterial3AdaptiveApi::class
@@ -476,10 +477,13 @@ fun HomeScreen(
                                 beyondViewportPageCount = 3,
                                 modifier = Modifier,
                             ) { page ->
-                                val rawOffset = abs(pagerState.currentPageOffsetFraction - (page - pagerState.currentPage)).coerceIn(0f, 1f)
+                                val pageOffset = remember(pagerState, page) {
+                                    { pagerState.currentPageOffsetFraction - (page - pagerState.currentPage) }
+                                }
                                 val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
                                 val pageModifier = if (isExpressive) {
                                     Modifier.graphicsLayer {
+                                        val rawOffset = abs(pageOffset()).coerceIn(0f, 1f)
                                         val s = 1f - rawOffset * 0.055f
                                         scaleX = s
                                         scaleY = s
@@ -494,9 +498,10 @@ fun HomeScreen(
                                         clip = rawOffset > 0.005f
                                     }
                                 } else {
-                                    Modifier.alpha(1f - rawOffset * 0.7f)
+                                    Modifier.graphicsLayer { alpha = 1f - abs(pageOffset()).coerceIn(0f, 1f) * 0.7f }
                                 }
                                 homeUiState.locationsList.getOrNull(page)?.let {
+                                    CompositionLocalProvider(LocalPagerMotionOffset provides pageOffset) {
                                     WeatherDetailsScreen(
                                         weatherLocation = it,
                                         isUpdating = homeUiState.isRefreshingLocations,
@@ -523,6 +528,7 @@ fun HomeScreen(
                                         nativeAdSlot = detailsNativeAdSlot,
                                         modifier = pageModifier,
                                     )
+                                    }
                                 }
                             }
                             val activeToolbarLocation = homeUiState.locationsList.getOrNull(pagerState.currentPage)

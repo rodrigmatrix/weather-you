@@ -869,6 +869,7 @@ private fun WearFiveDayForecastCard(
                 val startFrac = ((day.minTemperature - weekMin) / weekSpan).toFloat().coerceIn(0f, 0.85f)
                 val endFrac = ((day.maxTemperature - weekMin) / weekSpan).toFloat().coerceIn(startFrac + 0.12f, 1f)
 
+                val reveal = rememberWearReveal(day.dateTime, index)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
@@ -932,7 +933,7 @@ private fun WearFiveDayForecastCard(
                                 ),
                             ),
                             start = Offset(pad + startFrac * span, cy),
-                            end = Offset(pad + endFrac * span, cy),
+                            end = Offset(pad + (startFrac + (endFrac - startFrac) * reveal.value).coerceIn(0f, 1f) * span, cy),
                             strokeWidth = stroke,
                             cap = StrokeCap.Round,
                         )
@@ -1105,6 +1106,7 @@ private fun WearAirQualityCard(
         5 -> "Very Unhealthy" to Color(0xFFC084FC)
         else -> "Hazardous" to Color(0xFFEF4444)
     }
+    val reveal = rememberWearReveal(airQuality.usEpaIndex)
     val markerFraction = ((airQuality.usEpaIndex - 1).coerceIn(0, 5) / 5f).coerceIn(0.04f, 0.96f)
 
     Card(
@@ -1189,7 +1191,7 @@ private fun WearAirQualityCard(
                 strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
-            val dotX = pad + markerFraction * (size.width - pad * 2f)
+            val dotX = pad + (markerFraction * reveal.value).coerceIn(0f, 1f) * (size.width - pad * 2f)
             drawCircle(
                 color = Color.White,
                 radius = 3.5.dp.toPx(),

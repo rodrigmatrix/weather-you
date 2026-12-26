@@ -4,9 +4,6 @@ import android.app.Activity
 import android.content.ContextWrapper
 import android.os.Build
 import android.view.HapticFeedbackConstants
-import androidx.core.view.WindowCompat
-import androidx.compose.runtime.DisposableEffect
-import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -26,12 +23,12 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -41,12 +38,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveAirQualityCard
-import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveForecastLens
-import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
-import com.rodrigmatrix.weatheryou.components.theme.ColorMode
-import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,9 +55,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveAirQualityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveCloudCoverCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveEntranceRegistry
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveFeelsLikeCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveForecastLens
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHeroWeather
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHourlyForecastCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHumidityCard
@@ -78,6 +76,10 @@ import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveUvIndexCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveVisibilityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWindCard
+import com.rodrigmatrix.weatheryou.components.expressive.LocalExpressiveEntranceRegistry
+import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
+import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
+import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
@@ -86,9 +88,11 @@ import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCard
+import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ConditionType
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.TemperatureType
+import kotlinx.coroutines.delay
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
@@ -202,7 +206,12 @@ fun ExpressiveWeatherDetailsContent(
         WeatherYouTheme.colorMode != ColorMode.Default
     val pullToRefreshState = rememberPullToRefreshState()
 
-    CompositionLocalProvider(LocalIsRaining provides (isRaining && showSkyBackdrop)) {
+    val entranceRegistry = remember(weatherLocation.id) { ExpressiveEntranceRegistry() }
+
+    CompositionLocalProvider(
+        LocalIsRaining provides (isRaining && showSkyBackdrop),
+        LocalExpressiveEntranceRegistry provides entranceRegistry,
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -264,51 +273,28 @@ fun ExpressiveWeatherDetailsContent(
             onRefresh()
         }
 
-        val pullFraction = pullToRefreshState.distanceFraction.coerceIn(0f, 1.4f)
-        val isPullingOrRefreshing = showRefreshAnimation || pullFraction > 0.02f
-        val contentPullOffset by animateDpAsState(
-            targetValue = when {
-                showRefreshAnimation -> 58.dp
-                pullFraction > 0.02f -> (pullFraction.coerceAtMost(1.2f) * 58f).dp
-                else -> 0.dp
-            },
-            animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f),
-            label = "ptrContentOffset",
+        // Ripple the sections once when the refreshed data settles in
+        LaunchedEffect(showRefreshAnimation) {
+            if (!showRefreshAnimation && userRefreshTriggerId > 0) entranceRegistry.settle()
+        }
+
+        // The pull tracks the finger 1:1; the spring only holds and releases the refreshing state.
+        val refreshHold = animateFloatAsState(
+            targetValue = if (showRefreshAnimation) 1f else 0f,
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 340f),
+            label = "ptrRefreshHold",
         )
-        val indicatorScale by animateFloatAsState(
-            targetValue = when {
-                showRefreshAnimation -> 1f
-                pullFraction > 0.02f -> (0.4f + 0.6f * pullFraction.coerceAtMost(1f))
-                else -> 0.4f
-            },
-            animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-            label = "ptrIndicatorScale",
-        )
-        val indicatorAlpha by animateFloatAsState(
-            targetValue = if (isPullingOrRefreshing) {
-                if (showRefreshAnimation) 1f else pullFraction.coerceIn(0f, 1f)
-            } else {
-                0f
-            },
-            animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
-            label = "ptrIndicatorAlpha",
-        )
-        val indicatorOffsetY by animateDpAsState(
-            targetValue = when {
-                showRefreshAnimation -> 8.dp
-                pullFraction > 0.02f -> (-28f + 36f * pullFraction.coerceAtMost(1f)).dp
-                else -> (-44).dp
-            },
-            animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-            label = "ptrIndicatorOffsetY",
-        )
+        val pullReveal = {
+            maxOf(pullToRefreshState.distanceFraction.coerceIn(0f, 1.25f), refreshHold.value)
+        }
+        val isIndicatorVisible by remember { derivedStateOf { pullReveal() > 0.02f } }
 
         PullToRefreshBox(
             state = pullToRefreshState,
             isRefreshing = showRefreshAnimation,
             onRefresh = triggerUserRefresh,
             indicator = {
-                if (indicatorAlpha > 0.01f) {
+                if (isIndicatorVisible) {
                     val pillBg = if (showSkyBackdrop) {
                         Color(0xE00C182E)
                     } else {
@@ -329,17 +315,28 @@ fun ExpressiveWeatherDetailsContent(
                             .padding(top = statusBarHeight)
                             .size(48.dp)
                             .graphicsLayer {
-                                translationY = indicatorOffsetY.toPx()
-                                scaleX = indicatorScale
-                                scaleY = indicatorScale
-                                alpha = indicatorAlpha
+                                val reveal = pullReveal()
+                                val scale = 0.4f + 0.6f * reveal
+                                translationY = (-28f + 36f * reveal).dp.toPx()
+                                scaleX = scale
+                                scaleY = scale
+                                alpha = reveal.coerceIn(0f, 1f)
                             },
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            LoadingIndicator(
-                                color = WeatherYouExpressiveTokens.accentColor(),
-                                modifier = Modifier.size(34.dp),
-                            )
+                            if (showRefreshAnimation) {
+                                LoadingIndicator(
+                                    color = WeatherYouExpressiveTokens.accentColor(),
+                                    modifier = Modifier.size(34.dp),
+                                )
+                            } else {
+                                // Polygon morphs with the finger until the refresh threshold
+                                LoadingIndicator(
+                                    progress = { pullReveal().coerceIn(0f, 1f) },
+                                    color = WeatherYouExpressiveTokens.accentColor(),
+                                    modifier = Modifier.size(34.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -359,13 +356,29 @@ fun ExpressiveWeatherDetailsContent(
                     .padding(top = statusBarHeight)
                     .clipToBounds()
                     .graphicsLayer {
-                        translationY = contentPullOffset.toPx()
+                        translationY = pullReveal() * 58.dp.toPx()
                     }
                     .padding(horizontal = horizontalPadding),
             ) {
         // 1. Unboxed Hero Weather Stage (preserves live Lottie WeatherIcon + rolling temp)
         item(span = { GridItemSpan(2) }, key = "expressive_hero") {
-            ExpressiveStaggeredEntrance(index = 0, animationKey = weatherLocation.id) {
+            ExpressiveStaggeredEntrance(
+                index = 0,
+                animationKey = weatherLocation.id,
+                // Hero recedes behind the forecast as it scrolls away
+                modifier = Modifier.graphicsLayer {
+                    val scrolled = if (listState.firstVisibleItemIndex == 0) {
+                        listState.firstVisibleItemScrollOffset.toFloat()
+                    } else {
+                        0f
+                    }
+                    val fraction = (scrolled / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    translationY = scrolled * 0.22f
+                    alpha = 1f - fraction * 0.85f
+                    scaleX = 1f - fraction * 0.08f
+                    scaleY = 1f - fraction * 0.08f
+                },
+            ) {
                 ExpressiveHeroWeather(
                     weatherLocation = weatherLocation,
                     selectedHour = selectedHour,
@@ -478,17 +491,17 @@ fun ExpressiveWeatherDetailsContent(
         }
 
         // 6. Reorderable 2-Column Expressive Metric Instruments Grid
-        items(
+        itemsIndexed(
             items = metricCards,
-            span = { item ->
+            span = { _, item ->
                 if (item == WeatherCard.CloudCover || item == WeatherCard.Moon) {
                     GridItemSpan(2)
                 } else {
                     GridItemSpan(1)
                 }
             },
-            key = { item -> item.name },
-        ) { item ->
+            key = { _, item -> item.name },
+        ) { metricIndex, item ->
             ReorderableItem(
                 state = reorderableLazyListState,
                 key = item.name,
@@ -520,6 +533,12 @@ fun ExpressiveWeatherDetailsContent(
                         },
                     )
                     .scale(scale)
+                    .expressiveSectionMotion(
+                        index = metricIndex % 2,
+                        animationKey = weatherLocation.id,
+                        entranceKey = item.name,
+                        cascadeIndex = metricIndex % 2 + 1,
+                    )
 
                 when (item) {
                     WeatherCard.UvIndex -> ExpressiveUvIndexCard(

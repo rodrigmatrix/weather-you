@@ -1,15 +1,17 @@
 package com.rodrigmatrix.weatheryou.components.expressive
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -59,6 +62,7 @@ import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -110,21 +114,11 @@ fun ExpressiveHeroWeather(
         }
     }
 
-    // Rolling temperature counter + M3E spring scale pop
-    val rollingTemp = remember { Animatable(targetDisplayTemp - 5f) }
+    // M3E spring pop that accompanies the rolling digits
     val tempScale = remember { Animatable(1f) }
-    val fastSpatial = WeatherYouExpressiveTokens.fastSpatialSpec<Float>()
-
     LaunchedEffect(targetDisplayTemp, weatherLocation.id) {
-        tempScale.snapTo(0.90f)
-        tempScale.animateTo(1.06f, animationSpec = fastSpatial)
-        tempScale.animateTo(1f, animationSpec = fastSpatial)
-    }
-    LaunchedEffect(targetDisplayTemp, weatherLocation.id) {
-        rollingTemp.animateTo(
-            targetValue = targetDisplayTemp,
-            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-        )
+        tempScale.snapTo(0.92f)
+        tempScale.animateTo(1f, animationSpec = spring(dampingRatio = 0.42f, stiffness = 380f))
     }
 
     Column(
@@ -203,22 +197,24 @@ fun ExpressiveHeroWeather(
                     }
 
                     if (onRefreshClick != null) {
-                        val refreshRotation = if (isUpdating) {
-                            val spinTransition = rememberInfiniteTransition(label = "heroRefreshSpin")
-                            val angle by spinTransition.animateFloat(
-                                initialValue = 0f,
-                                targetValue = 360f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(durationMillis = 900, easing = LinearEasing),
-                                    repeatMode = RepeatMode.Restart,
-                                ),
-                                label = "heroRefreshAngle",
-                            )
-                            angle
-                        } else {
-                            0f
+                        // Spins while updating, then coasts to the next full turn instead of snapping back
+                        val refreshRotation = remember { Animatable(0f) }
+                        LaunchedEffect(isUpdating) {
+                            if (isUpdating) {
+                                while (isExpressiveMotionEnabled()) {
+                                    refreshRotation.animateTo(
+                                        targetValue = refreshRotation.value + 360f,
+                                        animationSpec = tween(durationMillis = 900, easing = LinearEasing),
+                                    )
+                                }
+                            } else if (refreshRotation.value != 0f) {
+                                refreshRotation.animateTo(
+                                    targetValue = ceil(refreshRotation.value / 360f) * 360f,
+                                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 140f),
+                                )
+                                refreshRotation.snapTo(0f)
+                            }
                         }
-
                         val refreshInteractionSource = remember { MutableInteractionSource() }
                         val isRefreshFocused by refreshInteractionSource.collectIsFocusedAsState()
                         val refreshScale by animateFloatAsState(
@@ -250,7 +246,7 @@ fun ExpressiveHeroWeather(
                                 modifier = Modifier
                                     .padding(8.dp)
                                     .size(18.dp)
-                                    .graphicsLayer { rotationZ = refreshRotation },
+                                    .graphicsLayer { rotationZ = refreshRotation.value },
                             )
                         }
                     }
@@ -266,17 +262,17 @@ fun ExpressiveHeroWeather(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = "${rollingTemp.value.roundToInt()}°",
+            ExpressiveRollingNumber(
+                value = targetDisplayTemp.roundToInt(),
                 color = primaryColor,
                 style = if (compact) {
                     WeatherYouExpressiveTokens.CompactHeroTemperatureStyle
                 } else {
                     WeatherYouExpressiveTokens.HeroTemperatureStyle
                 },
-                maxLines = 1,
                 modifier = Modifier.graphicsLayer {
                     val s = tempScale.value
+                    transformOrigin = TransformOrigin(0f, 0.6f)
                     scaleX = s
                     scaleY = s
                 },
@@ -308,15 +304,25 @@ fun ExpressiveHeroWeather(
 
         Spacer(Modifier.height(6.dp))
 
-        Text(
-            text = conditionText,
-            color = primaryColor,
-            fontSize = if (compact) 15.sp else 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        AnimatedContent(
+            targetState = conditionText,
+            transitionSpec = {
+                (slideInVertically { it / 2 } + fadeIn()) togetherWith
+                    (slideOutVertically { -it / 2 } + fadeOut())
+            },
+            label = "heroCondition",
             modifier = Modifier.fillMaxWidth(),
-        )
+        ) { condition ->
+            Text(
+                text = condition,
+                color = primaryColor,
+                fontSize = if (compact) 15.sp else 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         Spacer(Modifier.height(4.dp))
 

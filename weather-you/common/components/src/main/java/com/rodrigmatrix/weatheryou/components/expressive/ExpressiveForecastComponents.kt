@@ -1,14 +1,18 @@
 package com.rodrigmatrix.weatheryou.components.expressive
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -18,6 +22,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,8 +61,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -77,6 +85,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
@@ -95,8 +104,9 @@ import com.rodrigmatrix.weatheryou.domain.model.NextHourForecast
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.weathericons.R as IconsR
-import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * Synchronized 3-mode forecast lens shared between [ExpressiveHourlyForecastCard]
@@ -250,6 +260,17 @@ fun ExpressiveHourlyForecastCard(
     val trackColor = WeatherYouExpressiveTokens.trackColor()
 
     val hourlyListState = rememberLazyListState()
+    // Keep the selected hour on screen, e.g. when a refresh resets the preview back to "Now"
+    LaunchedEffect(selectedIndex) {
+        val layout = hourlyListState.layoutInfo
+        val slot = layout.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
+        val isFullyVisible = slot != null &&
+            slot.offset >= layout.viewportStartOffset &&
+            slot.offset + slot.size <= layout.viewportEndOffset
+        if (layout.visibleItemsInfo.isNotEmpty() && !isFullyVisible) {
+            hourlyListState.animateScrollToItem((selectedIndex - 1).coerceAtLeast(0))
+        }
+    }
     val hourlyTemps = remember(hoursList) { hoursList.map { it.temperature } }
     val maxWind = remember(hoursList) {
         (hoursList.maxOfOrNull { it.windSpeed } ?: 30.0).coerceAtLeast(15.0)
@@ -364,7 +385,23 @@ fun ExpressiveHourlyForecastCard(
         // Connected trend curve aligned 1:1 with the visible hourly column centers
         val slotWidthDp = 62.dp
         val slotSpacingDp = 6.dp
-        if (lens == ExpressiveForecastLens.Conditions && hourlyTemps.size >= 2) {
+        // Leading edge arrives first, trailing edge catches up: the pill stretches toward its target
+        val pillLead = animateFloatAsState(
+            targetValue = selectedIndex.toFloat(),
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 620f),
+            label = "hourPillLead",
+        )
+        val pillTrail = animateFloatAsState(
+            targetValue = selectedIndex.toFloat(),
+            animationSpec = spring(dampingRatio = 0.68f, stiffness = 230f),
+            label = "hourPillTrail",
+        )
+        AnimatedVisibility(
+            visible = lens == ExpressiveForecastLens.Conditions && hourlyTemps.size >= 2,
+            enter = expandVertically(WeatherYouExpressiveTokens.defaultSpatialSpec()) + fadeIn(),
+            exit = shrinkVertically(WeatherYouExpressiveTokens.defaultSpatialSpec()) + fadeOut(),
+        ) {
+            Column {
             val minT = remember(hourlyTemps) { hourlyTemps.minOrNull() ?: 0.0 }
             val maxT = remember(hourlyTemps) { hourlyTemps.maxOrNull() ?: 1.0 }
             val span = (maxT - minT).takeIf { it > 0.1 } ?: 1.0
@@ -402,44 +439,75 @@ fun ExpressiveHourlyForecastCard(
                     color = accentColor,
                     style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round),
                 )
-                points.forEachIndexed { idx, pt ->
+                points.forEach { pt ->
                     if (pt.x in -12.dp.toPx()..(size.width + 12.dp.toPx())) {
-                        val isSel = idx == selectedIndex
                         drawCircle(
-                            color = if (isSel) accentColor else primaryColor.copy(alpha = 0.55f),
-                            radius = if (isSel) 4.dp.toPx() else 2.2.dp.toPx(),
+                            color = primaryColor.copy(alpha = 0.55f),
+                            radius = 2.2.dp.toPx(),
                             center = pt,
                         )
                     }
                 }
+                // Selected marker rides the curve between hours
+                val markerIndex = pillLead.value.coerceIn(0f, points.lastIndex.toFloat())
+                val marker = Offset(
+                    x = markerIndex * stridePx + itemWidthPx / 2f - scrollOffsetPx,
+                    y = smoothCurveValueAt(points.map { it.y }, markerIndex / points.lastIndex),
+                )
+                drawCircle(color = accentColor.copy(alpha = 0.28f), radius = 7.dp.toPx(), center = marker)
+                drawCircle(color = accentColor, radius = 4.dp.toPx(), center = marker)
             }
             Spacer(Modifier.height(6.dp))
+            }
         }
 
         LazyRow(
             state = hourlyListState,
             horizontalArrangement = Arrangement.spacedBy(slotSpacingDp),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clipToBounds()
+                .drawBehind {
+                    val stridePx = (slotWidthDp + slotSpacingDp).toPx()
+                    val scrollPx = hourlyListState.firstVisibleItemIndex * stridePx +
+                        hourlyListState.firstVisibleItemScrollOffset
+                    val from = minOf(pillLead.value, pillTrail.value)
+                    val stretch = abs(pillLead.value - pillTrail.value)
+                    val pillWidth = slotWidthDp.toPx() + stretch * stridePx
+                    val start = from * stridePx - scrollPx
+                    // Thins slightly while stretched, like a droplet being pulled
+                    val inset = stretch.coerceAtMost(3f) * 3.dp.toPx()
+                    val pillHeight = size.height - inset * 2f
+                    drawRoundRect(
+                        color = highlightColor,
+                        topLeft = Offset(
+                            x = if (layoutDirection == LayoutDirection.Rtl) size.width - start - pillWidth else start,
+                            y = inset,
+                        ),
+                        size = Size(pillWidth, pillHeight),
+                        cornerRadius = CornerRadius(24.dp.toPx()),
+                    )
+                },
         ) {
             itemsIndexed(hoursList) { index, hour ->
                 val isSelected = index == selectedIndex
                 val slotInteractionSource = remember { MutableInteractionSource() }
                 val isSlotFocused by slotInteractionSource.collectIsFocusedAsState()
+                val isSlotPressed by slotInteractionSource.collectIsPressedAsState()
                 val slotScale by animateFloatAsState(
-                    targetValue = if (isSlotFocused) 1.04f else 1f,
+                    targetValue = when {
+                        isSlotPressed -> 0.92f
+                        isSlotFocused -> 1.04f
+                        else -> 1f
+                    },
                     animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                    label = "hourSlotFocusScale_$index",
+                    label = "hourSlotScale_$index",
                 )
-                val pillRadius by animateDpAsState(
-                    targetValue = if (isSelected) 24.dp else 16.dp,
-                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                    label = "hourPillRadius_$index",
-                )
-                val slotShape = RoundedCornerShape(pillRadius)
-                val pillBg = when {
-                    isSelected -> highlightColor
-                    isSlotFocused -> highlightColor.copy(alpha = 0.55f)
-                    else -> Color.Transparent
+                val slotShape = RoundedCornerShape(24.dp)
+                val pillBg = if (isSlotFocused && !isSelected) {
+                    highlightColor.copy(alpha = 0.55f)
+                } else {
+                    Color.Transparent
                 }
 
                 Column(
@@ -479,7 +547,15 @@ fun ExpressiveHourlyForecastCard(
                     AnimatedContent(
                         targetState = lens,
                         transitionSpec = {
-                            (fadeIn(tween(240)) + scaleIn(initialScale = 0.90f, animationSpec = tween(240))) togetherWith
+                            // Wave across the visible hours when the lens changes
+                            val wave = (index - hourlyListState.firstVisibleItemIndex).coerceIn(0, 7) * 28
+                            (
+                                fadeIn(tween(200, delayMillis = wave)) +
+                                    scaleIn(
+                                        initialScale = 0.6f,
+                                        animationSpec = tween(380, delayMillis = wave, easing = ExpressiveOvershootEasing),
+                                    )
+                                ) togetherWith
                                 (fadeOut(tween(150)) + scaleOut(targetScale = 0.92f, animationSpec = tween(150)))
                         },
                         label = "hourlyCellLens_$index",
@@ -631,6 +707,25 @@ private fun ExpressiveForecastLensSwitcher(
     val haptic = LocalHapticFeedback.current
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val accentColor = WeatherYouExpressiveTokens.accentColor()
+    val thumbLead = animateFloatAsState(
+        targetValue = selected.ordinal.toFloat(),
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 700f),
+        label = "lensThumbLead",
+    )
+    val thumbTrail = animateFloatAsState(
+        targetValue = selected.ordinal.toFloat(),
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f),
+        label = "lensThumbTrail",
+    )
+    val thumbColor = animateColorAsState(
+        targetValue = when (selected) {
+            ExpressiveForecastLens.Conditions -> accentColor
+            ExpressiveForecastLens.Precipitation -> Color(0xFF38BDF8)
+            ExpressiveForecastLens.Wind -> Color(0xFF2DD4BF)
+        },
+        animationSpec = tween(260),
+        label = "lensThumbColor",
+    )
 
     Surface(
         shape = CircleShape,
@@ -641,7 +736,22 @@ private fun ExpressiveForecastLensSwitcher(
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(3.dp),
+            modifier = Modifier
+                .padding(3.dp)
+                .drawBehind {
+                    val stride = 40.dp.toPx()
+                    val start = minOf(thumbLead.value, thumbTrail.value) * stride
+                    val width = 38.dp.toPx() + abs(thumbLead.value - thumbTrail.value) * stride
+                    drawRoundRect(
+                        color = thumbColor.value,
+                        topLeft = Offset(
+                            if (layoutDirection == LayoutDirection.Rtl) size.width - start - width else start,
+                            0f,
+                        ),
+                        size = Size(width, size.height),
+                        cornerRadius = CornerRadius(size.height / 2f),
+                    )
+                },
         ) {
             listOf(
                 Triple(ExpressiveForecastLens.Conditions, Icons.Rounded.WbSunny, "Conditions"),
@@ -655,16 +765,6 @@ private fun ExpressiveForecastLensSwitcher(
                     targetValue = if (isLensFocused) 1.04f else 1f,
                     animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
                     label = "lensFocusScale_${lens.name}",
-                )
-                val activeBg = when (lens) {
-                    ExpressiveForecastLens.Conditions -> accentColor
-                    ExpressiveForecastLens.Precipitation -> Color(0xFF38BDF8)
-                    ExpressiveForecastLens.Wind -> Color(0xFF2DD4BF)
-                }
-                val bg by animateColorAsState(
-                    targetValue = if (isSelected) activeBg else Color.Transparent,
-                    animationSpec = tween(220),
-                    label = "lensBg_${lens.name}",
                 )
                 val tint by animateColorAsState(
                     targetValue = if (isSelected) Color(0xFF0E1726) else primaryColor.copy(alpha = 0.72f),
@@ -686,7 +786,6 @@ private fun ExpressiveForecastLensSwitcher(
                             scaleY = lensFocusScale
                         }
                         .clip(CircleShape)
-                        .background(bg)
                         .then(
                             if (isLensFocused) {
                                 Modifier.border(2.dp, accentColor.copy(alpha = 0.92f), CircleShape)
@@ -838,7 +937,13 @@ fun ExpressiveTenDayForecastCard(
                     AnimatedContent(
                         targetState = lens,
                         transitionSpec = {
-                            fadeIn(tween(240)) togetherWith fadeOut(tween(160))
+                            val wave = index * 24
+                            (
+                                fadeIn(tween(220, delayMillis = wave)) +
+                                    slideInHorizontally(
+                                        tween(360, delayMillis = wave, easing = ExpressiveOvershootEasing),
+                                    ) { it / 12 }
+                                ) togetherWith fadeOut(tween(140))
                         },
                         modifier = Modifier.weight(1f),
                         label = "tenDayRowLens_$index",

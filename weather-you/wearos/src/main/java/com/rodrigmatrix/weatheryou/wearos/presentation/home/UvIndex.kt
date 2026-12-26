@@ -1,8 +1,5 @@
 package com.rodrigmatrix.weatheryou.wearos.presentation.home
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -58,11 +54,8 @@ fun UvIndex(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val uvFraction by animateFloatAsState(
-        targetValue = (uvIndex / 11.0).toFloat().coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
-        label = "wearUvFraction",
-    )
+    val targetUvFraction = (uvIndex / 11.0).toFloat().coerceIn(0f, 1f)
+    val reveal = rememberWearReveal(uvIndex)
     val severityRes = uvIndex.roundToInt().coerceIn(0, 10).uvIndexStringRes()
 
     Card(
@@ -141,6 +134,7 @@ fun UvIndex(
                 strokeWidth = barStroke,
                 cap = StrokeCap.Round,
             )
+            val uvFraction = (targetUvFraction * reveal.value).coerceIn(0f, 1f)
             val dotX = pad + uvFraction * (size.width - pad * 2f)
             drawCircle(
                 color = Color.White.copy(alpha = 0.35f),

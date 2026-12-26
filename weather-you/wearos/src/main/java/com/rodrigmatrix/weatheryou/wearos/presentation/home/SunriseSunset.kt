@@ -88,6 +88,8 @@ fun SunriseSunset(
         (currentTime.millisOfDay / millisPerDay).coerceIn(0f, 1f)
     }
 
+    val reveal = rememberWearReveal(sunrise)
+
     fun solarElevation(t: Float): Float =
         ((cos(2.0 * PI * (t - noonFrac)).toFloat() - cosThreshold) / normDenom).coerceIn(-1f, 1f)
 
@@ -130,6 +132,8 @@ fun SunriseSunset(
                 .height(28.dp),
         ) {
             val w = size.width
+            // Sun climbs from sunrise to its current position
+            val sunFrac = (sunriseFrac + (currentFrac - sunriseFrac) * reveal.value).coerceIn(0f, 1f)
             val h = size.height
             val horizonY = h * 0.60f
             val amplitude = min(horizonY - 4.dp.toPx(), h - horizonY - 3.dp.toPx()).coerceAtLeast(4f)
@@ -206,9 +210,9 @@ fun SunriseSunset(
                 center = Offset(sunsetX, horizonY),
             )
 
-            val sunElev = solarElevation(currentFrac)
+            val sunElev = solarElevation(sunFrac)
             val sunCenter = Offset(
-                x = padX + currentFrac * spanW,
+                x = padX + sunFrac * spanW,
                 y = horizonY - sunElev * amplitude,
             )
             if (sunElev >= 0f) {

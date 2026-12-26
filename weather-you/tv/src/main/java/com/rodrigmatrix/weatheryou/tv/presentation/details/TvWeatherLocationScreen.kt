@@ -78,6 +78,7 @@ import com.rodrigmatrix.weatheryou.components.details.VisibilityCardContent
 import com.rodrigmatrix.weatheryou.components.details.WindCardContent
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveAirQualityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveCloudCoverCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveEntranceRegistry
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveFeelsLikeCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveForecastLens
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHeroWeather
@@ -93,7 +94,9 @@ import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveTenDayForecas
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveUvIndexCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveVisibilityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWindCard
+import com.rodrigmatrix.weatheryou.components.expressive.LocalExpressiveEntranceRegistry
 import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
+import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
@@ -168,7 +171,17 @@ fun TvExpressiveWeatherDetailsPane(
     val isRaining = activeCondition in TV_RAINING_CONDITIONS
     val showSkyBackdrop = WeatherYouTheme.themeSettings.showWeatherAnimations
 
-    CompositionLocalProvider(LocalIsRaining provides (isRaining && showSkyBackdrop)) {
+    val entranceRegistry = remember(weatherLocation.id) { ExpressiveEntranceRegistry() }
+    var wasRefreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(isRefreshing) {
+        if (wasRefreshing && !isRefreshing) entranceRegistry.settle()
+        wasRefreshing = isRefreshing
+    }
+
+    CompositionLocalProvider(
+        LocalIsRaining provides (isRaining && showSkyBackdrop),
+        LocalExpressiveEntranceRegistry provides entranceRegistry,
+    ) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = gridState,
@@ -290,7 +303,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.UvIndex, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(0, weatherLocation.id, entranceKey = "metric_1")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -304,7 +319,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.Wind, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(1, weatherLocation.id, entranceKey = "metric_2")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -318,7 +335,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.SunriseSunset, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(0, weatherLocation.id, entranceKey = "metric_3")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -331,7 +350,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.Humidity, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(1, weatherLocation.id, entranceKey = "metric_4")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -344,7 +365,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.Pressure, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(0, weatherLocation.id, entranceKey = "metric_5")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -357,7 +380,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.Visibility, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(1, weatherLocation.id, entranceKey = "metric_6")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -370,7 +395,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.Conditions, TemperatureType.FeelsLike)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(0, weatherLocation.id, entranceKey = "metric_7")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -384,7 +411,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.Precipitation, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(1, weatherLocation.id, entranceKey = "metric_8")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
@@ -398,7 +427,9 @@ fun TvExpressiveWeatherDetailsPane(
                             onOpenConditions(it, ConditionType.Moon, TemperatureType.Actual)
                         }
                     },
-                    modifier = Modifier.tvExpressiveFocusRing(),
+                    modifier = Modifier
+                        .expressiveSectionMotion(0, weatherLocation.id, entranceKey = "metric_9")
+                        .tvExpressiveFocusRing(),
                 )
             }
 
