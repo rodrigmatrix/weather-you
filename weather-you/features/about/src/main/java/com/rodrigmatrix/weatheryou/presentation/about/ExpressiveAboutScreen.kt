@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,8 +35,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -50,13 +54,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices.PIXEL_C
 import androidx.compose.ui.tooling.preview.Preview
@@ -89,6 +93,23 @@ fun ExpressiveAboutScreen(
 ) {
     val context = LocalContext.current
     val colors = WeatherYouTheme.colorScheme
+    val fallbackAppName = stringResource(Strings.string.app_name)
+    val appDisplayName = remember(context, fallbackAppName) {
+        val resolvedLabel = runCatching {
+            context.applicationInfo.loadLabel(context.packageManager)
+                .toString()
+                .trim()
+                .takeIf { it.isNotBlank() }
+        }.getOrNull() ?: fallbackAppName
+        val isDebugPackage = runCatching {
+            context.packageName.endsWith(".debug")
+        }.getOrDefault(false)
+        if (isDebugPackage && !resolvedLabel.contains("Debug", ignoreCase = true)) {
+            "(Debug) $resolvedLabel"
+        } else {
+            resolvedLabel
+        }
+    }
     val versionLabel = remember(context) {
         runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -97,7 +118,7 @@ fun ExpressiveAboutScreen(
                 ?.trim()
                 ?.takeIf { it.isNotBlank() }
                 ?.let { "Version $it" }
-        }.getOrNull() ?: "Weather You"
+        }.getOrNull() ?: "Version 6.0.0"
     }
 
     val openUrl: (String) -> Unit = { url ->
@@ -132,116 +153,27 @@ fun ExpressiveAboutScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Expressive Brand Hero Card
+        // Section 1: WeatherYou Plus Hero (Phone Paywall or TV Upgrade Card)
         AboutStaggeredSection(index = 1) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = colors.surfaceContainerLow,
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    colors.primaryContainer.copy(alpha = 0.42f),
-                                    colors.surfaceContainerLow,
-                                ),
-                            ),
-                        )
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(92.dp)
-                                .clip(CircleShape)
-                                .background(colors.primaryContainer)
-                                .border(
-                                    width = 3.dp,
-                                    color = colors.primary,
-                                    shape = CircleShape,
-                                )
-                                .padding(4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_about),
-                                contentDescription = stringResource(Strings.string.image_of_developer),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape),
-                            )
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Text(
-                            text = stringResource(Strings.string.app_name),
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                            lineHeight = 30.sp,
-                            letterSpacing = (-0.4).sp,
-                            color = colors.onSurface,
-                            textAlign = TextAlign.Center,
-                        )
-
-                        Spacer(Modifier.height(6.dp))
-
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.primaryContainer,
-                            contentColor = colors.onPrimaryContainer,
-                        ) {
-                            Text(
-                                text = versionLabel,
-                                style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                            )
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Text(
-                            text = stringResource(Strings.string.developed_by),
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            lineHeight = 22.sp,
-                            color = colors.onSurface,
-                            textAlign = TextAlign.Center,
-                        )
-
-                        Spacer(Modifier.height(4.dp))
-
-                        Text(
-                            text = stringResource(Strings.string.about_description),
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = colors.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+            if (showTvDonationNotice) {
+                TvWeatherYouPlusHeroCard()
+                Spacer(Modifier.height(20.dp))
             }
+            donationContent()
         }
 
-        Spacer(Modifier.height(20.dp))
-
-        // Segmented Action Group: Social Links
+        // Section 2: Compact Developer & App Info Card
         AboutStaggeredSection(index = 2) {
+            DeveloperInfoCard(
+                appDisplayName = appDisplayName,
+                versionLabel = versionLabel,
+            )
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        // Section 3: Segmented Action Group — Connect
+        AboutStaggeredSection(index = 3) {
             AboutSectionHeader(title = stringResource(Strings.string.about_connect))
             val socials = SocialNetwork.entries
             Column(
@@ -288,10 +220,10 @@ fun ExpressiveAboutScreen(
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(22.dp))
 
-        // Segmented Action Group: Project & Weather Attribution
-        AboutStaggeredSection(index = 3) {
+        // Section 4: Segmented Action Group — Project & Weather Attribution
+        AboutStaggeredSection(index = 4) {
             AboutSectionHeader(title = stringResource(Strings.string.about_project_and_data))
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -324,59 +256,234 @@ fun ExpressiveAboutScreen(
             }
         }
 
-        // TV Donation Notice (when applicable)
-        if (showTvDonationNotice) {
-            Spacer(Modifier.height(24.dp))
-            AboutStaggeredSection(index = 4) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = colors.tertiaryContainer.copy(alpha = 0.65f),
-                    contentColor = colors.onTertiaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Spacer(Modifier.height(120.dp + navBarBottom))
+    }
+}
+
+@Composable
+private fun TvWeatherYouPlusHeroCard() {
+    val colors = WeatherYouTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            colors.primaryContainer.copy(alpha = 0.55f),
+                            colors.surfaceContainerLow,
+                        ),
+                    ),
+                )
+                .padding(20.dp),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.primary,
+                        contentColor = colors.onPrimary,
+                        modifier = Modifier.size(46.dp),
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.tertiary,
-                            contentColor = colors.onTertiary,
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Favorite,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.WorkspacePremium,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         Text(
-                            text = stringResource(R.string.tv_donation_notice),
+                            text = stringResource(Strings.string.plus_brand_name),
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 21.sp,
+                            lineHeight = 26.sp,
+                            letterSpacing = (-0.3).sp,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            text = stringResource(Strings.string.tv_plus_sync_note),
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = colors.onTertiaryContainer,
-                            modifier = Modifier.weight(1f),
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = colors.onSurfaceVariant,
                         )
                     }
                 }
+
+                Text(
+                    text = stringResource(Strings.string.tv_plus_hero_description),
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 14.sp,
+                    lineHeight = 21.sp,
+                    color = colors.onSurface,
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvPlusHighlightRow(
+                        icon = Icons.Rounded.LocationOn,
+                        text = stringResource(Strings.string.tv_plus_tier_subscription),
+                    )
+                    TvPlusHighlightRow(
+                        icon = Icons.Rounded.Verified,
+                        text = stringResource(Strings.string.tv_plus_tier_lifetime),
+                    )
+                    TvPlusHighlightRow(
+                        icon = Icons.Rounded.Devices,
+                        text = stringResource(Strings.string.plus_benefit_multi_device),
+                    )
+                }
             }
         }
+    }
+}
 
-        // Preserved donation slot
-        Spacer(Modifier.height(16.dp))
-        AboutStaggeredSection(index = 5) {
-            donationContent()
+@Composable
+private fun TvPlusHighlightRow(
+    icon: ImageVector,
+    text: String,
+) {
+    val colors = WeatherYouTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
+            modifier = Modifier.size(30.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
+        Text(
+            text = text,
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            color = colors.onSurface,
+        )
+    }
+}
 
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Spacer(Modifier.height(120.dp + navBarBottom))
+@Composable
+private fun DeveloperInfoCard(
+    appDisplayName: String,
+    versionLabel: String,
+) {
+    val colors = WeatherYouTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(colors.primaryContainer)
+                    .border(
+                        width = 2.dp,
+                        color = colors.primary,
+                        shape = CircleShape,
+                    )
+                    .padding(3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_about),
+                    contentDescription = stringResource(Strings.string.image_of_developer),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = appDisplayName,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        letterSpacing = (-0.2).sp,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    ) {
+                        Text(
+                            text = versionLabel,
+                            style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(Strings.string.developed_by),
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

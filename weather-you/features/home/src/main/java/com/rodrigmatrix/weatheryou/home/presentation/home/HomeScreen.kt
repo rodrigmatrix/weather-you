@@ -172,6 +172,8 @@ fun HomeScreen(
     onUpdateWidgets: () -> Unit,
     animatedVisibilityScope: AnimatedVisibilityScope,
     sharedTransitionScope: SharedTransitionScope,
+    homeNativeAdSlot: @Composable () -> Unit = {},
+    detailsNativeAdSlot: @Composable () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState {
@@ -242,6 +244,8 @@ fun HomeScreen(
         onNavigateToLocation = onNavigateToLocation,
         animatedVisibilityScope = animatedVisibilityScope,
         sharedTransitionScope = sharedTransitionScope,
+        homeNativeAdSlot = homeNativeAdSlot,
+        detailsNativeAdSlot = detailsNativeAdSlot,
     )
 
     LaunchedEffect(navigator) {
@@ -290,6 +294,7 @@ fun WeatherLocationsListScreen(
     animatedVisibilityScope: AnimatedVisibilityScope,
     sharedTransitionScope: SharedTransitionScope,
     modifier: Modifier = Modifier,
+    homeNativeAdSlot: @Composable () -> Unit = {},
 ) {
     val pullToRefreshState = rememberPullToRefreshState()
     PullToRefreshBox(
@@ -322,18 +327,33 @@ fun WeatherLocationsListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                 ) {
-                    WeatherLocationList(
-                        weatherLocationList = uiState.locationsList,
-                        particleTick = particleTick,
-                        isRefreshingLocations = uiState.isRefreshingLocations,
-                        selectedLocation = uiState.selectedWeatherLocation,
-                        onItemClick = onItemClick,
-                        onDismiss = onDeleteLocation,
-                        onOrderChanged = onOrderChanged,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        sharedTransitionScope = sharedTransitionScope,
-                        modifier = Modifier,
-                    )
+                    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+                        ExpressiveWeatherLocationList(
+                            weatherLocationList = uiState.locationsList,
+                            isRefreshingLocations = uiState.isRefreshingLocations,
+                            selectedLocation = uiState.selectedWeatherLocation,
+                            onItemClick = onItemClick,
+                            onDismiss = onDeleteLocation,
+                            onOrderChanged = onOrderChanged,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            sharedTransitionScope = sharedTransitionScope,
+                            nativeAdSlot = homeNativeAdSlot,
+                            modifier = Modifier,
+                        )
+                    } else {
+                        WeatherLocationList(
+                            weatherLocationList = uiState.locationsList,
+                            particleTick = particleTick,
+                            isRefreshingLocations = uiState.isRefreshingLocations,
+                            selectedLocation = uiState.selectedWeatherLocation,
+                            onItemClick = onItemClick,
+                            onDismiss = onDeleteLocation,
+                            onOrderChanged = onOrderChanged,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            sharedTransitionScope = sharedTransitionScope,
+                            modifier = Modifier,
+                        )
+                    }
                 }
             }
         }
@@ -359,6 +379,8 @@ fun HomeScreen(
     onNavigateToLocation: (Int) -> Unit,
     animatedVisibilityScope: AnimatedVisibilityScope,
     sharedTransitionScope: SharedTransitionScope,
+    homeNativeAdSlot: @Composable () -> Unit = {},
+    detailsNativeAdSlot: @Composable () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -414,6 +436,7 @@ fun HomeScreen(
                         onNavigateToLocation = onNavigateToLocation,
                         animatedVisibilityScope = animatedVisibilityScope,
                         sharedTransitionScope = sharedTransitionScope,
+                        homeNativeAdSlot = homeNativeAdSlot,
                     )
                 }
             },
@@ -497,6 +520,7 @@ fun HomeScreen(
                                         onSwipeRefresh = onSwipeRefresh,
                                         pageCount = homeUiState.locationsList.size,
                                         currentPage = page,
+                                        nativeAdSlot = detailsNativeAdSlot,
                                         modifier = pageModifier,
                                     )
                                 }

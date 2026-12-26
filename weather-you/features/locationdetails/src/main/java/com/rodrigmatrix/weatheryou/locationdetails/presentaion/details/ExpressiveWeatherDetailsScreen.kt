@@ -119,6 +119,7 @@ fun ExpressiveWeatherDetailsContent(
     alwaysStaticIcons: Boolean = false,
     pageCount: Int = 1,
     currentPage: Int = 0,
+    nativeAdSlot: @Composable () -> Unit = {},
 ) {
     val weatherLocation = viewState.weatherLocation ?: return
     val view = LocalView.current
@@ -634,6 +635,11 @@ fun ExpressiveWeatherDetailsContent(
                     WeatherCard.Hours, WeatherCard.FutureDays -> Unit
                 }
             }
+        }
+
+        // 6b. Non-intrusive Native Ad Slot
+        item(span = { GridItemSpan(2) }, key = "expressive_native_ad") {
+            nativeAdSlot()
         }
 
         // 7. Attribution

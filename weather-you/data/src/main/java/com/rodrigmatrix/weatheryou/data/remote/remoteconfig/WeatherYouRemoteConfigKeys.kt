@@ -8,4 +8,11 @@ object WeatherYouRemoteConfigKeys {
     const val LOCATION_IQ_API_KEY = "location_iq_api_key"
 
     const val WEATHER_PROVIDER = "weather_provider"
+
+    const val PAYWALL_OFFER_VARIANT = "paywall_offer_variant"
+    const val SUBSCRIPTION_LOCATIONS_LIMIT = "subscription_locations_limit"
+    const val LIFETIME_LOCATIONS_LIMIT = "lifetime_locations_limit"
+    const val AD_NATIVE_PLACEMENT = "ad_native_placement"
+    const val NATIVE_AD_UNIT_ID = "native_ad_unit_id"
+    const val TV_SHOW_UPGRADE_BANNER = "tv_show_upgrade_banner"
 }

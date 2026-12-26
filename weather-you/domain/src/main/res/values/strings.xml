@@ -272,4 +272,61 @@
     <string name="dew_point">Dew Point</string>
     <string name="daytime">Daytime</string>
     <string name="overnight">Overnight</string>
+
+    <!-- WeatherYou Plus & Paywall -->
+    <string name="plus_brand_name">WeatherYou Plus</string>
+    <string name="tv_plus_hero_description">Unlock WeatherYou Plus on your Google Play account from your phone to automatically sync across Phone, Android TV, and Wear OS.</string>
+    <string name="tv_plus_tier_subscription">Subscription: up to 20 saved cities</string>
+    <string name="tv_plus_tier_lifetime">One-Time Lifetime: up to 10 saved cities</string>
+    <string name="tv_plus_sync_note">Ad-free experience and Wear OS access included.</string>
+
+    <string name="plus_paywall_sub_title">Upgrade to WeatherYou Plus</string>
+    <string name="plus_paywall_sub_subtitle">Smarter weather across every screen you own.</string>
+    <string name="plus_benefit_locations_sub">Up to 20 saved locations</string>
+    <string name="plus_benefit_locations_free_compare">vs 4 free</string>
+    <string name="plus_benefit_ad_free">Ad-free experience</string>
+    <string name="plus_benefit_multi_device">Sync across Phone, TV &amp; Wear OS</string>
+    <string name="plus_benefit_wear_os">Unlocks the Wear OS app</string>
+    <string name="plus_plan_yearly">Yearly</string>
+    <string name="plus_plan_monthly">Monthly</string>
+    <string name="plus_plan_badge_best_value_trial">Best Value · 7-Day Free Trial</string>
+    <string name="plus_plan_badge_best_value">Best Value</string>
+    <string name="plus_plan_yearly_price_format">%s / year</string>
+    <string name="plus_plan_monthly_price_format">%s / month</string>
+    <string name="plus_plan_yearly_trial_caption">7 days free, then billed annually</string>
+    <string name="plus_plan_yearly_caption">Billed annually</string>
+    <string name="plus_plan_monthly_caption">Billed monthly · Flexible</string>
+    <string name="plus_cta_start_trial">Start 7-Day Free Trial</string>
+    <string name="plus_cta_subscribe">Subscribe Now</string>
+    <string name="plus_renewal_disclosure">Cancel anytime in Google Play. Auto-renews unless canceled.</string>
+
+    <string name="plus_paywall_lifetime_title">WeatherYou Plus — Pay Once</string>
+    <string name="plus_paywall_lifetime_subtitle">One simple purchase. No recurring subscription.</string>
+    <string name="plus_benefit_locations_lifetime">Up to 10 saved locations</string>
+    <string name="plus_benefit_ad_free_forever">Ad-free experience forever</string>
+    <string name="plus_plan_lifetime_label">Lifetime Access</string>
+    <string name="plus_plan_lifetime_badge">Pay Once · Own Forever</string>
+    <string name="plus_plan_lifetime_caption">Single Google Play purchase · No renewals</string>
+    <string name="plus_cta_unlock_forever">Unlock Forever</string>
+    <string name="plus_lifetime_disclosure">One-time purchase via Google Play. No recurring charges.</string>
+
+    <string name="plus_active_sub_title">WeatherYou Plus Active</string>
+    <string name="plus_active_sub_subtitle">Up to 20 saved locations · Ad-free · Synced across Phone, TV &amp; Wear OS</string>
+    <string name="plus_active_lifetime_title">WeatherYou Plus Lifetime</string>
+    <string name="plus_active_lifetime_subtitle">Up to 10 saved locations · Ad-free · Synced across Phone, TV &amp; Wear OS</string>
+    <string name="plus_manage_subscription">Manage Subscription</string>
+    <string name="plus_active_badge">Active</string>
+
+    <string name="plus_restore_purchases">Restore Purchases</string>
+    <string name="plus_loading_plans">Loading plans…</string>
+    <string name="plus_plans_unavailable">Plans are currently unavailable from Google Play. Please try again.</string>
+    <string name="plus_retry">Try again</string>
+    <string name="plus_status_processing">Waiting for Google Play to confirm your purchase…</string>
+    <string name="plus_status_pending">Your payment is pending. WeatherYou Plus will activate once Google Play confirms it.</string>
+    <string name="plus_status_acknowledgement_pending">Google Play could not confirm your purchase yet. Tap Restore Purchases to try again.</string>
+    <string name="plus_status_failed">Google Play couldn\'t complete the purchase. Please try again.</string>
+    <string name="plus_status_restoring">Checking Google Play purchases…</string>
+    <string name="plus_status_restored">Your WeatherYou Plus access has been restored.</string>
+    <string name="plus_status_restore_empty">No previous WeatherYou Plus purchases were found for this Google Play account.</string>
+    <string name="plus_status_restore_failed">Purchases couldn\'t be checked. Check your connection and try again.</string>
 </resources>

@@ -14,11 +14,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationScreen
+import com.rodrigmatrix.weatheryou.ads.ui.ExpressiveNativeAdCard
+import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
 import com.rodrigmatrix.weatheryou.presentation.donation.DonationFeatureContent
@@ -47,6 +50,15 @@ fun SharedTransitionScope.WeatherHomeNavHost(
         modifier = modifier,
     ) {
         composable(HomeEntry.Locations.route) {
+            val navigateToAbout = {
+                navController.navigate(HomeEntry.About.route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
             HomeScreen(
                 navController = navController,
                 homeUiState = homeViewState,
@@ -65,6 +77,19 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                 onUpdateWidgets = onUpdateWidgets,
                 animatedVisibilityScope = this@composable,
                 sharedTransitionScope = this@WeatherHomeNavHost,
+                homeNativeAdSlot = {
+                    ExpressiveNativeAdCard(
+                        placement = NativeAdPlacement.HOME,
+                        onRemoveAdsClick = navigateToAbout,
+                    )
+                },
+                detailsNativeAdSlot = {
+                    ExpressiveNativeAdCard(
+                        placement = NativeAdPlacement.DETAILS,
+                        useGlassStyle = true,
+                        onRemoveAdsClick = navigateToAbout,
+                    )
+                },
             )
         }
         composable(HomeEntry.Settings.route) {

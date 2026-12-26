@@ -4,4 +4,5 @@ package com.rodrigmatrix.weatheryou.domain.model
 object DonationEntitlementContract {
     const val DATA_PATH = "/weatheryou/entitlement"
     const val DATA_KEY = "donor_entitlement"
+    const val DATA_TIER_KEY = "premium_plan_tier"
 }

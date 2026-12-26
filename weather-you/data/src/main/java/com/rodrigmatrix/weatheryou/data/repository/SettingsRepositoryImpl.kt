@@ -4,6 +4,7 @@ import com.rodrigmatrix.weatheryou.data.local.SettingsLocalDataSource
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
+import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -26,5 +27,13 @@ class SettingsRepositoryImpl(
 
     override fun setIsPremiumUser(premium: Boolean): Flow<Unit> {
         return settingsLocalDataSource.setIsPremiumUser(premium)
+    }
+
+    override fun getPremiumPlanTier(): Flow<PremiumPlanTier> {
+        return settingsLocalDataSource.getPremiumPlanTier()
+    }
+
+    override fun setPremiumPlanTier(tier: PremiumPlanTier): Flow<Unit> {
+        return settingsLocalDataSource.setPremiumPlanTier(tier)
     }
 }

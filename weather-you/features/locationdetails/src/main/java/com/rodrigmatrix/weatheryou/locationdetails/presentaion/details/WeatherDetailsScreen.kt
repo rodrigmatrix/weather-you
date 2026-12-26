@@ -139,6 +139,7 @@ fun WeatherDetailsScreen(
     ),
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
+    nativeAdSlot: @Composable () -> Unit = {},
 ) {
     val viewState by viewModel.viewState.collectAsState()
     val conditionsViewState by conditionsViewModel.viewState.collectAsState()
@@ -257,6 +258,7 @@ fun WeatherDetailsScreen(
                         onSwipeRefresh = onSwipeRefresh,
                         pageCount = pageCount,
                         currentPage = currentPage,
+                        nativeAdSlot = nativeAdSlot,
                         modifier = modifier,
                     )
                 }
@@ -338,6 +340,7 @@ fun WeatherDetailsScreen(
     onOpenAlertsClick: ((List<WeatherAlert>) -> Unit)? = null,
     pageCount: Int = 1,
     currentPage: Int = 0,
+    nativeAdSlot: @Composable () -> Unit = {},
 ) {
     Scaffold(
         containerColor = if (WeatherYouTheme.themeSettings.showWeatherAnimations || WeatherYouTheme.themeSettings.enableExpressiveUi) {
@@ -358,6 +361,7 @@ fun WeatherDetailsScreen(
                 onRefresh = onSwipeRefresh,
                 pageCount = pageCount,
                 currentPage = currentPage,
+                nativeAdSlot = nativeAdSlot,
             )
         } else {
             WeatherDetailsContent(
@@ -370,6 +374,7 @@ fun WeatherDetailsScreen(
                 paddingValues = paddingValues,
                 onFullScreenModeChange = onFullScreenModeChange,
                 onWeatherCardListOrderChange = onWeatherCardListOrderChange,
+                nativeAdSlot = nativeAdSlot,
             )
         }
     }
@@ -391,6 +396,7 @@ private fun WeatherDetailsContent(
     onCloseClick: () -> Unit,
     onDeleteClick: () -> Unit,
     paddingValues: PaddingValues,
+    nativeAdSlot: @Composable () -> Unit = {},
 ) {
     val view = LocalView.current
     var weatherCardDataList by remember { mutableStateOf(WeatherCard.entries.toList()) }
@@ -500,6 +506,9 @@ private fun WeatherDetailsContent(
                         .scale(scale),
                 )
             }
+        }
+        item(span = { GridItemSpan(2) }, key = "expressive_native_ad") {
+            nativeAdSlot()
         }
         item(span = { GridItemSpan(2) }) {
             AppleWeatherAttribution()

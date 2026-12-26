@@ -69,10 +69,12 @@ import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewModel
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ConditionsBottomSheet
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ConditionsViewModel
 import com.rodrigmatrix.weatheryou.tv.components.TvCard
+import com.rodrigmatrix.weatheryou.tv.components.TvUpgradeBannerCard
 import com.rodrigmatrix.weatheryou.tv.presentation.details.TvWeatherDetailsScreen
 import com.rodrigmatrix.weatheryou.tv.presentation.details.TvWeatherLocationScreen
 import com.rodrigmatrix.weatheryou.tv.presentation.locations.TvWeatherLocationsUiState
 import com.rodrigmatrix.weatheryou.tv.presentation.locations.TVWeatherLocationsViewModel
+import com.rodrigmatrix.weatheryou.tv.presentation.navigation.TvRoutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -135,6 +137,11 @@ internal fun TvWeatherLocationsScreen(
                 scaffoldState.expand()
             }
         },
+        onUpgradeClick = {
+            navController.navigate(TvRoutes.About) {
+                launchSingleTop = true
+            }
+        },
         modifier = modifier,
     )
     if (conditionsViewState.weatherLocation != null) {
@@ -172,6 +179,7 @@ private fun TvWeatherLocationsScreen(
     onWeatherLocationClicked: (WeatherLocation) -> Unit,
     onDeleteLocation: (WeatherLocation) -> Unit,
     onExpandDay: (WeatherDay) -> Unit,
+    onUpgradeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -202,6 +210,7 @@ private fun TvWeatherLocationsScreen(
                         onWeatherLocationClicked = onWeatherLocationClicked,
                         onDeleteLocation = onDeleteLocation,
                         onExpandDay = onExpandDay,
+                        onUpgradeClick = onUpgradeClick,
                         modifier = Modifier,
                     )
                 }
@@ -285,6 +294,7 @@ private fun TvWeatherLocationsContent(
     onWeatherLocationClicked: (WeatherLocation) -> Unit,
     onDeleteLocation: (WeatherLocation) -> Unit,
     onExpandDay: (WeatherDay) -> Unit,
+    onUpgradeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -296,6 +306,7 @@ private fun TvWeatherLocationsContent(
             currentLocation = currentLocation,
             onWeatherLocationClicked = onWeatherLocationClicked,
             onDeleteLocation = onDeleteLocation,
+            onUpgradeClick = onUpgradeClick,
             modifier = Modifier.weight(1f)
         )
         currentLocation?.let { selectedLocation ->
@@ -394,6 +405,7 @@ private fun WeatherLocationsList(
     currentLocation: WeatherLocation?,
     onWeatherLocationClicked: (WeatherLocation) -> Unit,
     onDeleteLocation: (WeatherLocation) -> Unit,
+    onUpgradeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -429,6 +441,17 @@ private fun WeatherLocationsList(
                     )
                 }
             }
+        }
+        item(key = "tv_upgrade_banner") {
+            TvUpgradeBannerCard(
+                onClick = onUpgradeClick,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .fillMaxWidth(),
+            )
+        }
+        item(key = "tv_list_bottom_spacer") {
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

@@ -12,6 +12,7 @@ import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
 import com.rodrigmatrix.weatheryou.domain.model.DistanceUnitPreference
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationUnitPreference
+import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.domain.model.PressureUnitPreference
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCard
@@ -31,6 +32,7 @@ internal const val WEATHER_ANIMATIONS_KEY = "weather_animations_pref"
 internal const val THEME_COLOR_WEATHER_ANIMATIONS_KEY = "theme_color_weather_animations_pref"
 internal const val APP_SETTINGS_KEY = "app_settings_key"
 internal const val IS_PREMIUM_USER_KEY = "is_premium_user_key"
+internal const val PREMIUM_PLAN_TIER_KEY = "premium_plan_tier_key"
 internal const val WIND_UNIT_KEY = "wind_unit_pref"
 internal const val PRECIPITATION_UNIT_KEY = "precipitation_unit_pref"
 internal const val DISTANCE_UNIT_KEY = "distance_unit_pref"
@@ -167,6 +169,34 @@ class SettingsLocalDataSourceImpl(
     override fun setIsPremiumUser(premium: Boolean): Flow<Unit> = flow {
         dataStore.edit { preferences ->
             preferences[booleanPreferencesKey(IS_PREMIUM_USER_KEY)] = premium
+            val tierKey = stringPreferencesKey(PREMIUM_PLAN_TIER_KEY)
+            if (!premium) {
+                preferences[tierKey] = PremiumPlanTier.FREE.name
+            } else {
+                val currentTier = safeEnumValueOf(preferences[tierKey], PremiumPlanTier.FREE)
+                if (currentTier == PremiumPlanTier.FREE) {
+                    preferences[tierKey] = PremiumPlanTier.LIFETIME.name
+                }
+            }
+        }
+        emit(Unit)
+    }
+
+    override fun getPremiumPlanTier(): Flow<PremiumPlanTier> {
+        return dataStore.data.map { preferences ->
+            val fallback = if (preferences[booleanPreferencesKey(IS_PREMIUM_USER_KEY)] == true) {
+                PremiumPlanTier.LIFETIME
+            } else {
+                PremiumPlanTier.FREE
+            }
+            safeEnumValueOf(preferences[stringPreferencesKey(PREMIUM_PLAN_TIER_KEY)], fallback)
+        }
+    }
+
+    override fun setPremiumPlanTier(tier: PremiumPlanTier): Flow<Unit> = flow {
+        dataStore.edit { preferences ->
+            preferences[stringPreferencesKey(PREMIUM_PLAN_TIER_KEY)] = tier.name
+            preferences[booleanPreferencesKey(IS_PREMIUM_USER_KEY)] = tier.isPremium
         }
         emit(Unit)
     }

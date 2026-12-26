@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -137,6 +138,7 @@ fun ExpressiveWeatherLocationList(
     sharedTransitionScope: SharedTransitionScope,
     modifier: Modifier = Modifier,
     alwaysStaticIcons: Boolean = false,
+    nativeAdSlot: @Composable () -> Unit = {},
 ) {
     val view = LocalView.current
     var reorderableDataList by remember { mutableStateOf(emptyList<WeatherLocation>()) }
@@ -263,6 +265,12 @@ fun ExpressiveWeatherLocationList(
                         }
                     }
                 }
+            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }, key = "native_ad_home") {
+            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                nativeAdSlot()
             }
         }
 
