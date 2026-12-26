@@ -11,6 +11,7 @@ import com.rodrigmatrix.weatheryou.data.local.UserLocationDataSource
 import com.rodrigmatrix.weatheryou.data.local.WeatherLocalDataSource
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherLocationEntity
 import com.rodrigmatrix.weatheryou.data.mapper.getCurrentTime
+import com.rodrigmatrix.weatheryou.data.mapper.toDateTimeZoneOrNull
 import com.rodrigmatrix.weatheryou.data.mapper.toDomain
 import com.rodrigmatrix.weatheryou.data.mapper.toEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherEntity
@@ -29,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withTimeoutOrNull
 import org.joda.time.DateTime
+import org.joda.time.DateTimeZone
 import org.joda.time.Minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -361,12 +363,12 @@ class WeatherRepositoryImpl(
             orderIndex = -1,
             widgetId = widgetId,
         )?.copy(name = name)
-        return if (forceUpdate || location == null || location.expirationDate.isBefore(location.timeZone.getCurrentTime())) {
+        return if (forceUpdate || location == null || location.isMissingForecast() || location.expirationDate.isBefore(location.timeZone.getCurrentTime())) {
             fetchLocation(
                 latitude = latitude,
                 longitude = longitude,
                 countryCode = countryCode,
-                timezone = timeZone,
+                timezone = resolveTimeZone(timeZone, latitude, longitude),
             ).map {
                 Result.success<WeatherLocation?>(it)
             }.catch {
@@ -407,6 +409,32 @@ class WeatherRepositoryImpl(
         }
     }
 
+    /**
+     * Cities can be saved without a time zone when the lookup returned nothing. The forecast
+     * request needs one, so look it up again and store it. Falls back to the device zone for this
+     * request only, leaving the city unresolved so the next refresh retries.
+     */
+    private suspend fun resolveTimeZone(
+        savedTimeZone: String,
+        latitude: Double,
+        longitude: Double,
+    ): String {
+        if (savedTimeZone.toDateTimeZoneOrNull() != null) return savedTimeZone
+        val resolved = searchRepository.getTimezone(latitude, longitude)
+            .catch {
+                firebaseAnalytics.logEvent("RESOLVE_TIMEZONE_ERROR", bundleOf("error" to it.localizedMessage))
+            }
+            .firstOrNull()
+            ?.takeIf { it.toDateTimeZoneOrNull() != null }
+            ?: return DateTimeZone.getDefault().id
+        weatherLocalDataSource.getLocation(latitude, longitude).firstOrNull()?.let { saved ->
+            weatherLocalDataSource.upsertLocation(saved.copy(timeZone = resolved)).firstOrNull()
+        }
+        return resolved
+    }
+
+    private fun WeatherLocation.isMissingForecast() = days.isEmpty() || hours.isEmpty()
+
     private suspend fun getOrUpdateCurrentLocation(
         forceUpdate: Boolean,
         widgetId: String = "",
@@ -433,7 +461,7 @@ class WeatherRepositoryImpl(
         )
         weatherLocalDataSource.upsertCurrentLocation(currentLocation.toEntity())
             .firstOrNull()
-        if (forceUpdate || currentLocationData == null || currentLocationData.expirationDate.isBefore(currentLocationData.timeZone.getCurrentTime())) {
+        if (forceUpdate || currentLocationData == null || currentLocationData.isMissingForecast() || currentLocationData.expirationDate.isBefore(currentLocationData.timeZone.getCurrentTime())) {
             val location = fetchLocation(
                 latitude = currentLocation.latitude,
                 longitude = currentLocation.longitude,

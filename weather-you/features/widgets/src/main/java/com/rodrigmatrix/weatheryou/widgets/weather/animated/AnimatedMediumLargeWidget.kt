@@ -50,8 +50,9 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.R
+import com.rodrigmatrix.weatheryou.widgets.weather.utils.upcomingDays
+import com.rodrigmatrix.weatheryou.widgets.weather.utils.upcomingHours
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.gradientBackground
-import java.util.Calendar
 import androidx.glance.ColorFilter
 import androidx.glance.Image
 import androidx.glance.GlanceTheme
@@ -188,7 +189,6 @@ private fun HoursList(
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
-    val currentTime = Calendar.getInstance()
     val pattern = if (DateFormat.is24HourFormat(context)) {
         "HH"
     } else {
@@ -198,12 +198,10 @@ private fun HoursList(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        hoursList.take(6).forEach { weatherHour ->
-            currentTime.add(Calendar.HOUR, 1)
+        hoursList.upcomingHours().take(6).forEach { weatherHour ->
             HourRow(
                 hour = weatherHour,
-                hourString = DateFormat.format(pattern, currentTime.time)
-                    .toString(),
+                hourString = weatherHour.dateTime.toString(pattern),
                 modifier = GlanceModifier.defaultWeight()
             )
         }
@@ -262,11 +260,10 @@ private fun DaysList(
         LazyColumn(
             modifier = modifier,
         ) {
-            itemsIndexed(daysList.drop(1).take(daysCount)) { index, weatherDay ->
+            itemsIndexed(daysList.upcomingDays().take(daysCount)) { index, weatherDay ->
                 Column {
                     DayRow(
                         day = weatherDay,
-                        index = index,
                         maxWeekTemperature = maxWeekTemperature,
                         minWeekTemperature = minWeekTemperature,
                         currentTemperature = if (index == 0) {
@@ -288,17 +285,14 @@ private fun DayRow(
     maxWeekTemperature: Double,
     minWeekTemperature: Double,
     day: WeatherDay,
-    index: Int,
     modifier: GlanceModifier = GlanceModifier,
 ) {
-    val calendar = Calendar.getInstance()
-    calendar.add(Calendar.DAY_OF_WEEK, index + 1)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(
-            text = DateFormat.format("EEE", calendar.time).toString(),
+            text = day.dateTime.toString("EEE"),
             style = TextStyle(
                 color = ColorProvider(Color.White),
                 fontSize = 18.sp,

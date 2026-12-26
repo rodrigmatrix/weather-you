@@ -14,7 +14,7 @@ import androidx.glance.LocalContext
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.itemsIndexed
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -38,7 +38,8 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.R
-import java.util.Calendar
+import com.rodrigmatrix.weatheryou.widgets.weather.utils.upcomingDays
+import com.rodrigmatrix.weatheryou.widgets.weather.utils.upcomingHours
 
 @Composable
 fun MediumLargeWidget(
@@ -154,19 +155,16 @@ private fun HoursList(
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val context = LocalContext.current
-    val currentTime = Calendar.getInstance()
     val pattern = if (DateFormat.is24HourFormat(context)) {
         "HH"
     } else {
         "hh aa"
     }
     Row(modifier = modifier) {
-        hoursList.take(4).forEach { weatherHour ->
-            currentTime.add(Calendar.HOUR, 1)
+        hoursList.upcomingHours().take(4).forEach { weatherHour ->
             HourRow(
                 hour = weatherHour,
-                hourString = DateFormat.format(pattern, currentTime.time)
-                    .toString()
+                hourString = weatherHour.dateTime.toString(pattern)
                     .replace(" ", ""),
             )
             Spacer(GlanceModifier.padding(end = 8.dp))
@@ -227,10 +225,9 @@ private fun DaysList(
                 )
                 .background(ImageProvider(R.drawable.weather_inside_shape_widget))
         ) {
-            itemsIndexed(daysList.drop(1).take(2)) { index, weatherDay ->
+            items(daysList.upcomingDays().take(2)) { weatherDay ->
                 DayRow(
                     day = weatherDay,
-                    index = index,
                 )
             }
         }
@@ -240,17 +237,14 @@ private fun DaysList(
 @Composable
 private fun DayRow(
     day: WeatherDay,
-    index: Int,
     modifier: GlanceModifier = GlanceModifier,
 ) {
-    val calendar = Calendar.getInstance()
-    calendar.add(Calendar.DAY_OF_WEEK, index + 1)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(
-            text = DateFormat.format("EEEE", calendar.time).toString(),
+            text = day.dateTime.toString("EEEE"),
             style = TextStyle(
                 color = GlanceTheme.colors.onPrimaryContainer,
                 fontSize = 18.sp,

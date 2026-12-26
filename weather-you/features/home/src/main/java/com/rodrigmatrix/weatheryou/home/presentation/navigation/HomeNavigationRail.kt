@@ -1,5 +1,8 @@
 package com.rodrigmatrix.weatheryou.home.presentation.navigation
 
+import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -50,6 +53,12 @@ fun HomeNavigationRail(
 ) {
     val state = rememberWideNavigationRailState()
     val scope = rememberCoroutineScope()
+    val isOverSky = LocalSharedSky.current != null && currentDestination == HomeEntry.Locations.route
+    val contentColor by animateColorAsState(
+        targetValue = if (isOverSky) Color.White else WeatherYouTheme.colorScheme.onSurface,
+        animationSpec = tween(1200),
+        label = "railContentColor",
+    )
     Crossfade(
         if (appSettings.enableWeatherAnimations && currentDestination == HomeEntry.Locations.route) {
             Color.Transparent
@@ -84,13 +93,13 @@ fun HomeNavigationRail(
                         if (state.targetValue == WideNavigationRailValue.Expanded) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.MenuOpen,
-                                tint = WeatherYouTheme.colorScheme.onSurface,
+                                tint = contentColor,
                                 contentDescription = "Collapse rail",
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Filled.Menu,
-                                tint = WeatherYouTheme.colorScheme.onSurface,
+                                tint = contentColor,
                                 contentDescription = "Expand rail",
                             )
                         }
@@ -126,22 +135,26 @@ fun HomeNavigationRail(
             modifier = Modifier.background(SolidColor(Color.Transparent)),
         ) {
             HomeEntry.entries.forEach { screen ->
+                val isSelected = currentDestination == screen.route
+                val isExpanded = state.targetValue == WideNavigationRailValue.Expanded
+                val selectedColor = WeatherYouTheme.colorScheme.onSecondaryContainer
                 WideNavigationRailItem(
                     icon = {
                         Icon(
                             painter = painterResource(screen.icon),
-                            tint = WeatherYouTheme.colorScheme.onSurface,
+                            tint = if (isSelected) selectedColor else contentColor,
                             contentDescription = null
                         )
                     },
                     label = {
                         Text(
                             text = stringResource(screen.stringRes),
-                            color = WeatherYouTheme.colorScheme.onSurface,
+                            // The selected label sits inside the indicator only when expanded.
+                            color = if (isSelected && isExpanded) selectedColor else contentColor,
                         )
                     },
-                    railExpanded = state.targetValue == WideNavigationRailValue.Expanded,
-                    selected = currentDestination == screen.route,
+                    railExpanded = isExpanded,
+                    selected = isSelected,
                     onClick = {
                         navController.navigate(screen.route)
                     }

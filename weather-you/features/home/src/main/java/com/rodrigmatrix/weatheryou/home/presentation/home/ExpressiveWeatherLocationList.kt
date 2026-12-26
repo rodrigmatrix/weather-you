@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.home.presentation.home
 
+import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import android.content.res.Configuration
 import android.os.Build
 import android.view.HapticFeedbackConstants
@@ -298,7 +299,11 @@ fun ExpressiveLocationHeader(
     isRefreshing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val titleColor = WeatherYouTheme.colorScheme.onBackground
+    val titleColor = if (LocalSharedSky.current != null) {
+        Color.White
+    } else {
+        WeatherYouTheme.colorScheme.onBackground
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

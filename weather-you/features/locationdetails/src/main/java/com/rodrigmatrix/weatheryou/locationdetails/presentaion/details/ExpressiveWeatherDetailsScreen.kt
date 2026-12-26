@@ -1,7 +1,5 @@
 package com.rodrigmatrix.weatheryou.locationdetails.presentaion.details
 
-import android.app.Activity
-import android.content.ContextWrapper
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateDpAsState
@@ -38,7 +36,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -55,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveAirQualityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveCloudCoverCard
@@ -77,6 +73,7 @@ import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveVisibilityCar
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWindCard
 import com.rodrigmatrix.weatheryou.components.expressive.LocalExpressiveEntranceRegistry
+import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
 import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
@@ -95,6 +92,7 @@ import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.Temper
 import kotlinx.coroutines.delay
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
+
 
 /**
  * Material 3 Expressive Weather Details layout for Mobile & Tablet/Foldable.
@@ -202,6 +200,12 @@ fun ExpressiveWeatherDetailsContent(
         WeatherCondition.IsolatedThunderstorms,
     )
     val showSkyBackdrop = WeatherYouTheme.themeSettings.showWeatherAnimations
+    // Large screens draw one sky behind both panes, so report what to show instead of drawing it.
+    val sharedSky = LocalSharedSky.current
+    val drawsOwnSky = sharedSky == null
+    LaunchedEffect(sharedSky, weatherLocation.id, activeCondition, activeDaylight) {
+        sharedSky?.report(weatherLocation.id, activeCondition, activeDaylight)
+    }
     val isCustomTheme = WeatherYouTheme.themeSettings.enableThemeColorForWeatherAnimations &&
         WeatherYouTheme.colorMode != ColorMode.Default
     val pullToRefreshState = rememberPullToRefreshState()
@@ -215,9 +219,15 @@ fun ExpressiveWeatherDetailsContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WeatherYouTheme.colorScheme.background),
+            .then(
+                if (drawsOwnSky || !showSkyBackdrop) {
+                    Modifier.background(WeatherYouTheme.colorScheme.background)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
-        if (showSkyBackdrop) {
+        if (showSkyBackdrop && drawsOwnSky) {
             // Zero-recomposition GPU atmospheric sky that smoothly morphs when an hourly slot is tapped
             ExpressiveWeatherSkyBackdrop(
                 condition = activeCondition,
@@ -235,25 +245,6 @@ fun ExpressiveWeatherDetailsContent(
         }
 
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        // Keep status bar icons crisp white whenever dark atmospheric sky is shown (even in Light mode)
-        val isDarkSystemTheme = WeatherYouTheme.isDarkTheme
-        DisposableEffect(view, showSkyBackdrop, isDarkSystemTheme) {
-            var ctx = view.context
-            while (ctx is ContextWrapper && ctx !is Activity) {
-                ctx = ctx.baseContext
-            }
-            val window = (ctx as? Activity)?.window
-            val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-            val previousLightStatus = controller?.isAppearanceLightStatusBars
-            if (showSkyBackdrop && controller != null) {
-                controller.isAppearanceLightStatusBars = false
-            }
-            onDispose {
-                if (previousLightStatus != null) {
-                    controller.isAppearanceLightStatusBars = previousLightStatus
-                }
-            }
-        }
 
         // Only play the pull-down M3E polygon animation on explicit user pull or Refresh tap,
         // holding for a smooth minimum visual beat (~1.35s) so it never flashes away too quickly.
@@ -675,10 +666,17 @@ fun ExpressiveWeatherDetailsContent(
         } else {
             WeatherYouTheme.colorScheme.background
         }
+        // Over a shared sky the scrim would show where the pane starts, so add it only once
+        // content scrolls under the status bar.
+        val topScrimAlpha by animateFloatAsState(
+            targetValue = if (drawsOwnSky || listState.canScrollBackward) 1f else 0f,
+            label = "topScrimAlpha",
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .graphicsLayer { alpha = topScrimAlpha }
                 .height(statusBarHeight + 24.dp)
                 .background(
                     Brush.verticalGradient(

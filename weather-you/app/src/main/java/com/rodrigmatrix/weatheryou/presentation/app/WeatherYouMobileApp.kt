@@ -30,8 +30,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.rodrigmatrix.weatheryou.components.expressive.SharedSkyState
+import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -70,6 +74,7 @@ import org.koin.compose.koinInject
 fun WeatherYouMobileApp(
     getAppSettingsUseCase: GetAppSettingsUseCase = koinInject<GetAppSettingsUseCase>(),
     appThemeManager: AppThemeManager = koinInject<AppThemeManager>(),
+    onLaunchContentReady: () -> Unit = {},
 ) {
     val defaultSettings = LocalWeatherYouAppSettings.current
     val context = LocalContext.current
@@ -85,6 +90,7 @@ fun WeatherYouMobileApp(
     val homeViewModel = koinViewModel<HomeViewModel>()
     val homeViewState by homeViewModel.viewState.collectAsState()
     val coroutineScope = rememberCoroutineScope()
+    val sharedSky = remember { SharedSkyState() }
     val conditionsScaffoldState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
@@ -130,6 +136,18 @@ fun WeatherYouMobileApp(
     val homeScreenNavigator = rememberListDetailPaneScaffoldNavigator<Int>(
         calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfo())
     )
+    val isLaunchContentReady = if (homeViewState.locationsList.isEmpty()) {
+        !homeViewState.isLoading
+    } else {
+        homeScreenNavigator.currentDestination?.contentKey != null
+    }
+    LaunchedEffect(isLaunchContentReady) {
+        if (isLaunchContentReady) {
+            // Let the opened pane compose before the first draw.
+            repeat(2) { withFrameNanos { } }
+            onLaunchContentReady()
+        }
+    }
     // Only run the legacy 60fps particleTick CompositionLocal when Legacy Weather Animations are active.
     // Expressive mode renders sky animations purely in GPU Canvas draw phase with zero parent recomposition!
     val particleTickValue = if (!appSettings.enableExpressiveUi && appSettings.enableWeatherAnimations) {
@@ -175,15 +193,28 @@ fun WeatherYouMobileApp(
                     enableExpressiveUi = appSettings.enableExpressiveUi,
                 )
             ) {
-                if (WeatherYouTheme.themeSettings.enableExpressiveUi && navSuiteType == NavigationSuiteType.NavigationRail) {
-                    homeViewState.getSelectedOrFirstLocation()?.let {
-                        ExpressiveWeatherSkyBackdrop(
-                            condition = it.currentCondition,
-                            isDaylight = it.isDaylight,
-                            modifier = Modifier.fillMaxSize(),
+                val skyLocation = homeViewState.getSelectedOrFirstLocation().takeIf {
+                    WeatherYouTheme.themeSettings.enableExpressiveUi &&
+                        WeatherYouTheme.themeSettings.showWeatherAnimations &&
+                        navSuiteType == NavigationSuiteType.NavigationRail
+                }
+                if (skyLocation != null) {
+                    val (condition, isDaylight) = sharedSky.skyFor(skyLocation.id)
+                        ?: (skyLocation.currentCondition to skyLocation.isDaylight)
+                    ExpressiveWeatherSkyBackdrop(
+                        condition = condition,
+                        isDaylight = isDaylight,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (appSettings.enableThemeColorWithWeatherAnimations && colorMode != ColorMode.Default) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(WeatherYouTheme.colorScheme.primary.copy(alpha = 0.22f)),
                         )
                     }
-                } else if (WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType == NavigationSuiteType.NavigationRail) {
+                } else if (!WeatherYouTheme.themeSettings.enableExpressiveUi &&
+                    WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType == NavigationSuiteType.NavigationRail) {
                     homeViewState.getSelectedOrFirstLocation()?.let {
                         WeatherAnimationsBackground(
                             weatherLocation = it,
@@ -193,6 +224,9 @@ fun WeatherYouMobileApp(
                     }
                 }
 
+                CompositionLocalProvider(
+                    LocalSharedSky provides sharedSky.takeIf { skyLocation != null },
+                ) {
                 NavigationSuiteScaffoldLayout(
                     layoutType = customNavSuiteType,
                     navigationSuite = {
@@ -233,6 +267,7 @@ fun WeatherYouMobileApp(
                             }
                         }
                     }
+                }
                 }
             }
         }

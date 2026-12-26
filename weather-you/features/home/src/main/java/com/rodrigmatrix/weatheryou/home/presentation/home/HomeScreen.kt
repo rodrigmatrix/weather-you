@@ -84,7 +84,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.core.view.WindowCompat
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -110,6 +114,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.expressive.LocalPagerMotionOffset
+import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.location.RequestBackgroundLocationDialog
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
@@ -204,6 +209,35 @@ fun HomeScreen(
         }
     }
 
+    // Open straight into the first city's weather. Runs once per launch, so going back to the
+    // list stays on the list. Unfolding to two panes also fills the empty weather pane.
+    val isSinglePane = navigator.scaffoldDirective.maxHorizontalPartitions == 1
+    var launchLocationHandled by rememberSaveable { mutableStateOf(false) }
+    var openedOnLaunch by remember { mutableStateOf(false) }
+    val hasLocations = homeUiState.locationsList.isNotEmpty()
+    LaunchedEffect(hasLocations, isSinglePane) {
+        if (hasLocations && (!launchLocationHandled || !isSinglePane)) {
+            launchLocationHandled = true
+            if (navigator.currentDestination?.contentKey == null) {
+                openedOnLaunch = true
+                navigator.navigateTo(
+                    pane = ListDetailPaneScaffoldRole.Detail,
+                    contentKey = homeUiState.locationsList.run { getOrNull(pagerState.currentPage) ?: first() }.id,
+                )
+            }
+        }
+    }
+    // With one pane, keep the list from flashing by before the weather slides in.
+    val hideListPane = isSinglePane && hasLocations && (
+        !launchLocationHandled ||
+            (openedOnLaunch && navigator.currentDestination?.pane == ListDetailPaneScaffoldRole.Detail)
+        )
+
+    val showsSky = WeatherYouTheme.themeSettings.showWeatherAnimations &&
+        WeatherYouTheme.themeSettings.enableExpressiveUi && hasLocations &&
+        (LocalSharedSky.current != null || navigator.currentDestination?.contentKey != null)
+    StatusBarIconsEffect(useLightIcons = showsSky)
+
     when (homeUiState.dialogState) {
         HomeDialogState.BackgroundLocation -> {
             RequestBackgroundLocationDialog(
@@ -232,6 +266,7 @@ fun HomeScreen(
         homeUiState = homeUiState,
         pagerState = pagerState,
         navigator = navigator,
+        hideListPane = hideListPane,
         showLocationPermissionRequest = homeUiState.showLocationPermissionRequest(locationPermissionState),
         onLocationSelected = onLocationSelected,
         onSwipeRefresh = onSwipeRefresh,
@@ -270,6 +305,19 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+/** Keeps status bar icons white over the dark sky and follows the theme everywhere else. */
+@Composable
+private fun StatusBarIconsEffect(useLightIcons: Boolean) {
+    val activity = LocalActivity.current
+    val view = LocalView.current
+    val isDarkTheme = WeatherYouTheme.isDarkTheme
+    DisposableEffect(activity, view, useLightIcons, isDarkTheme) {
+        val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = !useLightIcons && !isDarkTheme
+        onDispose { controller?.isAppearanceLightStatusBars = !isDarkTheme }
     }
 }
 
@@ -380,6 +428,7 @@ fun HomeScreen(
     onNavigateToLocation: (Int) -> Unit,
     animatedVisibilityScope: AnimatedVisibilityScope,
     sharedTransitionScope: SharedTransitionScope,
+    hideListPane: Boolean = false,
     homeNativeAdSlot: @Composable () -> Unit = {},
     detailsNativeAdSlot: @Composable () -> Unit = {},
 ) {
@@ -416,6 +465,7 @@ fun HomeScreen(
                 AnimatedPane(
                     modifier = Modifier
                         .preferredWidth(260.dp)
+                        .graphicsLayer { alpha = if (hideListPane) 0f else 1f }
                 ) {
                     WeatherLocationsListScreen(
                         uiState = homeUiState,
@@ -474,7 +524,7 @@ fun HomeScreen(
                             }
                             HorizontalPager(
                                 state = pagerState,
-                                beyondViewportPageCount = 3,
+                                beyondViewportPageCount = 1,
                                 modifier = Modifier,
                             ) { page ->
                                 val pageOffset = remember(pagerState, page) {
