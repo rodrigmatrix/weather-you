@@ -85,18 +85,18 @@ class WeatherApiEnrichmentDataSource(
             )
             val result = response.toEnrichmentResult(timezone = timezone, fetchedAtMillis = now)
             memoryCache[gridKey] = result
-            Log.d(TAG, "Enriched grid=$gridKey alerts=${result.alerts.size} aqi=${result.airQuality?.usEpaIndex}")
+            runCatching { Log.d(TAG, "Enriched grid=$gridKey alerts=${result.alerts.size} aqi=${result.airQuality?.usEpaIndex}") }
             result
         } catch (e: HttpException) {
             if (e.code() == 403 || e.code() == 429) {
                 circuitOpenUntilMillis.set(now + CIRCUIT_BREAKER_COOLDOWN_MS)
-                Log.w(TAG, "WeatherAPI quota/rate limit (HTTP ${e.code()}); pausing enrichment for 6h")
+                runCatching { Log.w(TAG, "WeatherAPI quota/rate limit (HTTP ${e.code()}); pausing enrichment for 6h") }
             } else {
-                Log.w(TAG, "WeatherAPI HTTP ${e.code()}: ${e.message()}")
+                runCatching { Log.w(TAG, "WeatherAPI HTTP ${e.code()}: ${e.message()}") }
             }
             null
         } catch (e: Exception) {
-            Log.w(TAG, "WeatherAPI enrichment skipped: ${e.message}")
+            runCatching { Log.w(TAG, "WeatherAPI enrichment skipped: ${e.message}") }
             null
         }
     }

@@ -117,7 +117,7 @@ class WeatherRepositoryImpl(
                     }
                 }
 
-                val fetchedLocations = weatherLocations.mapNotNull { weatherEntity ->
+                weatherLocations.forEach { weatherEntity ->
                     getOrUpdateLocation(
                         name = weatherEntity.name,
                         latitude = weatherEntity.latitude,
@@ -125,18 +125,8 @@ class WeatherRepositoryImpl(
                         countryCode = weatherEntity.countryCode,
                         timeZone = weatherEntity.timeZone,
                         forceUpdate = forceUpdate,
-                    )?.copy(
-                        id = weatherEntity.id,
-                        name = weatherEntity.name,
-                        orderIndex = weatherEntity.orderIndex
                     )
-                }.toMutableList()
-
-                fetchedLocations
-                    .filter { it.isCurrentLocation.not() }
-                    .forEach {
-                        weatherLocalDataSource.upsertWeather(it.toWeatherEntity()).firstOrNull()
-                    }
+                }
             }
     }
 
