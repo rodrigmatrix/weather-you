@@ -241,18 +241,6 @@ fun ExpressiveWeatherDetailsContent(
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
         }
 
-        if (isUpdating) {
-            item(span = { GridItemSpan(2) }) {
-                Text(
-                    text = stringResource(R.string.updating_location),
-                    style = WeatherYouTheme.typography.bodyMedium,
-                    color = WeatherYouExpressiveTokens.mutedContentColor(),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
         // 1. Unboxed Hero Weather Stage (preserves live Lottie WeatherIcon + rolling temp)
         item(span = { GridItemSpan(2) }, key = "expressive_hero") {
             ExpressiveStaggeredEntrance(index = 0, animationKey = weatherLocation.id) {
@@ -527,6 +515,24 @@ fun ExpressiveWeatherDetailsContent(
             AppleWeatherAttribution()
         }
             }
+
+            // Subtle top status-bar scrim so scrolled cards never collide with clock/battery icons
+            val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(statusBarHeight + 18.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0x880B1324),
+                                Color(0x400B1324),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
         }
     }
     }

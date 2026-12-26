@@ -50,7 +50,7 @@ class HomeViewModel(
 
     init {
         loadLocations()
-        updateLocations()
+        updateLocations(forceUpdate = false)
         viewModelScope.launch {
             getAppSettingsUseCase()
                 .collect { settings ->
@@ -91,14 +91,19 @@ class HomeViewModel(
     }
 
     fun updateLocations() {
+        updateLocations(forceUpdate = true)
+    }
+
+    fun updateLocations(forceUpdate: Boolean) {
         updateLocationsJob?.cancel()
         updateCount = 0
         updateLocationsJob = viewModelScope.launch {
             while (updateCount < 5) {
+                val shouldForce = forceUpdate && updateCount == 0
                 updateCount++
                 val startTime = System.currentTimeMillis()
                 setState { it.copy(isRefreshingLocations = true) }
-                updateLocationsUseCase()
+                updateLocationsUseCase(forceUpdate = shouldForce)
                     .flowOn(coroutineDispatcher)
                     .catch {
                         firebaseAnalytics.logEvent("UPDATE_LOCATIONS_ERROR", bundleOf("error" to it.localizedMessage))

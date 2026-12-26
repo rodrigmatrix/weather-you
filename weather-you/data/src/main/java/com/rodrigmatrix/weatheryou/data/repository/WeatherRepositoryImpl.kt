@@ -384,7 +384,18 @@ class WeatherRepositoryImpl(
                     enriched
                 }
         } else {
-            location
+            val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                fresh = location,
+                cached = location,
+                previousEnrichmentAt = cachedEntity?.enrichmentUpdatedAt ?: 0L,
+                skipEnrichment = widgetId.isNotEmpty(),
+            )
+            if (enrichedAt != (cachedEntity?.enrichmentUpdatedAt ?: 0L)) {
+                weatherLocalDataSource.upsertWeather(
+                    enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                ).firstOrNull()
+            }
+            enriched
         }
     }
 
@@ -448,7 +459,18 @@ class WeatherRepositoryImpl(
                 }
             return location ?: currentLocationData
         } else {
-            return currentLocationData
+            val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                fresh = currentLocationData,
+                cached = currentLocationData,
+                previousEnrichmentAt = cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L,
+                skipEnrichment = widgetId.isNotEmpty(),
+            )
+            if (enrichedAt != (cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L)) {
+                weatherLocalDataSource.upsertCurrentWeather(
+                    enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                ).firstOrNull()
+            }
+            return enriched
         }
     }
 
