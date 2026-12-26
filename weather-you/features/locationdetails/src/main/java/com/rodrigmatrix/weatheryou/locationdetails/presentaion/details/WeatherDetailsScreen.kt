@@ -50,14 +50,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ExpressiveConditionsOverlay
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -85,6 +88,7 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.extensions.getDateTimeFromTimezone
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
+import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCard
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ConditionType
@@ -141,28 +145,52 @@ fun WeatherDetailsScreen(
 
     val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
     val isExpressiveSheetOpen = isExpressive && conditionsViewState.weatherLocation != null
+    var alertsOverlayList by remember { mutableStateOf<List<WeatherAlert>>(emptyList()) }
+    var cachedAlertsOverlay by remember { mutableStateOf<List<WeatherAlert>>(emptyList()) }
+    LaunchedEffect(alertsOverlayList) {
+        if (alertsOverlayList.isNotEmpty()) {
+            cachedAlertsOverlay = alertsOverlayList
+        }
+    }
+    val isExpressiveAlertsOpen = isExpressive && alertsOverlayList.isNotEmpty()
+    val isAnyExpressiveOverlayOpen = isExpressiveSheetOpen || isExpressiveAlertsOpen
+
     val expressiveSheetProgress by animateFloatAsState(
         targetValue = if (isExpressiveSheetOpen) 1f else 0f,
         animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
         label = "expressiveSheetProgress",
     )
+    val expressiveAlertsProgress by animateFloatAsState(
+        targetValue = if (isExpressiveAlertsOpen) 1f else 0f,
+        animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+        label = "expressiveAlertsProgress",
+    )
+    val combinedOverlayProgress = maxOf(expressiveSheetProgress, expressiveAlertsProgress)
+
     var cachedSheetState by remember { mutableStateOf(conditionsViewState) }
     LaunchedEffect(conditionsViewState) {
         if (conditionsViewState.weatherLocation != null) {
             cachedSheetState = conditionsViewState
         }
     }
-    LaunchedEffect(isExpressive, isExpressiveSheetOpen) {
+    LaunchedEffect(isExpressive, isAnyExpressiveOverlayOpen) {
         if (isExpressive) {
-            onFullScreenModeChange(isExpressiveSheetOpen)
+            onFullScreenModeChange(isAnyExpressiveOverlayOpen)
         }
+    }
+
+    val density = LocalDensity.current
+    val blurRadiusPx = if (isExpressive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && combinedOverlayProgress > 0.01f) {
+        with(density) { (18f * combinedOverlayProgress.coerceIn(0f, 1f)).dp.toPx() }
+    } else {
+        0f
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .then(
-                if (isExpressive && expressiveSheetProgress > 0.001f) {
+                if (isExpressive && combinedOverlayProgress > 0.001f) {
                     Modifier.background(Color(0xFF080C16))
                 } else {
                     Modifier
@@ -173,12 +201,18 @@ fun WeatherDetailsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    if (isExpressive && expressiveSheetProgress > 0.001f) {
-                        val p = expressiveSheetProgress.coerceIn(0f, 1.05f)
+                    if (isExpressive && combinedOverlayProgress > 0.001f) {
+                        val p = combinedOverlayProgress.coerceIn(0f, 1.05f)
                         val s = 1f - 0.045f * p
                         scaleX = s
                         scaleY = s
-                        alpha = 1f - 0.12f * p.coerceIn(0f, 1f)
+                        if (blurRadiusPx > 0.5f) {
+                            renderEffect = BlurEffect(
+                                radiusX = blurRadiusPx,
+                                radiusY = blurRadiusPx,
+                                edgeTreatment = TileMode.Decal,
+                            )
+                        }
                     }
                 },
         ) {
@@ -212,6 +246,9 @@ fun WeatherDetailsScreen(
                                 }
                             }
                         },
+                        onOpenAlertsClick = { alerts ->
+                            alertsOverlayList = alerts
+                        },
                         onFullScreenModeChange = {
                             viewModel.onFullScreenModeChange(it)
                             onFullScreenModeChange(it)
@@ -226,7 +263,7 @@ fun WeatherDetailsScreen(
             }
         }
 
-        // 1:1 In-window synchronized spring-animated fullscreen blurred overlay (zero Dialog lag!)
+        // 1:1 In-window synchronized spring-animated fullscreen blurred Conditions overlay
         if (isExpressive && (isExpressiveSheetOpen || expressiveSheetProgress > 0.01f) && cachedSheetState.weatherLocation != null) {
             ExpressiveConditionsOverlay(
                 viewState = if (isExpressiveSheetOpen) conditionsViewState else cachedSheetState,
@@ -244,6 +281,16 @@ fun WeatherDetailsScreen(
                 onDismissRequest = {
                     conditionsViewModel.hideConditions()
                 },
+            )
+        }
+
+        // 1:1 In-window synchronized blurred Weather Alerts overlay (pinned header + Custom Tabs)
+        if (isExpressive && (isExpressiveAlertsOpen || expressiveAlertsProgress > 0.01f) && cachedAlertsOverlay.isNotEmpty()) {
+            ExpressiveWeatherAlertsOverlay(
+                alerts = if (isExpressiveAlertsOpen) alertsOverlayList else cachedAlertsOverlay,
+                progress = expressiveAlertsProgress,
+                isOpen = isExpressiveAlertsOpen,
+                onDismissRequest = { alertsOverlayList = emptyList() },
             )
         }
     }
@@ -288,6 +335,7 @@ fun WeatherDetailsScreen(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
     onSwipeRefresh: () -> Unit = { },
+    onOpenAlertsClick: ((List<WeatherAlert>) -> Unit)? = null,
     pageCount: Int = 1,
     currentPage: Int = 0,
 ) {
@@ -304,6 +352,7 @@ fun WeatherDetailsScreen(
                 viewState = viewState,
                 isUpdating = isUpdating,
                 onOpenConditionsClick = onOpenConditionsClick,
+                onOpenAlertsClick = onOpenAlertsClick,
                 onWeatherCardListOrderChange = onWeatherCardListOrderChange,
                 paddingValues = paddingValues,
                 onRefresh = onSwipeRefresh,

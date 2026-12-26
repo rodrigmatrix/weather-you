@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
@@ -361,53 +362,64 @@ private fun DrawScope.drawRainStreaks(fast: Float, seeds: List<SkyParticleSeed>,
         ),
     )
 
-    // Layer 1: Distant soft rain sheet (fast, thin, translucent)
-    val farCount = if (heavy) 44 else 30
+    // Layer 1: Mid-distance density-scaled rain droplets (clean tapered strokes, no thin 1px hairlines)
+    val farCount = if (heavy) 38 else 26
     seeds.take(farCount).forEach { s ->
-        val progress = (s.y + fast * (1.5f + s.speed * 0.9f)) % 1.18f - 0.09f
+        val progress = (s.y + fast * (1.45f + s.speed * 0.85f)) % 1.18f - 0.09f
         val x = ((s.x - fast * 0.14f + 1f) % 1f) * size.width
         val y = progress * size.height
-        val length = (18f + s.size * 14f) * if (heavy) 1.25f else 1f
-        val slant = length * 0.18f
-        drawLine(
-            color = Color(0xFFAAD8FF).copy(alpha = s.alpha * if (heavy) 0.42f else 0.30f),
-            start = Offset(x, y),
-            end = Offset(x - slant, y + length),
-            strokeWidth = 1.0f + s.size * 0.35f,
-            cap = StrokeCap.Round,
-        )
-    }
-
-    // Layer 2: Crisp mid/foreground rain streaks with bright tapered droplet heads
-    val nearCount = if (heavy) 32 else 22
-    seeds.take(nearCount).forEachIndexed { idx, s ->
-        val progress = ((s.y + 0.37f + fast * (2.3f + s.speed * 1.35f)) % 1.22f) - 0.11f
-        val x = ((s.x + idx * 0.07f - fast * 0.24f + 2f) % 1f) * size.width
-        val y = progress * size.height
-        val length = (34f + s.size * 26f) * if (heavy) 1.3f else 1f
-        val slant = length * 0.21f
+        val length = ((14f + s.size * 10f) * if (heavy) 1.2f else 1f).dp.toPx()
+        val slant = length * 0.17f
         val start = Offset(x, y)
         val end = Offset(x - slant, y + length)
-
+        val strokePx = (1.35f + s.size * 0.55f).dp.toPx()
         drawLine(
             brush = Brush.linearGradient(
                 colors = listOf(
                     Color.Transparent,
-                    Color(0xFFCDEAFF).copy(alpha = (s.alpha * 0.65f).coerceIn(0.18f, 0.65f)),
-                    Color(0xFFF0F9FF).copy(alpha = (s.alpha + 0.22f).coerceIn(0.35f, 0.88f)),
+                    Color(0xFFB3DCFF).copy(alpha = (s.alpha * if (heavy) 0.48f else 0.36f).coerceIn(0.14f, 0.52f)),
                 ),
                 start = start,
                 end = end,
             ),
             start = start,
             end = end,
-            strokeWidth = 1.5f + s.size * 0.85f,
+            strokeWidth = strokePx,
             cap = StrokeCap.Round,
         )
-        // Bright teardrop head
+    }
+
+    // Layer 2: Crisp foreground raindrops with full-bodied density-scaled tapered tails & droplet heads
+    val nearCount = if (heavy) 30 else 20
+    seeds.take(nearCount).forEachIndexed { idx, s ->
+        val progress = ((s.y + 0.37f + fast * (2.2f + s.speed * 1.25f)) % 1.22f) - 0.11f
+        val x = ((s.x + idx * 0.07f - fast * 0.22f + 2f) % 1f) * size.width
+        val y = progress * size.height
+        val length = ((22f + s.size * 14f) * if (heavy) 1.25f else 1f).dp.toPx()
+        val slant = length * 0.19f
+        val start = Offset(x, y)
+        val end = Offset(x - slant, y + length)
+        val strokePx = (2.1f + s.size * 0.85f).dp.toPx()
+
+        drawLine(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color(0xFFCDEAFF).copy(alpha = (s.alpha * 0.70f).coerceIn(0.22f, 0.68f)),
+                    Color(0xFFF2FAFF).copy(alpha = (s.alpha + 0.24f).coerceIn(0.40f, 0.90f)),
+                ),
+                start = start,
+                end = end,
+            ),
+            start = start,
+            end = end,
+            strokeWidth = strokePx,
+            cap = StrokeCap.Round,
+        )
+        // Smooth luminous teardrop head matching stroke thickness
         drawCircle(
-            color = Color(0xFFEAF7FF).copy(alpha = (s.alpha + 0.15f).coerceIn(0.25f, 0.72f)),
-            radius = 1.15f + s.size * 0.55f,
+            color = Color(0xFFEAF7FF).copy(alpha = (s.alpha + 0.18f).coerceIn(0.32f, 0.78f)),
+            radius = (1.35f + s.size * 0.55f).dp.toPx(),
             center = end,
         )
     }

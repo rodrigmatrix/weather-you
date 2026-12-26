@@ -4,16 +4,30 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,6 +36,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -29,11 +44,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -287,6 +310,99 @@ fun ExpressiveWeatherAlertsCard(
     }
 }
 
+private fun openAlertDetailsUrl(context: android.content.Context, url: String) {
+    val uri = Uri.parse(url)
+    runCatching {
+        CustomTabsIntent.Builder().build().launchUrl(context, uri)
+    }.onFailure {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }
+    }
+}
+
+/**
+ * In-window synchronized blurred Weather Alerts overlay matching [ExpressiveConditionsOverlay].
+ * Features a pinned non-scrolling header (drag handle + title + 48dp Close button),
+ * app-themed frosted glass over the blurred live sky, and Custom Tabs for details links.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveWeatherAlertsOverlay(
+    alerts: List<WeatherAlert>,
+    progress: Float,
+    isOpen: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(enabled = isOpen) {
+        onDismissRequest()
+    }
+
+    val colorScheme = WeatherYouTheme.colorScheme
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 90.dp.toPx() }
+    var rawDragOffsetY by remember(isOpen) { mutableFloatStateOf(0f) }
+    var isDraggingSheet by remember(isOpen) { mutableStateOf(false) }
+    val snapBackDragY by animateFloatAsState(
+        targetValue = if (isDraggingSheet) rawDragOffsetY else 0f,
+        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        label = "alertsSwipeSnapBack",
+    )
+    val effectiveDragY = (if (isDraggingSheet) rawDragOffsetY else snapBackDragY).coerceAtLeast(0f)
+    val clamped = progress.coerceIn(0f, 1f)
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val fullHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        val dismissInteraction = remember { MutableInteractionSource() }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF080C16).copy(alpha = 0.34f * clamped))
+                .clickable(
+                    interactionSource = dismissInteraction,
+                    indication = null,
+                    enabled = isOpen,
+                    onClick = onDismissRequest,
+                ),
+        )
+
+        Surface(
+            shape = WeatherYouExpressiveTokens.SheetTopShape,
+            color = colorScheme.surfaceContainerLow.copy(alpha = 0.78f),
+            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.86f)
+                .graphicsLayer {
+                    translationY = (1f - progress) * fullHeightPx + effectiveDragY
+                },
+        ) {
+            WeatherAlertsSheetBody(
+                alerts = alerts,
+                onDismissRequest = onDismissRequest,
+                onHeaderDragStart = { isDraggingSheet = true },
+                onHeaderDragDelta = { delta ->
+                    rawDragOffsetY = (rawDragOffsetY + delta).coerceAtLeast(0f)
+                },
+                onHeaderDragEnd = {
+                    val shouldDismiss = rawDragOffsetY > dismissThresholdPx
+                    isDraggingSheet = false
+                    rawDragOffsetY = 0f
+                    if (shouldDismiss) onDismissRequest()
+                },
+                onHeaderDragCancel = {
+                    isDraggingSheet = false
+                    rawDragOffsetY = 0f
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherAlertsBottomSheet(
@@ -300,28 +416,66 @@ fun WeatherAlertsBottomSheet(
         sheetState = sheetState,
         dragHandle = { },
         tonalElevation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 16.dp else 0.dp,
-        containerColor = WeatherYouTheme.colorScheme.background.copy(
-            alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.92f else 1f,
+        containerColor = WeatherYouTheme.colorScheme.surfaceContainerLow.copy(
+            alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.88f else 1f,
         ),
         modifier = modifier,
     ) {
-        val context = LocalContext.current
+        WeatherAlertsSheetBody(
+            alerts = alerts,
+            onDismissRequest = onDismissRequest,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun WeatherAlertsSheetBody(
+    alerts: List<WeatherAlert>,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    onHeaderDragStart: () -> Unit = {},
+    onHeaderDragDelta: (Float) -> Unit = {},
+    onHeaderDragEnd: () -> Unit = {},
+    onHeaderDragCancel: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val colorScheme = WeatherYouTheme.colorScheme
+
+    Column(modifier = modifier) {
+        // Pinned non-scrolling top header (drag handle + title + 48dp Close button)
         Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { onHeaderDragStart() },
+                        onVerticalDrag = { _, dragAmount -> onHeaderDragDelta(dragAmount) },
+                        onDragEnd = { onHeaderDragEnd() },
+                        onDragCancel = { onHeaderDragCancel() },
+                    )
+                },
         ) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 4.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(colorScheme.onSurfaceVariant.copy(alpha = 0.42f)),
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Rounded.Warning,
+                        imageVector = Icons.Rounded.WarningAmber,
                         contentDescription = null,
-                        tint = WeatherYouTheme.colorScheme.onBackground,
+                        tint = colorScheme.error,
                         modifier = Modifier.size(22.dp),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -329,28 +483,45 @@ fun WeatherAlertsBottomSheet(
                         text = stringResource(R.string.weather_alerts),
                         style = WeatherYouTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = WeatherYouTheme.colorScheme.onBackground,
+                        color = colorScheme.onSurface,
                     )
                 }
                 Surface(
-                    color = WeatherYouTheme.colorScheme.surface,
+                    color = colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.55f)),
                     onClick = onDismissRequest,
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
+                    modifier = Modifier.size(48.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        tint = WeatherYouTheme.colorScheme.onSurface,
-                        contentDescription = null,
-                        modifier = Modifier.padding(8.dp),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            tint = colorScheme.onSurface,
+                            contentDescription = "Close",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(
+                color = colorScheme.outlineVariant.copy(alpha = 0.45f),
+            )
+        }
+
+        // Independently scrollable alert list below the pinned header
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .navigationBarsPadding(),
+        ) {
             alerts.forEachIndexed { index, alert ->
                 if (index > 0) {
                     Spacer(Modifier.height(16.dp))
                     HorizontalDivider(
-                        color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.12f)
+                        color = colorScheme.outlineVariant.copy(alpha = 0.45f),
                     )
                     Spacer(Modifier.height(16.dp))
                 }
@@ -363,18 +534,18 @@ fun WeatherAlertsBottomSheet(
                             text = alert.description,
                             style = WeatherYouTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = WeatherYouTheme.colorScheme.onBackground,
+                            color = colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
                         if (alert.severity.isNotBlank()) {
                             Surface(
-                                color = WeatherYouTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(50),
+                                color = colorScheme.primaryContainer,
+                                shape = CircleShape,
                             ) {
                                 Text(
                                     text = alert.severity.replaceFirstChar { it.titlecase(Locale.getDefault()) },
                                     style = WeatherYouTheme.typography.labelMedium,
-                                    color = WeatherYouTheme.colorScheme.onPrimaryContainer,
+                                    color = colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 )
                             }
@@ -385,7 +556,7 @@ fun WeatherAlertsBottomSheet(
                         Text(
                             text = alert.areaName,
                             style = WeatherYouTheme.typography.bodyMedium,
-                            color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                            color = colorScheme.onSurfaceVariant,
                         )
                     }
                     val timeText = buildString {
@@ -402,7 +573,7 @@ fun WeatherAlertsBottomSheet(
                         Text(
                             text = timeText,
                             style = WeatherYouTheme.typography.bodySmall,
-                            color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                            color = colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                         )
                     }
                     if (alert.responses.isNotEmpty()) {
@@ -414,7 +585,7 @@ fun WeatherAlertsBottomSheet(
                                 }
                             }",
                             style = WeatherYouTheme.typography.bodyMedium,
-                            color = WeatherYouTheme.colorScheme.onBackground,
+                            color = colorScheme.onSurface,
                         )
                     }
                     if (alert.source.isNotBlank()) {
@@ -422,26 +593,20 @@ fun WeatherAlertsBottomSheet(
                         Text(
                             text = alert.source,
                             style = WeatherYouTheme.typography.bodySmall,
-                            color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.65f),
+                            color = colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                         )
                     }
                     if (alert.detailsUrl.isNotBlank()) {
                         Spacer(Modifier.height(10.dp))
                         Button(
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(alert.detailsUrl))
-                                    )
-                                }
-                            },
+                            onClick = { openAlertDetailsUrl(context, alert.detailsUrl) },
                         ) {
                             Text(text = stringResource(R.string.weather_alert_more_details))
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

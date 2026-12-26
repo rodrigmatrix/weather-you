@@ -103,12 +103,13 @@ class HomeViewModel(
                 updateCount++
                 val startTime = System.currentTimeMillis()
                 setState { it.copy(isRefreshingLocations = true) }
+                val minDisplayDurationMs = if (shouldForce) 1350L else 550L
                 updateLocationsUseCase(forceUpdate = shouldForce)
                     .flowOn(coroutineDispatcher)
                     .catch {
                         firebaseAnalytics.logEvent("UPDATE_LOCATIONS_ERROR", bundleOf("error" to it.localizedMessage))
                         val elapsed = System.currentTimeMillis() - startTime
-                        if (elapsed < 550L) delay(550L - elapsed)
+                        if (elapsed < minDisplayDurationMs) delay(minDisplayDurationMs - elapsed)
                         setState {
                             it.copy(
                                 isRefreshingLocations = false,
@@ -119,7 +120,7 @@ class HomeViewModel(
                     .firstOrNull().let {
                         firebaseAnalytics.logEvent("UPDATED_LOCATIONS", bundleOf())
                         val elapsed = System.currentTimeMillis() - startTime
-                        if (elapsed < 550L) delay(550L - elapsed)
+                        if (elapsed < minDisplayDurationMs) delay(minDisplayDurationMs - elapsed)
                         setState {
                             it.copy(
                                 isLoading = false,

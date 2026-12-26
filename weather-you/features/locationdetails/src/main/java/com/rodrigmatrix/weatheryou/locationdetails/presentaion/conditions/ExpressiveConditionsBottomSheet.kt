@@ -172,8 +172,8 @@ fun ExpressiveConditionsOverlay(
         )
     }
     val colorScheme = WeatherYouTheme.colorScheme
-    val targetSheetGlass = colorScheme.surfaceContainerLow.copy(alpha = 0.96f)
-    val targetSheetBorder = colorScheme.outlineVariant.copy(alpha = 0.65f)
+    val targetSheetGlass = colorScheme.surfaceContainerLow.copy(alpha = 0.76f)
+    val targetSheetBorder = colorScheme.outlineVariant.copy(alpha = 0.55f)
     val sheetGlassColor by animateColorAsState(
         targetValue = targetSheetGlass,
         animationSpec = tween(320),
@@ -203,11 +203,11 @@ fun ExpressiveConditionsOverlay(
         val fullHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
         val dismissInteraction = remember { MutableInteractionSource() }
 
-        // Deepened scrim backdrop (crisp contrast without GPU blur crashes)
+        // Soft translucent scrim letting the live blurred sky shine through
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF080C16).copy(alpha = 0.62f * clamped))
+                .background(Color(0xFF080C16).copy(alpha = 0.34f * clamped))
                 .clickable(
                     interactionSource = dismissInteraction,
                     indication = null,
@@ -321,9 +321,9 @@ fun ExpressiveConditionsSheetContent(
     // Sheet chrome (surfaces, borders, chips, controls, text) follows the app's Material 3 theme,
     // while semantic chart colors (thermal gradient, UV spectrum, solar arc, etc.) stay intact.
     val resolvedPalette = basePalette.copy(
-        sheetGlass = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
-        tileGlass = colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-        sheetBorder = colorScheme.outlineVariant.copy(alpha = 0.60f),
+        sheetGlass = colorScheme.surfaceContainerLow.copy(alpha = 0.76f),
+        tileGlass = colorScheme.surfaceContainerHigh.copy(alpha = 0.68f),
+        sheetBorder = colorScheme.outlineVariant.copy(alpha = 0.55f),
         accent = colorScheme.primary,
         onAccent = colorScheme.onPrimary,
     )

@@ -1,7 +1,12 @@
 package com.rodrigmatrix.weatheryou.locationdetails.presentaion.details
 
+import android.app.Activity
+import android.content.ContextWrapper
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import androidx.core.view.WindowCompat
+import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -79,6 +84,7 @@ import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.core.extensions.getDateTimeFromTimezone
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
+import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCard
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ConditionType
@@ -108,6 +114,7 @@ fun ExpressiveWeatherDetailsContent(
     onWeatherCardListOrderChange: (List<WeatherCard>) -> Unit,
     paddingValues: PaddingValues,
     modifier: Modifier = Modifier,
+    onOpenAlertsClick: ((List<WeatherAlert>) -> Unit)? = null,
     onRefresh: () -> Unit = { },
     alwaysStaticIcons: Boolean = false,
     pageCount: Int = 1,
@@ -218,12 +225,50 @@ fun ExpressiveWeatherDetailsContent(
         }
 
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        // Keep status bar icons crisp white whenever dark atmospheric sky is shown (even in Light mode)
+        val isDarkSystemTheme = WeatherYouTheme.isDarkTheme
+        DisposableEffect(view, showSkyBackdrop, isDarkSystemTheme) {
+            var ctx = view.context
+            while (ctx is ContextWrapper && ctx !is Activity) {
+                ctx = ctx.baseContext
+            }
+            val window = (ctx as? Activity)?.window
+            val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+            val previousLightStatus = controller?.isAppearanceLightStatusBars
+            if (showSkyBackdrop && controller != null) {
+                controller.isAppearanceLightStatusBars = false
+            }
+            onDispose {
+                if (previousLightStatus != null) {
+                    controller.isAppearanceLightStatusBars = previousLightStatus
+                }
+            }
+        }
+
+        // Only play the pull-down M3E polygon animation on explicit user pull or Refresh tap,
+        // holding for a smooth minimum visual beat (~1.35s) so it never flashes away too quickly.
+        var isUserRefreshHolding by remember { mutableStateOf(false) }
+        var userRefreshTriggerId by remember { mutableIntStateOf(0) }
+        LaunchedEffect(userRefreshTriggerId) {
+            if (userRefreshTriggerId > 0) {
+                isUserRefreshHolding = true
+                delay(1350L)
+                isUserRefreshHolding = false
+            }
+        }
+        val showRefreshAnimation = isUserRefreshHolding || (isUpdating && userRefreshTriggerId > 0)
+        val triggerUserRefresh = {
+            selectedHourIndex = 0
+            userRefreshTriggerId++
+            onRefresh()
+        }
+
         val pullFraction = pullToRefreshState.distanceFraction.coerceIn(0f, 1.4f)
-        val isPullingOrRefreshing = isUpdating || pullFraction > 0.02f
+        val isPullingOrRefreshing = showRefreshAnimation || pullFraction > 0.02f
         val contentPullOffset by animateDpAsState(
             targetValue = when {
-                isUpdating -> 54.dp
-                pullFraction > 0.02f -> (pullFraction.coerceAtMost(1.2f) * 56f).dp
+                showRefreshAnimation -> 58.dp
+                pullFraction > 0.02f -> (pullFraction.coerceAtMost(1.2f) * 58f).dp
                 else -> 0.dp
             },
             animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f),
@@ -231,7 +276,7 @@ fun ExpressiveWeatherDetailsContent(
         )
         val indicatorScale by animateFloatAsState(
             targetValue = when {
-                isUpdating -> 1f
+                showRefreshAnimation -> 1f
                 pullFraction > 0.02f -> (0.4f + 0.6f * pullFraction.coerceAtMost(1f))
                 else -> 0.4f
             },
@@ -240,7 +285,7 @@ fun ExpressiveWeatherDetailsContent(
         )
         val indicatorAlpha by animateFloatAsState(
             targetValue = if (isPullingOrRefreshing) {
-                if (isUpdating) 1f else pullFraction.coerceIn(0f, 1f)
+                if (showRefreshAnimation) 1f else pullFraction.coerceIn(0f, 1f)
             } else {
                 0f
             },
@@ -249,7 +294,7 @@ fun ExpressiveWeatherDetailsContent(
         )
         val indicatorOffsetY by animateDpAsState(
             targetValue = when {
-                isUpdating -> 8.dp
+                showRefreshAnimation -> 8.dp
                 pullFraction > 0.02f -> (-28f + 36f * pullFraction.coerceAtMost(1f)).dp
                 else -> (-44).dp
             },
@@ -259,11 +304,8 @@ fun ExpressiveWeatherDetailsContent(
 
         PullToRefreshBox(
             state = pullToRefreshState,
-            isRefreshing = isUpdating,
-            onRefresh = {
-                selectedHourIndex = 0
-                onRefresh()
-            },
+            isRefreshing = showRefreshAnimation,
+            onRefresh = triggerUserRefresh,
             indicator = {
                 if (indicatorAlpha > 0.01f) {
                     val pillBg = if (showSkyBackdrop) {
@@ -326,13 +368,10 @@ fun ExpressiveWeatherDetailsContent(
                 ExpressiveHeroWeather(
                     weatherLocation = weatherLocation,
                     selectedHour = selectedHour,
-                    isUpdating = isUpdating,
+                    isUpdating = showRefreshAnimation,
                     pageCount = pageCount,
                     currentPage = currentPage,
-                    onRefreshClick = {
-                        selectedHourIndex = 0
-                        onRefresh()
-                    },
+                    onRefreshClick = triggerUserRefresh,
                     alwaysStaticIcon = alwaysStaticIcons,
                 )
             }
@@ -345,7 +384,13 @@ fun ExpressiveWeatherDetailsContent(
                 ExpressiveStaggeredEntrance(index = 1, animationKey = weatherLocation.id) {
                     ExpressiveWeatherAlertsCard(
                         alerts = alerts,
-                        onClick = { showWeatherAlertsSheet = true },
+                        onClick = {
+                            if (onOpenAlertsClick != null) {
+                                onOpenAlertsClick(alerts)
+                            } else {
+                                showWeatherAlertsSheet = true
+                            }
+                        },
                     )
                 }
             }
@@ -599,21 +644,22 @@ fun ExpressiveWeatherDetailsContent(
             }
         }
 
-        // Lightweight top scroll-fade scrim below status bar (zero offscreen FBO!)
-        val topScrimColor = if (showSkyBackdrop) {
-            expressiveSkyPalette(activeCondition, activeDaylight).first().copy(alpha = 0.72f)
+        // Seamless edge-to-edge top status-bar gradient (no hard seam below status bar!)
+        val skyTopColor = if (showSkyBackdrop) {
+            expressiveSkyPalette(activeCondition, activeDaylight).first()
         } else {
             WeatherYouTheme.colorScheme.background
         }
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = statusBarHeight)
                 .fillMaxWidth()
-                .height(18.dp)
+                .height(statusBarHeight + 24.dp)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(topScrimColor, Color.Transparent),
+                        0.0f to skyTopColor.copy(alpha = if (showSkyBackdrop) 0.56f else 0.96f),
+                        0.68f to skyTopColor.copy(alpha = if (showSkyBackdrop) 0.28f else 0.85f),
+                        1.0f to Color.Transparent,
                     ),
                 ),
         )
