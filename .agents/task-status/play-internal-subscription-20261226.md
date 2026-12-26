@@ -16,8 +16,12 @@
 - `:wearos` has hardcoded `versionCode 1`; needs env-driven version code for Play upload.
 
 ## Stage / next action
-Stage: builds + Play internal publish complete (`Review — validation blocked` on real Play Billing purchases).
-Next: create/activate Play products, license testers and A/B experiment (Console-only), then verify purchase funnel on a Play-installed build.
+Stage: builds + Play internal publish complete; Play Console product setup partially done
+(`weatheryou_plus` container created), `Review — validation blocked` on real Play Billing purchases.
+Next: fix the payments-account issue, then add `monthly`/`yearly` base plans + `free-trial-7d`
+offer, create `weatheryou_plus_lifetime`, add license testers/testers, create the Firebase A/B
+experiment, and verify the purchase funnel on a Play-installed build.
+Commit `eed631b` records the publish milestone (local only; no remote push requested).
 
 ## Results / artifacts
 - Built `:app:bundleGooglePlayRelease` with `VERSION_CODE=520120` — BUILD SUCCESSFUL in 11m49s; merged manifest `android:versionCode="520120"`, `com.android.vending.BILLING` present; jarsigner verified (upload cert valid to 2221-12-17).
@@ -32,6 +36,16 @@ Next: create/activate Play products, license testers and A/B experiment (Console
   `edits.tracks.list` and the `google-play` MCP `list_releases` confirm both releases.
 - QA report: `H:\Development\Android\artifacts\weather-you\play-internal-subscription-20261226\qa-report.md`.
   No emulator started; `adb devices` empty, so no task-owned cleanup needed.
+
+## Play Console UI pass (DeskDive restarted after operator pauses)
+- Created subscription container `weatheryou_plus` / "WeatherYou Plus" (confirmed via API).
+- Base plan `monthly` (auto-renewing, Monthly) could not be saved: "Your changes couldn't be saved".
+  No field-level error; payments-account notification is the likely cause. `weatheryou_plus_lifetime`
+  draft was discarded cleanly (nothing created).
+- DeskDive gates text containing spaces behind a local Confirm overlay; reviews expired unanswered
+  and the operator paused repeatedly, so finished form entry needs either local Confirm approvals
+  or an admin OAuth credential for the Monetization API.
+- `monetization.subscriptions.patch` with the release-only SA also returns 403.
 
 ## Blockers
 - Service account has release-only Play Console permissions: `monetization.subscriptions.create` (400 "Regions Version must be specified" then 403 with `regionsVersion.version=2022/02`), `monetization.convertRegionPrices` 403, legacy `inappproducts.list` 403 "Please migrate to the new publishing API". Product creation requires Play Console UI or an admin OAuth credential.
