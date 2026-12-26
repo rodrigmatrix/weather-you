@@ -12,8 +12,12 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -254,6 +258,15 @@ fun ExpressiveHourlyForecastCard(
     ExpressiveWeatherCard(
         modifier = modifier,
     ) {
+        val headerInteractionSource = remember { MutableInteractionSource() }
+        val isHeaderFocused by headerInteractionSource.collectIsFocusedAsState()
+        val headerScale by animateFloatAsState(
+            targetValue = if (isHeaderFocused) 1.02f else 1f,
+            animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+            label = "hourlyHeaderFocusScale",
+        )
+        val headerShape = RoundedCornerShape(12.dp)
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -262,8 +275,25 @@ fun ExpressiveHourlyForecastCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onDetailsClick)
+                    .graphicsLayer {
+                        scaleX = headerScale
+                        scaleY = headerScale
+                    }
+                    .clip(headerShape)
+                    .then(
+                        if (isHeaderFocused) {
+                            Modifier
+                                .background(accentColor.copy(alpha = 0.12f))
+                                .border(2.dp, accentColor.copy(alpha = 0.92f), headerShape)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clickable(
+                        interactionSource = headerInteractionSource,
+                        indication = LocalIndication.current,
+                        onClick = onDetailsClick,
+                    )
                     .padding(vertical = 2.dp),
             ) {
                 AnimatedContent(
@@ -393,21 +423,47 @@ fun ExpressiveHourlyForecastCard(
         ) {
             itemsIndexed(hoursList) { index, hour ->
                 val isSelected = index == selectedIndex
+                val slotInteractionSource = remember { MutableInteractionSource() }
+                val isSlotFocused by slotInteractionSource.collectIsFocusedAsState()
+                val slotScale by animateFloatAsState(
+                    targetValue = if (isSlotFocused) 1.04f else 1f,
+                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                    label = "hourSlotFocusScale_$index",
+                )
                 val pillRadius by animateDpAsState(
                     targetValue = if (isSelected) 24.dp else 16.dp,
                     animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
                     label = "hourPillRadius_$index",
                 )
-                val pillBg = if (isSelected) highlightColor else Color.Transparent
+                val slotShape = RoundedCornerShape(pillRadius)
+                val pillBg = when {
+                    isSelected -> highlightColor
+                    isSlotFocused -> highlightColor.copy(alpha = 0.55f)
+                    else -> Color.Transparent
+                }
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .width(62.dp)
-                        .clip(RoundedCornerShape(pillRadius))
+                        .graphicsLayer {
+                            scaleX = slotScale
+                            scaleY = slotScale
+                        }
+                        .clip(slotShape)
                         .background(pillBg)
-                        .clickable { onHourSelected(index) }
+                        .then(
+                            if (isSlotFocused) {
+                                Modifier.border(2.dp, accentColor.copy(alpha = 0.92f), slotShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clickable(
+                            interactionSource = slotInteractionSource,
+                            indication = LocalIndication.current,
+                        ) { onHourSelected(index) }
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                 ) {
                     Text(
@@ -593,6 +649,13 @@ private fun ExpressiveForecastLensSwitcher(
                 Triple(ExpressiveForecastLens.Wind, Icons.Rounded.Air, "Wind"),
             ).forEach { (lens, icon, desc) ->
                 val isSelected = selected == lens
+                val lensInteractionSource = remember { MutableInteractionSource() }
+                val isLensFocused by lensInteractionSource.collectIsFocusedAsState()
+                val lensFocusScale by animateFloatAsState(
+                    targetValue = if (isLensFocused) 1.04f else 1f,
+                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                    label = "lensFocusScale_${lens.name}",
+                )
                 val activeBg = when (lens) {
                     ExpressiveForecastLens.Conditions -> accentColor
                     ExpressiveForecastLens.Precipitation -> Color(0xFF38BDF8)
@@ -618,13 +681,27 @@ private fun ExpressiveForecastLensSwitcher(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(width = 38.dp, height = 34.dp)
+                        .graphicsLayer {
+                            scaleX = lensFocusScale
+                            scaleY = lensFocusScale
+                        }
                         .clip(CircleShape)
                         .background(bg)
+                        .then(
+                            if (isLensFocused) {
+                                Modifier.border(2.dp, accentColor.copy(alpha = 0.92f), CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .semantics {
                             role = Role.Tab
                             this.selected = isSelected
                         }
-                        .clickable {
+                        .clickable(
+                            interactionSource = lensInteractionSource,
+                            indication = LocalIndication.current,
+                        ) {
                             if (!isSelected) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelect(lens)
@@ -667,6 +744,8 @@ fun ExpressiveTenDayForecastCard(
     if (futureDaysList.isEmpty()) return
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val accentColor = WeatherYouExpressiveTokens.accentColor()
+    val highlightColor = WeatherYouExpressiveTokens.cardHighlightColor()
     val trackColor = WeatherYouExpressiveTokens.trackColor()
     val weekSpan = (maxWeekTemperature - minWeekTemperature).takeIf { it > 0.1 } ?: 1.0
     val maxWeekWind = remember(futureDaysList) {
@@ -710,12 +789,37 @@ fun ExpressiveTenDayForecastCard(
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             futureDaysList.forEachIndexed { index, day ->
+                val rowInteractionSource = remember { MutableInteractionSource() }
+                val isRowFocused by rowInteractionSource.collectIsFocusedAsState()
+                val rowScale by animateFloatAsState(
+                    targetValue = if (isRowFocused) 1.02f else 1f,
+                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                    label = "dayRowFocusScale_$index",
+                )
+                val rowShape = RoundedCornerShape(16.dp)
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { onDayClick(day) }
+                        .graphicsLayer {
+                            scaleX = rowScale
+                            scaleY = rowScale
+                        }
+                        .clip(rowShape)
+                        .then(
+                            if (isRowFocused) {
+                                Modifier
+                                    .background(highlightColor.copy(alpha = 0.55f))
+                                    .border(2.dp, accentColor.copy(alpha = 0.92f), rowShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clickable(
+                            interactionSource = rowInteractionSource,
+                            indication = LocalIndication.current,
+                        ) { onDayClick(day) }
                         .padding(horizontal = 6.dp, vertical = 7.dp),
                 ) {
                     Text(

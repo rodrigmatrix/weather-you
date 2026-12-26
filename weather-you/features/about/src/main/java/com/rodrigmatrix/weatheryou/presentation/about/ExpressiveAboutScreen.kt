@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,7 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -63,10 +67,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices.PIXEL_C
+import androidx.compose.ui.tooling.preview.Devices.TV_1080p
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.rodrigmatrix.weatheryou.about.R
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
@@ -127,6 +133,63 @@ fun ExpressiveAboutScreen(
         }
     }
 
+    if (showTvDonationNotice) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp, vertical = 20.dp),
+        ) {
+            AboutStaggeredSection(index = 0) {
+                Text(
+                    text = stringResource(Strings.string.about),
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    letterSpacing = (-0.5).sp,
+                    color = colors.onBackground,
+                    modifier = Modifier.padding(bottom = 20.dp),
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    modifier = Modifier.weight(1.15f),
+                ) {
+                    AboutStaggeredSection(index = 1) {
+                        TvWeatherYouPlusHeroCard(isTvLayout = true)
+                        donationContent()
+                    }
+                    AboutStaggeredSection(index = 2) {
+                        DeveloperInfoCard(
+                            appDisplayName = appDisplayName,
+                            versionLabel = versionLabel,
+                        )
+                    }
+                }
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.weight(0.85f),
+                ) {
+                    AboutStaggeredSection(index = 3) {
+                        AboutConnectGroup(openUrl = openUrl)
+                    }
+                    AboutStaggeredSection(index = 4) {
+                        AboutProjectAndDataGroup(openUrl = openUrl)
+                    }
+                }
+            }
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -153,12 +216,8 @@ fun ExpressiveAboutScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Section 1: WeatherYou Plus Hero (Phone Paywall or TV Upgrade Card)
+        // Section 1: WeatherYou Plus Hero (Phone Paywall)
         AboutStaggeredSection(index = 1) {
-            if (showTvDonationNotice) {
-                TvWeatherYouPlusHeroCard()
-                Spacer(Modifier.height(20.dp))
-            }
             donationContent()
         }
 
@@ -174,86 +233,14 @@ fun ExpressiveAboutScreen(
 
         // Section 3: Segmented Action Group — Connect
         AboutStaggeredSection(index = 3) {
-            AboutSectionHeader(title = stringResource(Strings.string.about_connect))
-            val socials = SocialNetwork.entries
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                socials.forEachIndexed { index, social ->
-                    val position = when {
-                        socials.size == 1 -> AboutSegmentedPosition.Single
-                        index == 0 -> AboutSegmentedPosition.Top
-                        index == socials.lastIndex -> AboutSegmentedPosition.Bottom
-                        else -> AboutSegmentedPosition.Middle
-                    }
-                    val (label, subtitle, badgeBg, badgeFg) = when (social) {
-                        SocialNetwork.GITHUB -> Quad(
-                            "GitHub",
-                            "@rodrigmatrix",
-                            colors.primaryContainer,
-                            colors.onPrimaryContainer,
-                        )
-                        SocialNetwork.TWITTER -> Quad(
-                            "X / Twitter",
-                            "@rodrigmatrix",
-                            colors.secondaryContainer,
-                            colors.onSecondaryContainer,
-                        )
-                        SocialNetwork.LINKEDIN -> Quad(
-                            "LinkedIn",
-                            "in/rodrigmatrix",
-                            colors.tertiaryContainer,
-                            colors.onTertiaryContainer,
-                        )
-                    }
-                    AboutSegmentedDrawableRow(
-                        title = label,
-                        subtitle = subtitle,
-                        iconRes = social.icon,
-                        iconContainerColor = badgeBg,
-                        iconTint = badgeFg,
-                        position = position,
-                        onClick = { openUrl(social.link) },
-                    )
-                }
-            }
+            AboutConnectGroup(openUrl = openUrl)
         }
 
         Spacer(Modifier.height(22.dp))
 
         // Section 4: Segmented Action Group — Project & Weather Attribution
         AboutStaggeredSection(index = 4) {
-            AboutSectionHeader(title = stringResource(Strings.string.about_project_and_data))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                AboutSegmentedDrawableRow(
-                    title = "WeatherYou Open Source",
-                    subtitle = "github.com/rodrigmatrix/WeatherYou",
-                    iconRes = R.drawable.ic_github,
-                    iconContainerColor = colors.primaryContainer,
-                    iconTint = colors.onPrimaryContainer,
-                    position = AboutSegmentedPosition.Top,
-                    onClick = { openUrl("https://github.com/rodrigmatrix/WeatherYou") },
-                )
-                AboutSegmentedVectorRow(
-                    title = stringResource(Strings.string.apple_weather),
-                    subtitle = stringResource(Strings.string.visit_apple_weather),
-                    iconContent = {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    iconContainerColor = colors.secondaryContainer,
-                    iconTint = colors.onSecondaryContainer,
-                    position = AboutSegmentedPosition.Bottom,
-                    onClick = { openUrl("https://weatherkit.apple.com/legal-attribution.html") },
-                )
-            }
+            AboutProjectAndDataGroup(openUrl = openUrl)
         }
 
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -262,12 +249,105 @@ fun ExpressiveAboutScreen(
 }
 
 @Composable
-private fun TvWeatherYouPlusHeroCard() {
+private fun AboutConnectGroup(
+    openUrl: (String) -> Unit,
+) {
     val colors = WeatherYouTheme.colorScheme
+    AboutSectionHeader(title = stringResource(Strings.string.about_connect))
+    val socials = SocialNetwork.entries
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        socials.forEachIndexed { index, social ->
+            val position = when {
+                socials.size == 1 -> AboutSegmentedPosition.Single
+                index == 0 -> AboutSegmentedPosition.Top
+                index == socials.lastIndex -> AboutSegmentedPosition.Bottom
+                else -> AboutSegmentedPosition.Middle
+            }
+            val (label, subtitle, badgeBg, badgeFg) = when (social) {
+                SocialNetwork.GITHUB -> Quad(
+                    "GitHub",
+                    "@rodrigmatrix",
+                    colors.primaryContainer,
+                    colors.onPrimaryContainer,
+                )
+                SocialNetwork.TWITTER -> Quad(
+                    "X / Twitter",
+                    "@rodrigmatrix",
+                    colors.secondaryContainer,
+                    colors.onSecondaryContainer,
+                )
+                SocialNetwork.LINKEDIN -> Quad(
+                    "LinkedIn",
+                    "in/rodrigmatrix",
+                    colors.tertiaryContainer,
+                    colors.onTertiaryContainer,
+                )
+            }
+            AboutSegmentedDrawableRow(
+                title = label,
+                subtitle = subtitle,
+                iconRes = social.icon,
+                iconContainerColor = badgeBg,
+                iconTint = badgeFg,
+                position = position,
+                onClick = { openUrl(social.link) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutProjectAndDataGroup(
+    openUrl: (String) -> Unit,
+) {
+    val colors = WeatherYouTheme.colorScheme
+    AboutSectionHeader(title = stringResource(Strings.string.about_project_and_data))
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        AboutSegmentedDrawableRow(
+            title = "WeatherYou Open Source",
+            subtitle = "github.com/rodrigmatrix/WeatherYou",
+            iconRes = R.drawable.ic_github,
+            iconContainerColor = colors.primaryContainer,
+            iconTint = colors.onPrimaryContainer,
+            position = AboutSegmentedPosition.Top,
+            onClick = { openUrl("https://github.com/rodrigmatrix/WeatherYou") },
+        )
+        AboutSegmentedVectorRow(
+            title = stringResource(Strings.string.apple_weather),
+            subtitle = stringResource(Strings.string.visit_apple_weather),
+            iconContent = {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+            iconContainerColor = colors.secondaryContainer,
+            iconTint = colors.onSecondaryContainer,
+            position = AboutSegmentedPosition.Bottom,
+            onClick = { openUrl("https://weatherkit.apple.com/legal-attribution.html") },
+        )
+    }
+}
+
+@Composable
+private fun TvWeatherYouPlusHeroCard(
+    isTvLayout: Boolean = false,
+) {
+    val colors = WeatherYouTheme.colorScheme
+    val surfaceLow = colors.surfaceContainerLow.takeOrElse {
+        colors.surfaceVariant.copy(alpha = 0.55f)
+    }
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.28f)),
+        color = surfaceLow,
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.34f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Box(
@@ -276,16 +356,16 @@ private fun TvWeatherYouPlusHeroCard() {
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            colors.primaryContainer.copy(alpha = 0.55f),
-                            colors.surfaceContainerLow,
+                            colors.primaryContainer.copy(alpha = 0.62f),
+                            surfaceLow,
                         ),
                     ),
                 )
-                .padding(20.dp),
+                .padding(if (isTvLayout) 24.dp else 20.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTvLayout) 16.dp else 14.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -295,26 +375,26 @@ private fun TvWeatherYouPlusHeroCard() {
                         shape = CircleShape,
                         color = colors.primary,
                         contentColor = colors.onPrimary,
-                        modifier = Modifier.size(46.dp),
+                        modifier = Modifier.size(if (isTvLayout) 50.dp else 46.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.WorkspacePremium,
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(if (isTvLayout) 26.dp else 24.dp),
                             )
                         }
                     }
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Text(
                             text = stringResource(Strings.string.plus_brand_name),
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 21.sp,
-                            lineHeight = 26.sp,
+                            fontSize = if (isTvLayout) 23.sp else 21.sp,
+                            lineHeight = if (isTvLayout) 28.sp else 26.sp,
                             letterSpacing = (-0.3).sp,
                             color = colors.onSurface,
                         )
@@ -322,8 +402,8 @@ private fun TvWeatherYouPlusHeroCard() {
                             text = stringResource(Strings.string.tv_plus_sync_note),
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
+                            fontSize = if (isTvLayout) 14.sp else 13.sp,
+                            lineHeight = 20.sp,
                             color = colors.onSurfaceVariant,
                         )
                     }
@@ -333,12 +413,12 @@ private fun TvWeatherYouPlusHeroCard() {
                     text = stringResource(Strings.string.tv_plus_hero_description),
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 14.sp,
-                    lineHeight = 21.sp,
+                    fontSize = if (isTvLayout) 15.sp else 14.sp,
+                    lineHeight = if (isTvLayout) 22.sp else 21.sp,
                     color = colors.onSurface,
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TvPlusHighlightRow(
                         icon = Icons.Rounded.LocationOn,
                         text = stringResource(Strings.string.tv_plus_tier_subscription),
@@ -398,10 +478,16 @@ private fun DeveloperInfoCard(
     versionLabel: String,
 ) {
     val colors = WeatherYouTheme.colorScheme
+    val surfaceLow = colors.surfaceContainerLow.takeOrElse {
+        colors.surfaceVariant.copy(alpha = 0.55f)
+    }
+    val outlineColor = colors.outlineVariant.takeOrElse {
+        colors.onSurfaceVariant.copy(alpha = 0.35f)
+    }
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+        color = surfaceLow,
+        border = BorderStroke(1.dp, outlineColor.copy(alpha = 0.45f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -613,21 +699,41 @@ private fun AboutSegmentedVectorRow(
     val colors = WeatherYouTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.97f else 1f,
+        targetValue = when {
+            isPressed -> 0.97f
+            isFocused -> 1.02f
+            else -> 1f
+        },
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
         label = "aboutRowScale",
+    )
+    val surfaceLow = colors.surfaceContainerLow.takeOrElse {
+        colors.surfaceVariant.copy(alpha = 0.55f)
+    }
+    val surfaceHigh = colors.surfaceContainerHigh.takeOrElse { colors.surface }
+    val containerColor by animateColorAsState(
+        targetValue = if (isFocused) {
+            colors.primaryContainer.copy(alpha = 0.25f).compositeOver(surfaceHigh)
+        } else {
+            surfaceLow
+        },
+        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
+        label = "aboutRowContainer",
     )
     val shape = aboutSegmentedShape(position = position, isPressed = isPressed)
 
     Surface(
         onClick = onClick,
         shape = shape,
-        color = colors.surfaceContainerLow,
+        color = containerColor,
         contentColor = colors.onSurface,
+        border = if (isFocused) BorderStroke(2.dp, colors.primary) else null,
         interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
+            .zIndex(if (isFocused) 1f else 0f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -684,6 +790,7 @@ private fun AboutSegmentedVectorRow(
     }
 }
 
+@Preview(name = "Expressive About TV", device = TV_1080p, uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
 @Preview(name = "Expressive About Light", showBackground = true)
 @Composable
 private fun ExpressiveAboutLightPreview() {

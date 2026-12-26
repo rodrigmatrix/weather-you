@@ -6,11 +6,14 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -216,11 +219,29 @@ fun ExpressiveHeroWeather(
                             0f
                         }
 
+                        val refreshInteractionSource = remember { MutableInteractionSource() }
+                        val isRefreshFocused by refreshInteractionSource.collectIsFocusedAsState()
+                        val refreshScale by animateFloatAsState(
+                            targetValue = if (isRefreshFocused) 1.08f else 1f,
+                            animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                            label = "heroRefreshFocusScale",
+                        )
+                        val refreshBorder = if (isRefreshFocused) {
+                            BorderStroke(2.dp, WeatherYouExpressiveTokens.accentColor().copy(alpha = 0.92f))
+                        } else {
+                            BorderStroke(1.dp, WeatherYouExpressiveTokens.cardBorderColor())
+                        }
+
                         Surface(
                             onClick = onRefreshClick,
+                            interactionSource = refreshInteractionSource,
                             shape = CircleShape,
                             color = WeatherYouExpressiveTokens.cardContainerColor(),
-                            border = BorderStroke(1.dp, WeatherYouExpressiveTokens.cardBorderColor()),
+                            border = refreshBorder,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = refreshScale
+                                scaleY = refreshScale
+                            },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,

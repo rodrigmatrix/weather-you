@@ -6,6 +6,10 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.rodrigmatrix.weatheryou.domain.R
 import kotlinx.serialization.Serializable
@@ -13,28 +17,33 @@ import kotlinx.serialization.Serializable
 enum class TvScreenEntry(
     val route: TvRoutes,
     val icon: ImageVector,
-    @StringRes val stringRes: Int
+    val selectedIcon: ImageVector,
+    @StringRes val stringRes: Int,
 ) {
-    SEARCH(
-        route = TvRoutes.Search,
-        icon = Icons.Outlined.Search,
-        stringRes = R.string.search_location,
-    ),
     Locations(
         route = TvRoutes.Home,
         icon = Icons.Outlined.Home,
+        selectedIcon = Icons.Rounded.Home,
         stringRes = R.string.locations,
+    ),
+    SEARCH(
+        route = TvRoutes.Search,
+        icon = Icons.Outlined.Search,
+        selectedIcon = Icons.Rounded.Search,
+        stringRes = R.string.search_location,
     ),
     Settings(
         route = TvRoutes.Settings,
         icon = Icons.Outlined.Settings,
-        stringRes = R.string.settings
+        selectedIcon = Icons.Rounded.Settings,
+        stringRes = R.string.settings,
     ),
     About(
         route = TvRoutes.About,
         icon = Icons.Outlined.Info,
+        selectedIcon = Icons.Rounded.Info,
         stringRes = R.string.about,
-    )
+    ),
 }
 
 interface TvRoutes {

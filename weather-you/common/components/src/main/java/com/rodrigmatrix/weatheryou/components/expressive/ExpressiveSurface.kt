@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,9 +76,16 @@ fun ExpressiveWeatherCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
 
+    val targetScale = when {
+        onClick == null -> 1f
+        isPressed -> 0.96f
+        isFocused -> 1.028f
+        else -> 1f
+    }
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && onClick != null) 0.96f else 1f,
+        targetValue = targetScale,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
         label = "expressiveCardScale",
     )
@@ -87,7 +96,17 @@ fun ExpressiveWeatherCard(
     )
 
     val shape = RoundedCornerShape(cornerRadius)
-    val border = BorderStroke(1.dp, borderColor)
+    val focusBorderColor = WeatherYouExpressiveTokens.accentColor().copy(alpha = 0.92f)
+    val border = if (isFocused && onClick != null) {
+        BorderStroke(2.dp, focusBorderColor)
+    } else {
+        BorderStroke(1.dp, borderColor)
+    }
+    val resolvedContainerColor = if (isFocused && onClick != null) {
+        lerp(containerColor, Color.White, 0.10f)
+    } else {
+        containerColor
+    }
     val isRaining = LocalIsRaining.current
 
     if (onClick != null) {
@@ -95,7 +114,7 @@ fun ExpressiveWeatherCard(
             onClick = onClick,
             interactionSource = interactionSource,
             shape = shape,
-            color = containerColor,
+            color = resolvedContainerColor,
             border = border,
             modifier = modifier
                 .fillMaxWidth()
