@@ -31,6 +31,10 @@ android {
         def weatherKitISS = System.getenv("WEATHERKIT_ISS") ?: localProperties['weatherkit.iss']
         def weatherKitSub = System.getenv("WEATHERKIT_SUB") ?: localProperties['weatherkit.sub']
         def locationIqToken = System.getenv("LOCATIONIQ_TOKEN") ?: localProperties['locationiq.token']
+        def weatherApiToken = System.getenv("WEATHERAPI_TOKEN") ?: localProperties['weatherapi.token'] ?: ""
+
+        buildConfigField "String", "WEATHER_API_URL", "\"https://api.weatherapi.com/v1/\""
+        buildConfigField "String", "WEATHER_API_TOKEN", "\"" + weatherApiToken + "\""
 
         buildConfigField "String", "VISUAL_CODING_URL", "\"https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/\""
         buildConfigField "String", "VISUAL_CODING_TOKEN", "\"" + visualCodingToken + "\""

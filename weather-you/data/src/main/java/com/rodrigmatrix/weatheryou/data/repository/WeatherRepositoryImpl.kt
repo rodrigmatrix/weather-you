@@ -18,6 +18,7 @@ import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocation
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocationEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherWidgetLocationEntity
 import com.rodrigmatrix.weatheryou.data.remote.WeatherYouRemoteDataSource
+import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
 import com.rodrigmatrix.weatheryou.domain.model.CurrentLocation
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.domain.repository.SearchRepository
@@ -36,6 +37,7 @@ class WeatherRepositoryImpl(
     private val searchRepository: SearchRepository,
     private val applicationContext: Context,
     private val firebaseAnalytics: FirebaseAnalytics,
+    private val weatherApiEnrichmentDataSource: WeatherApiEnrichmentDataSource? = null,
 ) : WeatherRepository {
 
     override fun addLocation(
@@ -352,10 +354,11 @@ class WeatherRepositoryImpl(
         forceUpdate: Boolean,
         widgetId: String = "",
     ): WeatherLocation? {
-        val location = weatherLocalDataSource.getWeather(
+        val cachedEntity = weatherLocalDataSource.getWeather(
             latitude,
             longitude,
-        ).firstOrNull()?.toWeatherLocation(
+        ).firstOrNull()
+        val location = cachedEntity?.toWeatherLocation(
             id = -1,
             orderIndex = -1,
             widgetId = widgetId,
@@ -378,9 +381,17 @@ class WeatherRepositoryImpl(
                 ?.copy(
                     name = name,
                     widgetId = widgetId,
-                )?.also {
-                    weatherLocalDataSource.upsertWeather(it.toWeatherEntity())
-                        .firstOrNull()
+                )?.let { fresh ->
+                    val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                        fresh = fresh,
+                        cached = location,
+                        previousEnrichmentAt = cachedEntity?.enrichmentUpdatedAt ?: 0L,
+                        skipEnrichment = widgetId.isNotEmpty(),
+                    )
+                    weatherLocalDataSource.upsertWeather(
+                        enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                    ).firstOrNull()
+                    enriched
                 }
         } else {
             location
@@ -404,13 +415,13 @@ class WeatherRepositoryImpl(
             ))
             return null
         }
-        
-        val currentLocationData = weatherLocalDataSource.getCurrentLocationWeather()
-            .firstOrNull()?.toWeatherLocation(
-                id = -1,
-                orderIndex = -1,
-                widgetId = widgetId,
-            )
+
+        val cachedCurrentEntity = weatherLocalDataSource.getCurrentLocationWeather().firstOrNull()
+        val currentLocationData = cachedCurrentEntity?.toWeatherLocation(
+            id = -1,
+            orderIndex = -1,
+            widgetId = widgetId,
+        )
         weatherLocalDataSource.upsertCurrentLocation(currentLocation.toEntity())
             .firstOrNull()
         if (forceUpdate || currentLocationData == null || currentLocationData.expirationDate.isBefore(currentLocationData.timeZone.getCurrentTime())) {
@@ -433,14 +444,68 @@ class WeatherRepositoryImpl(
                     name = currentLocation.name,
                     isCurrentLocation = true,
                     widgetId = widgetId,
-                )?.also {
-                    weatherLocalDataSource.upsertCurrentWeather(it.toWeatherEntity())
-                        .firstOrNull()
+                )?.let { fresh ->
+                    val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                        fresh = fresh,
+                        cached = currentLocationData,
+                        previousEnrichmentAt = cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L,
+                        skipEnrichment = widgetId.isNotEmpty(),
+                    )
+                    weatherLocalDataSource.upsertCurrentWeather(
+                        enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                    ).firstOrNull()
+                    enriched
                 }
             return location ?: currentLocationData
         } else {
             return currentLocationData
         }
+    }
+
+    /**
+     * Enriches WeatherKit results with optional WeatherAPI data (Air Quality + fallback Alerts)
+     * strictly respecting the 3-hour TTL & preserving non-expired cached enrichment when skipped.
+     */
+    private suspend fun enrichWithOptionalWeatherApi(
+        fresh: WeatherLocation,
+        cached: WeatherLocation?,
+        previousEnrichmentAt: Long,
+        skipEnrichment: Boolean,
+    ): Pair<WeatherLocation, Long> {
+        val dataSource = weatherApiEnrichmentDataSource
+        val now = System.currentTimeMillis()
+        val needsEnrichment = !skipEnrichment &&
+            dataSource != null &&
+            dataSource.isEnabled() &&
+            (now - previousEnrichmentAt >= dataSource.cacheTtlMillis())
+
+        val enrichment = if (needsEnrichment) {
+            dataSource?.fetchEnrichment(
+                latitude = fresh.latitude,
+                longitude = fresh.longitude,
+                timezone = fresh.timeZone,
+            )
+        } else {
+            null
+        }
+
+        val activeCachedAlerts = cached?.alerts.orEmpty().filter { alert ->
+            val exp = alert.expireTime ?: alert.eventEndTime
+            exp == null || exp.isAfterNow
+        }
+
+        val mergedAlerts = when {
+            fresh.alerts.isNotEmpty() -> fresh.alerts
+            enrichment != null -> enrichment.alerts
+            else -> activeCachedAlerts
+        }
+        val mergedAirQuality = enrichment?.airQuality ?: cached?.airQuality
+        val updatedAt = enrichment?.fetchedAtMillis ?: previousEnrichmentAt
+
+        return fresh.copy(
+            alerts = mergedAlerts,
+            airQuality = mergedAirQuality,
+        ) to updatedAt
     }
 
     private suspend fun getWidgetCurrentLocation(

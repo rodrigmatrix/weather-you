@@ -1,10 +1,22 @@
 package com.rodrigmatrix.weatheryou.data.mapper
 
+import com.rodrigmatrix.weatheryou.data.local.model.AirQualityEntity
+import com.rodrigmatrix.weatheryou.data.local.model.DayPartForecastEntity
+import com.rodrigmatrix.weatheryou.data.local.model.NextHourForecastEntity
+import com.rodrigmatrix.weatheryou.data.local.model.NextHourMinuteEntity
+import com.rodrigmatrix.weatheryou.data.local.model.NextHourSummaryEntity
+import com.rodrigmatrix.weatheryou.data.local.model.WeatherAlertEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherDayEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherHourEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherLocationEntity
+import com.rodrigmatrix.weatheryou.domain.model.AirQuality
+import com.rodrigmatrix.weatheryou.domain.model.DayPartForecast
+import com.rodrigmatrix.weatheryou.domain.model.NextHourForecast
+import com.rodrigmatrix.weatheryou.domain.model.NextHourMinute
+import com.rodrigmatrix.weatheryou.domain.model.NextHourSummary
 import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
+import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
@@ -33,6 +45,7 @@ fun WeatherEntity.toWeatherLocation(
     timeZone = timeZone,
     precipitationProbability = precipitationProbability,
     precipitationType = precipitationType.toPrecipitationType(),
+    precipitationIntensity = precipitationIntensity,
     humidity = humidity,
     dewPoint = dewPoint,
     windSpeed = windSpeed,
@@ -44,10 +57,16 @@ fun WeatherEntity.toWeatherLocation(
     pressure = pressure,
     days = days.map { it.toWeatherDay(timeZone) },
     hours = hours.map { it.toWeatherHour(timeZone) },
+    alerts = alerts.map { it.toWeatherAlert(timeZone) },
+    airQuality = airQuality?.toAirQuality(),
+    nextHourForecast = nextHourForecast?.toNextHourForecast(timeZone),
     countryCode = countryCode,
     minWeekTemperature = minWeekTemperature,
     maxWeekTemperature = maxWeekTemperature,
     cloudCover = cloudCover,
+    cloudCoverLow = cloudCoverLow,
+    cloudCoverMid = cloudCoverMid,
+    cloudCoverHigh = cloudCoverHigh,
     pressureTrend = PressureTrend.valueOf(pressureTrend),
     windGust = windGust,
 )
@@ -76,6 +95,13 @@ fun WeatherDayEntity.toWeatherDay(timeZone: String) = WeatherDay(
     sunsetNautical = sunsetNautical.toDateTime(timeZone),
     sunriseCivil = sunriseCivil.toDateTime(timeZone),
     sunsetCivil = sunsetCivil.toDateTime(timeZone),
+    moonrise = moonrise?.toDateTime(timeZone),
+    moonset = moonset?.toDateTime(timeZone),
+    maxUvIndex = maxUvIndex,
+    windSpeedMax = windSpeedMax,
+    windGustSpeedMax = windGustSpeedMax,
+    daytimeForecast = daytimeForecast?.toDayPartForecast(),
+    overnightForecast = overnightForecast?.toDayPartForecast(),
 )
 
 fun WeatherHourEntity.toWeatherHour(timeZone: String) = WeatherHour(
@@ -97,9 +123,13 @@ fun WeatherHourEntity.toWeatherHour(timeZone: String) = WeatherHour(
     pressureTrend = PressureTrend.valueOf(pressureTrend),
     pressure = pressure,
     windGust = windGust,
+    dewPoint = dewPoint,
+    precipitationIntensity = precipitationIntensity,
 )
 
-fun WeatherLocation.toWeatherEntity() = WeatherEntity(
+fun WeatherLocation.toWeatherEntity(
+    enrichmentUpdatedAt: Long = 0L,
+) = WeatherEntity(
     name = name,
     latitude = latitude,
     longitude = longitude,
@@ -115,6 +145,7 @@ fun WeatherLocation.toWeatherEntity() = WeatherEntity(
     timeZone = timeZone,
     precipitationProbability = precipitationProbability,
     precipitationType = precipitationType.name,
+    precipitationIntensity = precipitationIntensity,
     humidity = humidity,
     dewPoint = dewPoint,
     windSpeed = windSpeed,
@@ -126,12 +157,57 @@ fun WeatherLocation.toWeatherEntity() = WeatherEntity(
     pressure = pressure,
     days = days.map { it.toWeatherDay() },
     hours = hours.map { it.toWeatherHour() },
+    alerts = alerts.map { it.toWeatherAlertEntity() },
+    airQuality = airQuality?.toAirQualityEntity(),
+    enrichmentUpdatedAt = enrichmentUpdatedAt,
+    nextHourForecast = nextHourForecast?.toNextHourForecastEntity(),
     countryCode = countryCode,
     minWeekTemperature = minWeekTemperature,
     maxWeekTemperature = maxWeekTemperature,
     cloudCover = cloudCover,
+    cloudCoverLow = cloudCoverLow,
+    cloudCoverMid = cloudCoverMid,
+    cloudCoverHigh = cloudCoverHigh,
     pressureTrend = pressureTrend.name,
     windGust = windGust,
+)
+
+fun WeatherAlertEntity.toWeatherAlert(timeZone: String) = WeatherAlert(
+    id = id,
+    areaId = areaId,
+    areaName = areaName,
+    certainty = certainty,
+    countryCode = countryCode,
+    description = description,
+    detailsUrl = detailsUrl,
+    effectiveTime = effectiveTime?.let { it.toDateTime(timeZone) },
+    eventEndTime = eventEndTime?.let { it.toDateTime(timeZone) },
+    eventOnsetTime = eventOnsetTime?.let { it.toDateTime(timeZone) },
+    expireTime = expireTime?.let { it.toDateTime(timeZone) },
+    issuedTime = issuedTime?.let { it.toDateTime(timeZone) },
+    responses = responses,
+    severity = severity,
+    source = source,
+    urgency = urgency,
+)
+
+fun WeatherAlert.toWeatherAlertEntity() = WeatherAlertEntity(
+    id = id,
+    areaId = areaId,
+    areaName = areaName,
+    certainty = certainty,
+    countryCode = countryCode,
+    description = description,
+    detailsUrl = detailsUrl,
+    effectiveTime = effectiveTime?.toEntityString(),
+    eventEndTime = eventEndTime?.toEntityString(),
+    eventOnsetTime = eventOnsetTime?.toEntityString(),
+    expireTime = expireTime?.toEntityString(),
+    issuedTime = issuedTime?.toEntityString(),
+    responses = responses,
+    severity = severity,
+    source = source,
+    urgency = urgency,
 )
 
 fun WeatherLocation.toWeatherLocationEntity() = WeatherLocationEntity(
@@ -168,6 +244,13 @@ fun WeatherDay.toWeatherDay() = WeatherDayEntity(
     sunsetNautical = sunsetNautical.toEntityString(),
     sunriseCivil = sunriseCivil.toEntityString(),
     sunsetCivil = sunsetCivil.toEntityString(),
+    moonrise = moonrise?.toEntityString(),
+    moonset = moonset?.toEntityString(),
+    maxUvIndex = maxUvIndex,
+    windSpeedMax = windSpeedMax,
+    windGustSpeedMax = windGustSpeedMax,
+    daytimeForecast = daytimeForecast?.toDayPartForecastEntity(),
+    overnightForecast = overnightForecast?.toDayPartForecastEntity(),
 )
 
 fun WeatherHour.toWeatherHour() = WeatherHourEntity(
@@ -189,4 +272,98 @@ fun WeatherHour.toWeatherHour() = WeatherHourEntity(
     pressure = pressure,
     pressureTrend = pressureTrend.name,
     windGust = windGust,
+    dewPoint = dewPoint,
+    precipitationIntensity = precipitationIntensity,
+)
+
+fun NextHourForecastEntity.toNextHourForecast(timeZone: String) = NextHourForecast(
+    forecastStart = forecastStart?.toDateTime(timeZone),
+    forecastEnd = forecastEnd?.toDateTime(timeZone),
+    minutes = minutes.map {
+        NextHourMinute(
+            startTime = it.startTime.toDateTime(timeZone),
+            precipitationChance = it.precipitationChance,
+            precipitationIntensity = it.precipitationIntensity,
+        )
+    },
+    summary = summary.map {
+        NextHourSummary(
+            startTime = it.startTime.toDateTime(timeZone),
+            condition = it.condition,
+            precipitationChance = it.precipitationChance,
+            precipitationIntensity = it.precipitationIntensity,
+        )
+    },
+)
+
+fun NextHourForecast.toNextHourForecastEntity() = NextHourForecastEntity(
+    forecastStart = forecastStart?.toEntityString(),
+    forecastEnd = forecastEnd?.toEntityString(),
+    minutes = minutes.map {
+        NextHourMinuteEntity(
+            startTime = it.startTime.toEntityString(),
+            precipitationChance = it.precipitationChance,
+            precipitationIntensity = it.precipitationIntensity,
+        )
+    },
+    summary = summary.map {
+        NextHourSummaryEntity(
+            startTime = it.startTime.toEntityString(),
+            condition = it.condition,
+            precipitationChance = it.precipitationChance,
+            precipitationIntensity = it.precipitationIntensity,
+        )
+    },
+)
+
+fun DayPartForecastEntity.toDayPartForecast() = DayPartForecast(
+    weatherCondition = try {
+        WeatherCondition.valueOf(weatherCondition)
+    } catch (_: Exception) {
+        WeatherCondition.Clear
+    },
+    temperatureMax = temperatureMax,
+    temperatureMin = temperatureMin,
+    humidity = humidity,
+    cloudCover = cloudCover,
+    precipitationChance = precipitationChance,
+    precipitationAmount = precipitationAmount,
+    windSpeed = windSpeed,
+    windSpeedMax = windSpeedMax,
+    windGustSpeedMax = windGustSpeedMax,
+)
+
+fun DayPartForecast.toDayPartForecastEntity() = DayPartForecastEntity(
+    weatherCondition = weatherCondition.name,
+    temperatureMax = temperatureMax,
+    temperatureMin = temperatureMin,
+    humidity = humidity,
+    cloudCover = cloudCover,
+    precipitationChance = precipitationChance,
+    precipitationAmount = precipitationAmount,
+    windSpeed = windSpeed,
+    windSpeedMax = windSpeedMax,
+    windGustSpeedMax = windGustSpeedMax,
+)
+
+fun AirQualityEntity.toAirQuality() = AirQuality(
+    usEpaIndex = usEpaIndex,
+    gbDefraIndex = gbDefraIndex,
+    pm2_5 = pm2_5,
+    pm10 = pm10,
+    o3 = o3,
+    no2 = no2,
+    so2 = so2,
+    co = co,
+)
+
+fun AirQuality.toAirQualityEntity() = AirQualityEntity(
+    usEpaIndex = usEpaIndex,
+    gbDefraIndex = gbDefraIndex,
+    pm2_5 = pm2_5,
+    pm10 = pm10,
+    o3 = o3,
+    no2 = no2,
+    so2 = so2,
+    co = co,
 )

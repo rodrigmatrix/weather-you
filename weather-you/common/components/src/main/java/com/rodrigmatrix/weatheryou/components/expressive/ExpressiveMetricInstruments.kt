@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.NightsStay
@@ -72,6 +73,7 @@ import com.rodrigmatrix.weatheryou.core.extensions.speedString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.core.extensions.windDirectionIndicator
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
+import com.rodrigmatrix.weatheryou.domain.model.AirQuality
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
@@ -848,6 +850,143 @@ fun ExpressiveMoonSphere(
                 center = c,
                 style = Stroke(width = 1.dp.toPx()),
             )
+        }
+    }
+}
+
+/**
+ * Material 3 Expressive Air Quality (US EPA 1–6) card.
+ * Shown only when optional WeatherAPI enrichment returns AQI data.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveAirQualityCard(
+    airQuality: AirQuality,
+    modifier: Modifier = Modifier,
+) {
+    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
+    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val trackColor = WeatherYouExpressiveTokens.trackColor()
+
+    val (label, badgeColor) = when (airQuality.usEpaIndex) {
+        1 -> "Good" to Color(0xFF4ADE80)
+        2 -> "Moderate" to Color(0xFFFACC15)
+        3 -> "Sensitive" to Color(0xFFFB923C)
+        4 -> "Unhealthy" to Color(0xFFF87171)
+        5 -> "Very Unhealthy" to Color(0xFFC084FC)
+        else -> "Hazardous" to Color(0xFFEF4444)
+    }
+
+    val targetFraction = ((airQuality.usEpaIndex - 1).coerceIn(0, 5) / 5f).coerceIn(0.04f, 0.96f)
+    var animated by remember(airQuality.usEpaIndex) { mutableStateOf(false) }
+    LaunchedEffect(airQuality.usEpaIndex) {
+        delay(160L)
+        animated = true
+    }
+    val markerFraction by animateFloatAsState(
+        targetValue = if (animated) targetFraction else 0.04f,
+        animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+        label = "aqiMarker",
+    )
+
+    ExpressiveWeatherCard(modifier = modifier) {
+        ExpressiveSectionHeader(
+            title = "Air Quality",
+            trailingAction = {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(badgeColor.copy(alpha = 0.20f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "EPA ${airQuality.usEpaIndex} · $label",
+                        color = badgeColor,
+                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+            },
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        // Semantic EPA Rainbow Scale Bar with Animated Marker
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp),
+        ) {
+            val barH = 6.dp.toPx()
+            val cy = size.height / 2f
+            drawLine(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color(0xFF4ADE80),
+                        Color(0xFFFACC15),
+                        Color(0xFFFB923C),
+                        Color(0xFFF87171),
+                        Color(0xFFC084FC),
+                        Color(0xFF991B1B),
+                    ),
+                ),
+                start = Offset(barH / 2f, cy),
+                end = Offset(size.width - barH / 2f, cy),
+                strokeWidth = barH,
+                cap = StrokeCap.Round,
+            )
+            val dotX = (barH / 2f) + markerFraction * (size.width - barH)
+            drawCircle(
+                color = badgeColor.copy(alpha = 0.35f),
+                radius = 7.dp.toPx(),
+                center = Offset(dotX, cy),
+            )
+            drawCircle(
+                color = Color.White,
+                radius = 4.5.dp.toPx(),
+                center = Offset(dotX, cy),
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Compact Pollutant Telemetry Row
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            listOf(
+                "PM2.5" to "${airQuality.pm2_5.roundToInt()}",
+                "PM10" to "${airQuality.pm10.roundToInt()}",
+                "O₃" to "${airQuality.o3.roundToInt()}",
+                "NO₂" to "${airQuality.no2.roundToInt()}",
+            ).forEach { (name, value) ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(trackColor)
+                        .padding(vertical = 7.dp, horizontal = 4.dp),
+                ) {
+                    Text(
+                        text = name,
+                        color = mutedColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = value,
+                        color = primaryColor,
+                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+            }
         }
     }
 }

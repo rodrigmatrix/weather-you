@@ -33,6 +33,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveAirQualityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveForecastLens
 import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
@@ -346,6 +347,16 @@ fun ExpressiveWeatherDetailsContent(
                             )
                         },
                     )
+                }
+            }
+        }
+
+        // 5b. Optional Air Quality Card (WeatherAPI enrichment, only shown when available)
+        val airQuality = weatherLocation.airQuality
+        if (airQuality != null) {
+            item(span = { GridItemSpan(2) }, key = "expressive_air_quality") {
+                ExpressiveStaggeredEntrance(index = 4, animationKey = weatherLocation.id) {
+                    ExpressiveAirQualityCard(airQuality = airQuality)
                 }
             }
         }

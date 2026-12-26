@@ -40,6 +40,83 @@ data class WeatherEntity(
     val windGust: Double,
     @ColumnInfo("days") val days: List<WeatherDayEntity>,
     @ColumnInfo("hours") val hours: List<WeatherHourEntity>,
+    @ColumnInfo(name = "alerts", defaultValue = "'[]'") val alerts: List<WeatherAlertEntity> = emptyList(),
+    @ColumnInfo(name = "precipitationIntensity", defaultValue = "0.0") val precipitationIntensity: Double = 0.0,
+    @ColumnInfo(name = "cloudCoverLow", defaultValue = "0.0") val cloudCoverLow: Double = 0.0,
+    @ColumnInfo(name = "cloudCoverMid", defaultValue = "0.0") val cloudCoverMid: Double = 0.0,
+    @ColumnInfo(name = "cloudCoverHigh", defaultValue = "0.0") val cloudCoverHigh: Double = 0.0,
+    @ColumnInfo(name = "nextHourForecast", defaultValue = "NULL") val nextHourForecast: NextHourForecastEntity? = null,
+    @ColumnInfo(name = "airQuality", defaultValue = "NULL") val airQuality: AirQualityEntity? = null,
+    @ColumnInfo(name = "enrichmentUpdatedAt", defaultValue = "0") val enrichmentUpdatedAt: Long = 0L,
+)
+
+@Serializable
+data class AirQualityEntity(
+    val usEpaIndex: Int = 1,
+    val gbDefraIndex: Int = 0,
+    val pm2_5: Double = 0.0,
+    val pm10: Double = 0.0,
+    val o3: Double = 0.0,
+    val no2: Double = 0.0,
+    val so2: Double = 0.0,
+    val co: Double = 0.0,
+)
+
+@Serializable
+data class NextHourForecastEntity(
+    val forecastStart: String? = null,
+    val forecastEnd: String? = null,
+    val minutes: List<NextHourMinuteEntity> = emptyList(),
+    val summary: List<NextHourSummaryEntity> = emptyList(),
+)
+
+@Serializable
+data class NextHourMinuteEntity(
+    val startTime: String,
+    val precipitationChance: Double = 0.0,
+    val precipitationIntensity: Double = 0.0,
+)
+
+@Serializable
+data class NextHourSummaryEntity(
+    val startTime: String,
+    val condition: String = "",
+    val precipitationChance: Double = 0.0,
+    val precipitationIntensity: Double = 0.0,
+)
+
+@Serializable
+data class DayPartForecastEntity(
+    val weatherCondition: String = "Clear",
+    val temperatureMax: Double = 0.0,
+    val temperatureMin: Double = 0.0,
+    val humidity: Double = 0.0,
+    val cloudCover: Double = 0.0,
+    val precipitationChance: Double = 0.0,
+    val precipitationAmount: Double = 0.0,
+    val windSpeed: Double = 0.0,
+    val windSpeedMax: Double = 0.0,
+    val windGustSpeedMax: Double = 0.0,
+)
+
+@Serializable
+data class WeatherAlertEntity(
+    val id: String,
+    val areaId: String = "",
+    val areaName: String = "",
+    val certainty: String = "",
+    val countryCode: String = "",
+    val description: String,
+    val detailsUrl: String = "",
+    val effectiveTime: String? = null,
+    val eventEndTime: String? = null,
+    val eventOnsetTime: String? = null,
+    val expireTime: String? = null,
+    val issuedTime: String? = null,
+    val responses: List<String> = emptyList(),
+    val severity: String = "",
+    val source: String = "",
+    val urgency: String = "",
 )
 
 @Serializable
@@ -67,6 +144,13 @@ data class WeatherDayEntity(
     val sunsetNautical: String,
     val sunriseCivil: String,
     val sunsetCivil: String,
+    val moonrise: String? = null,
+    val moonset: String? = null,
+    val maxUvIndex: Double = 0.0,
+    val windSpeedMax: Double = 0.0,
+    val windGustSpeedMax: Double = 0.0,
+    val daytimeForecast: DayPartForecastEntity? = null,
+    val overnightForecast: DayPartForecastEntity? = null,
 )
 
 @Serializable
@@ -89,4 +173,6 @@ data class WeatherHourEntity(
     val pressureTrend: String,
     val pressure: Double,
     val windGust: Double,
+    val dewPoint: Double = 0.0,
+    val precipitationIntensity: Double = 0.0,
 )
