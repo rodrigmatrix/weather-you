@@ -279,3 +279,5 @@ fabric.properties
 
 # Local WeatherYou upload signing material
 /weather-you/app/keystore/
+/weather-you/tv/keystore/
+/weather-you/wearos/keystore/
