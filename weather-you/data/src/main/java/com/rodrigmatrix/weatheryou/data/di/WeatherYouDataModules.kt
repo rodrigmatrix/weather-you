@@ -38,6 +38,7 @@ import com.rodrigmatrix.weatheryou.data.remote.search.SearchLocalDataSource
 import com.rodrigmatrix.weatheryou.data.remote.search.SearchLocalDataSourceImpl
 import com.rodrigmatrix.weatheryou.data.remote.search.SearchRemoteDataSource
 import com.rodrigmatrix.weatheryou.data.remote.search.SearchRemoteDataSourceImpl
+import com.rodrigmatrix.weatheryou.data.remote.inmet.InmetAlertsDataSource
 import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
 import com.rodrigmatrix.weatheryou.data.remote.weatherkit.WeatherKitRemoteDataSourceImpl
 import com.rodrigmatrix.weatheryou.data.remote.weatherkit.jwt.WeatherKitTokenGenerator
@@ -50,6 +51,7 @@ import com.rodrigmatrix.weatheryou.data.service.LocationIqService
 import com.rodrigmatrix.weatheryou.data.service.OpenWeatherService
 import com.rodrigmatrix.weatheryou.data.service.SearchLocationService
 import com.rodrigmatrix.weatheryou.data.service.VisualCrossingService
+import com.rodrigmatrix.weatheryou.data.service.InmetAlertsService
 import com.rodrigmatrix.weatheryou.data.service.WeatherApiService
 import com.rodrigmatrix.weatheryou.data.service.WeatherKitService
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
@@ -127,6 +129,7 @@ object WeatherYouDataModules {
                 applicationContext = androidApplication(),
                 firebaseAnalytics = get(),
                 weatherApiEnrichmentDataSource = get(),
+                inmetAlertsDataSource = get(),
             )
         }
         factory<SearchRepository> {
@@ -356,6 +359,26 @@ object WeatherYouDataModules {
                 weatherApiService = get(),
                 remoteConfigDataSource = get(),
             )
+        }
+        single {
+            InmetAlertsDataSource(
+                inmetAlertsService = get(),
+                json = get(),
+            )
+        }
+        single {
+            val client = OkHttpClient.Builder().apply {
+                if (BuildConfig.DEBUG) {
+                    val logging = HttpLoggingInterceptor()
+                    logging.setLevel(HttpLoggingInterceptor.Level.BASIC)
+                    addNetworkInterceptor(logging)
+                }
+            }.build()
+            RetrofitClientGenerator().create(
+                baseUrl = InmetAlertsDataSource.BASE_URL,
+                converterFactory = get<Json>().asConverterFactory("application/json".toMediaType()),
+                httpClient = client,
+            ).create(InmetAlertsService::class.java)
         }
         single {
             val client = OkHttpClient.Builder().apply {

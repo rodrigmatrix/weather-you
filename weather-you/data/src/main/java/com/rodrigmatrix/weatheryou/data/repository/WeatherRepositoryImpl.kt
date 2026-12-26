@@ -18,6 +18,7 @@ import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocation
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocationEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherWidgetLocationEntity
 import com.rodrigmatrix.weatheryou.data.remote.WeatherYouRemoteDataSource
+import com.rodrigmatrix.weatheryou.data.remote.inmet.InmetAlertsDataSource
 import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
 import com.rodrigmatrix.weatheryou.domain.model.CurrentLocation
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
@@ -39,6 +40,7 @@ class WeatherRepositoryImpl(
     private val applicationContext: Context,
     private val firebaseAnalytics: FirebaseAnalytics,
     private val weatherApiEnrichmentDataSource: WeatherApiEnrichmentDataSource? = null,
+    private val inmetAlertsDataSource: InmetAlertsDataSource? = null,
 ) : WeatherRepository {
 
     override fun addLocation(
@@ -396,7 +398,7 @@ class WeatherRepositoryImpl(
                 previousEnrichmentAt = cachedEntity?.enrichmentUpdatedAt ?: 0L,
                 skipEnrichment = widgetId.isNotEmpty(),
             )
-            if (enrichedAt != (cachedEntity?.enrichmentUpdatedAt ?: 0L)) {
+            if (enrichedAt != (cachedEntity?.enrichmentUpdatedAt ?: 0L) || enriched.alerts != location.alerts) {
                 weatherLocalDataSource.upsertWeather(
                     enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
                 ).firstOrNull()
@@ -471,7 +473,7 @@ class WeatherRepositoryImpl(
                 previousEnrichmentAt = cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L,
                 skipEnrichment = widgetId.isNotEmpty(),
             )
-            if (enrichedAt != (cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L)) {
+            if (enrichedAt != (cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L) || enriched.alerts != currentLocationData.alerts) {
                 weatherLocalDataSource.upsertCurrentWeather(
                     enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
                 ).firstOrNull()
@@ -512,11 +514,31 @@ class WeatherRepositoryImpl(
             exp == null || exp.isAfterNow
         }
 
-        val mergedAlerts = when {
+        val baseAlerts = when {
             fresh.alerts.isNotEmpty() -> fresh.alerts
-            enrichment != null -> enrichment.alerts
+            enrichment != null && enrichment.alerts.isNotEmpty() -> enrichment.alerts
             else -> activeCachedAlerts
         }
+
+        // Official Brazilian INMET fallback (free, no key, 30-min national feed cache, zero WeatherAPI quota)
+        val inmet = inmetAlertsDataSource
+        val mergedAlerts = if (
+            !skipEnrichment &&
+            fresh.alerts.isEmpty() &&
+            (enrichment == null || enrichment.alerts.isEmpty()) &&
+            inmet != null &&
+            inmet.isBrazilLocation(fresh.countryCode, fresh.latitude, fresh.longitude)
+        ) {
+            val inmetAlerts = inmet.getAlertsForLocation(
+                latitude = fresh.latitude,
+                longitude = fresh.longitude,
+                timezone = fresh.timeZone,
+            )
+            if (inmetAlerts.isNotEmpty()) inmetAlerts else baseAlerts
+        } else {
+            baseAlerts
+        }
+
         val mergedAirQuality = enrichment?.airQuality ?: cached?.airQuality
         val updatedAt = enrichment?.fetchedAtMillis ?: previousEnrichmentAt
 
