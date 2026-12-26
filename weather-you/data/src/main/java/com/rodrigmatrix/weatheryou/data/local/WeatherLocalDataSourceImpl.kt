@@ -63,8 +63,7 @@ class WeatherLocalDataSourceImpl(
 
     override fun upsertCurrentWeather(weatherEntity: WeatherEntity): Flow<Unit> {
         return flow {
-            weatherDAO.deleteCurrentLocationWeather()
-            emit(weatherDAO.upsertWeather(weatherEntity))
+            emit(weatherDAO.replaceCurrentLocationWeather(weatherEntity))
         }.flowOn(coroutineDispatcher)
     }
 

@@ -281,24 +281,26 @@ class WeatherRepositoryImpl(
     override fun getLocation(id: Int, isCurrentLocation: Boolean): Flow<WeatherLocation> {
         return if (isCurrentLocation) {
             weatherLocalDataSource.getCurrentLocation()
-                .flatMapLatest { locationEntity ->
+                .flatMapLatest { _ ->
                     weatherLocalDataSource.getCurrentLocationWeather()
+                        .filterNotNull()
                         .map { weather ->
-                            weather?.toWeatherLocation(
+                            weather.toWeatherLocation(
                                 id = 0,
                                 orderIndex = 0,
-                            ) ?: throw Exception("Weather not found")
+                            )
                         }
                 }
         } else {
             weatherLocalDataSource.getLocation(id = id)
                 .flatMapLatest { locationEntity ->
                     weatherLocalDataSource.getWeather(latitude = locationEntity.latitude, longitude = locationEntity.longitude)
+                        .filterNotNull()
                         .map { weather ->
-                            weather?.toWeatherLocation(
+                            weather.toWeatherLocation(
                                 id = locationEntity.id,
                                 orderIndex = locationEntity.orderIndex,
-                            ) ?: throw Exception("Weather not found")
+                            )
                         }
                 }
         }
