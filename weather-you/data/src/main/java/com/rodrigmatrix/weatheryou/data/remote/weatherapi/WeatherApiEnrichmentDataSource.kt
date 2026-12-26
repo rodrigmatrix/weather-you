@@ -48,9 +48,10 @@ class WeatherApiEnrichmentDataSource(
     }
 
     fun isEnabled(): Boolean {
-        val remoteEnabled = runCatching {
-            remoteConfigDataSource.getBoolean(REMOTE_CONFIG_ENABLED)
-        }.getOrDefault(true)
+        val remoteFlag = runCatching {
+            remoteConfigDataSource.getString(REMOTE_CONFIG_ENABLED)
+        }.getOrDefault("").trim()
+        val remoteEnabled = !remoteFlag.equals("false", ignoreCase = true)
         return remoteEnabled && resolveApiKey().isNotBlank()
     }
 
