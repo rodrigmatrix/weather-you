@@ -4,6 +4,7 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.rodrigmatrix.weatheryou.wearos.presentation.editlocations.EditLocationsViewModel
 import com.rodrigmatrix.weatheryou.wearos.presentation.home.viewmodel.HomeViewModel
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.AddLocationViewModel
+import com.rodrigmatrix.weatheryou.wearos.presentation.settings.SettingsViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
@@ -35,6 +36,12 @@ object WeatherYouWatchModules {
                 getLocationsUseCase = get(),
                 updateLocationsUseCase = get(),
                 deleteLocationUseCase = get(),
+            )
+        }
+        viewModel {
+            SettingsViewModel(
+                getAppSettingsUseCase = get(),
+                setAppSettingsUseCase = get(),
             )
         }
     }

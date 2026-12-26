@@ -1,120 +1,160 @@
 package com.rodrigmatrix.weatheryou.wearos.presentation.editlocations
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.Text
-import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
-import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
-import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
-import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
-import com.rodrigmatrix.weatheryou.wearos.R
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.ListHeader
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Scaffold
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.dialog.Alert
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
+import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.FilledTonalIconButton
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
+import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
+import com.rodrigmatrix.weatheryou.components.theme.formatExpressiveLocationName
+import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
+import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun EditLocationsScreen(
     modifier: Modifier = Modifier,
     viewModel: EditLocationsViewModel = koinViewModel(),
-    particleTick: Long,
+    particleTick: Long = 0L,
 ) {
     val viewState by viewModel.viewState.collectAsStateWithLifecycle()
 
     EditLocationsScreen(
         viewState = viewState,
-        particleTick = particleTick,
         onDeleteClicked = viewModel::showDeleteLocation,
         modifier = modifier,
     )
-    if (viewState.deletingLocation != null) {
-        Alert(
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = null,
+
+    val deletingLocation = viewState.deletingLocation
+    AlertDialog(
+        visible = deletingLocation != null,
+        onDismissRequest = { viewModel.showDeleteLocation(null) },
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.DeleteOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+            )
+        },
+        title = {
+            Text(
+                text = "Delete location?",
+                textAlign = TextAlign.Center,
+            )
+        },
+        text = {
+            if (deletingLocation != null) {
+                Text(
+                    text = formatExpressiveLocationName(deletingLocation.name).first,
+                    textAlign = TextAlign.Center,
                 )
-            },
-            title = {
-                Text(text = "Are you sure you want to delete this location?")
-            },
-            positiveButton = {
-                Button(onClick = viewModel::deleteLocation) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = "Confirm",
-                    )
-                }
-            },
-            negativeButton = {
-                Button(
-                    onClick = {
-                        viewModel.showDeleteLocation(null)
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = "Cancel",
-                    )
-                }
             }
-        )
-    }
+        },
+        confirmButton = {
+            AlertDialogDefaults.ConfirmButton(
+                onClick = viewModel::deleteLocation,
+            )
+        },
+        dismissButton = {
+            AlertDialogDefaults.DismissButton(
+                onClick = { viewModel.showDeleteLocation(null) },
+            )
+        },
+    )
 }
 
 @Composable
 fun EditLocationsScreen(
     viewState: EditLocationsViewState,
     onDeleteClicked: (WeatherLocation) -> Unit,
-    particleTick: Long,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        timeText = { TimeText() }
-    ) {
-        ScalingLazyColumn(
-            modifier = modifier,
+    val listState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
+
+    ScreenScaffold(
+        scrollState = listState,
+        contentPadding = PaddingValues(top = 28.dp, bottom = 36.dp, start = 12.dp, end = 12.dp),
+        modifier = modifier,
+    ) { contentPadding ->
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            item {
-                ListHeader {
-                    Text("Manage Locations")
+            item(key = "header") {
+                ListHeader(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                ) {
+                    Text(
+                        text = "Locations",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             if (viewState.weatherLocations.isEmpty()) {
-                item {
-                    Text("No Locations Found")
+                item(key = "empty") {
+                    Text(
+                        text = "No saved locations",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 20.dp),
+                    )
                 }
             } else {
-                items(viewState.weatherLocations) { item ->
+                items(
+                    items = viewState.weatherLocations,
+                    key = { it.id },
+                ) { item ->
                     EditLocationItem(
                         weatherLocation = item,
-                        particleTick = particleTick,
                         onDeleteClicked = onDeleteClicked,
+                        transformation = SurfaceTransformation(transformationSpec),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec),
                     )
                 }
             }
@@ -125,52 +165,91 @@ fun EditLocationsScreen(
 @Composable
 fun EditLocationItem(
     weatherLocation: WeatherLocation,
-    particleTick: Long,
     onDeleteClicked: (WeatherLocation) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    transformation: SurfaceTransformation? = null,
 ) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .border(
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colors.surface,
-                ),
-                shape = CircleShape,
-            )
-            .height(50.dp)
+    val cityName = formatExpressiveLocationName(weatherLocation.name).first
+    val skyStops = expressiveSkyPalette(
+        condition = weatherLocation.currentCondition,
+        isDaylight = weatherLocation.isDaylight,
+    )
+    val tintedContainer = skyStops.first()
+        .copy(alpha = 0.28f)
+        .compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+
+    Card(
+        onClick = {
+            if (!weatherLocation.isCurrentLocation) {
+                onDeleteClicked(weatherLocation)
+            }
+        },
+        colors = CardDefaults.cardColors(
+            containerColor = tintedContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        transformation = transformation,
+        modifier = modifier,
     ) {
-        WeatherAnimationsBackground(
-            weatherLocation = weatherLocation,
-            particleTick = particleTick,
-            modifier = Modifier.clip(CircleShape),
-        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(
-                painter = painterResource(com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_reorder),
-                contentDescription = null,
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = weatherLocation.name,
-                overflow = TextOverflow.Ellipsis,
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.weight(1f),
-            )
-            if (!weatherLocation.isCurrentLocation) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = null,
-                    modifier = Modifier.clickable {
-                        onDeleteClicked(weatherLocation)
-                    }
+            ) {
+                Text(
+                    text = cityName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = weatherLocation.currentWeather.temperatureString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                    if (weatherLocation.isCurrentLocation) {
+                        Text(
+                            text = "Current",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            if (weatherLocation.isCurrentLocation) {
+                Icon(
+                    imageVector = Icons.Rounded.MyLocation,
+                    contentDescription = "Current location",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            } else {
+                FilledTonalIconButton(
+                    onClick = { onDeleteClicked(weatherLocation) },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Delete $cityName",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
@@ -179,13 +258,12 @@ fun EditLocationItem(
 @Preview
 @Composable
 private fun EditLocationsScreenPreview() {
-    WeatherYouTheme {
+    MaterialTheme {
         EditLocationsScreen(
             viewState = EditLocationsViewState(
-                weatherLocations = PreviewWeatherList
+                weatherLocations = PreviewWeatherList,
             ),
-            particleTick = 0L,
-            onDeleteClicked = { },
+            onDeleteClicked = {},
         )
     }
 }

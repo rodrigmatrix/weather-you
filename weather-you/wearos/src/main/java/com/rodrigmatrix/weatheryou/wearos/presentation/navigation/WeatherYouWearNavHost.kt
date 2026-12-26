@@ -12,6 +12,7 @@ import com.rodrigmatrix.weatheryou.wearos.presentation.home.HomeScreen
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.AddLocationScreen
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.AddLocationViewModel
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.SearchLocationScreen
+import com.rodrigmatrix.weatheryou.wearos.presentation.settings.SettingsScreen
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalPermissionsApi::class)
@@ -50,11 +51,8 @@ fun WeatherYouWearNavHost(
                 particleTick = particleTick,
             )
         }
-
         composable(WeatherYouNavigation.Settings.route) {
-            EditLocationsScreen(
-                particleTick = particleTick,
-            )
+            SettingsScreen()
         }
     }
 }

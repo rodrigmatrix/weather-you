@@ -53,6 +53,7 @@ android {
     }
     buildFeatures {
         compose true
+        buildConfig true
     }
     composeOptions {
         kotlinCompilerExtensionVersion '1.1.0-rc02'
@@ -80,8 +81,10 @@ dependencies {
      implementation platform(libs.compose.bom)
     implementation(libs.compose.ui)
     implementation(libs.compose.wearable.material)
+    implementation(libs.compose.wearable.material3)
     implementation(libs.compose.wearable.foundation)
     implementation(libs.compose.wearable.navigation)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.wear.input)
     implementation(libs.android.material)
     implementation(libs.compose.preview)

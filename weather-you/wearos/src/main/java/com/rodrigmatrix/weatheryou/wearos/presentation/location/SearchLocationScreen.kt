@@ -5,35 +5,45 @@ import android.os.Bundle
 import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.ButtonDefaults
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.CircularProgressIndicator
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.ListHeader
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.input.wearableExtender
+import com.rodrigmatrix.weatheryou.components.theme.formatExpressiveLocationName
 import com.rodrigmatrix.weatheryou.domain.model.SearchAutocompleteLocation
-import com.rodrigmatrix.weatheryou.wearos.R
 
 private const val SearchInputKey = "location_search_input"
 
@@ -96,43 +106,87 @@ fun SearchLocationScreen(
     onLocationClicked: (SearchAutocompleteLocation) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ScalingLazyColumn(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.fillMaxSize(),
-    ) {
-        item {
-            ListHeader {
-                Button(
-                    onClick = onSearchButtonClicked,
-                    colors = ButtonDefaults.secondaryButtonColors(),
-                    shape = RoundedCornerShape(24.dp),
+    val listState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
+
+    ScreenScaffold(
+        scrollState = listState,
+        contentPadding = PaddingValues(top = 28.dp, bottom = 36.dp, start = 12.dp, end = 12.dp),
+        edgeButton = {
+            EdgeButton(
+                onClick = onSearchButtonClicked,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = "Search",
+                )
+            }
+        },
+        modifier = modifier,
+    ) { contentPadding ->
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "header") {
+                ListHeader(
                     modifier = Modifier
-                        .size(
-                            width = 60.dp,
-                            height = 40.dp,
-                        )
-                        .padding(bottom = 10.dp),
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = "Search",
+                    Text(
+                        text = if (viewState.searchedLocations.isNotEmpty()) "Results" else "Search",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-        }
-        if (viewState.isLoadingLocations) {
-            item {
-                CircularProgressIndicator(
-                    trackColor = MaterialTheme.colors.primary,
-                    modifier = Modifier.size(48.dp),
-                )
-            }
-        } else {
-            items(viewState.searchedLocations) { item ->
-                LocationItem(
-                    searchAutocompleteLocation = item,
-                    onClick = onLocationClicked,
-                )
+            when {
+                viewState.isLoadingLocations -> {
+                    item(key = "loading") {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 20.dp),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(36.dp),
+                            )
+                        }
+                    }
+                }
+                viewState.searchedLocations.isEmpty() -> {
+                    item(key = "empty") {
+                        Text(
+                            text = "Tap search to find a city",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 16.dp),
+                        )
+                    }
+                }
+                else -> {
+                    items(
+                        items = viewState.searchedLocations,
+                        key = { "${it.name}_${it.lat}_${it.long}" },
+                    ) { item ->
+                        LocationItem(
+                            searchAutocompleteLocation = item,
+                            onClick = onLocationClicked,
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec),
+                        )
+                    }
+                }
             }
         }
     }
@@ -143,15 +197,36 @@ fun LocationItem(
     searchAutocompleteLocation: SearchAutocompleteLocation,
     onClick: (SearchAutocompleteLocation) -> Unit,
     modifier: Modifier = Modifier,
+    transformation: SurfaceTransformation? = null,
 ) {
-    Chip(
+    val (primaryName, secondaryName) = formatExpressiveLocationName(searchAutocompleteLocation.name)
+    Button(
         onClick = { onClick(searchAutocompleteLocation) },
-        colors = ChipDefaults.secondaryChipColors(),
-        label = {
-            Text(
-                text = searchAutocompleteLocation.name,
+        colors = ButtonDefaults.filledTonalButtonColors(),
+        transformation = transformation,
+        modifier = modifier,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.LocationOn,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
             )
         },
-        modifier = modifier.fillMaxWidth(),
+        label = {
+            Text(
+                text = primaryName,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        secondaryLabel = secondaryName?.let { region ->
+            {
+                Text(
+                    text = region,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
     )
 }

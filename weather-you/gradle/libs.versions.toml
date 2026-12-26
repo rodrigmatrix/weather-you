@@ -176,6 +176,7 @@ google-play-review = { group = "com.google.android.play", name = "review-ktx", v
 # Wear
 playServices-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }
 compose-wearable-material = { group = "androidx.wear.compose", name = "compose-material", version.ref = "composeWearOS" }
+compose-wearable-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "composeWearOS" }
 compose-wearable-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "composeWearOS" }
 compose-wearable-navigation = { group = "androidx.wear.compose", name = "compose-navigation", version.ref = "wearComposeNavigation" }
 

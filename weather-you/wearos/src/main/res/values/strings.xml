@@ -3,7 +3,7 @@
     <string name="current_location_not_found">Couldn\'t retrieve your current location</string>
     <string name="generic_error">Something went wrong. Try again later</string>
     <string name="try_again">Try again</string>
-    <string name="location_request_title">We need to use your location to check the current weather.</string>
+    <string name="location_request_title">Allow location access to check local weather.</string>
     <string name="grant_location_permission">Grant location permission</string>
     <string name="feels_like">Feels like: %s</string>
     <string name="sunset">Sunset</string>
@@ -17,10 +17,22 @@
     <string name="day_weather_complication_label">Current Weather</string>
     <string name="uv_index_complication_label">UV Index</string>
     <string name="precipitation_chance_complication_label">Precipitation Chance</string>
-    <string name="watch_donation_required">Donate in the WeatherYou phone app to unlock the watch app.</string>
+    <string name="watch_plus_title">WeatherYou Plus</string>
+    <string name="watch_donation_required">Unlock WeatherYou Plus in the phone app to access the watch app.</string>
     <string name="watch_check_entitlement">Check again</string>
     <string name="watch_checking_entitlement">Checking with your phone…</string>
     <string name="watch_phone_not_synced">Open WeatherYou on your paired phone, then check again.</string>
     <string name="watch_phone_unavailable">Could not check right now. Connect your watch to your phone and retry.</string>
-
+    <string name="watch_add_location">Add Location</string>
+    <string name="watch_manage_locations">Locations</string>
+    <string name="watch_settings">Settings</string>
+    <string name="watch_refresh">Refresh</string>
+    <string name="watch_allow">Allow</string>
+    <string name="watch_add">Add</string>
+    <string name="watch_empty_locations">No locations saved yet.</string>
+    <string name="watch_hourly">Hourly</string>
+    <string name="watch_forecast_5day">5-Day Forecast</string>
+    <string name="watch_air_quality">Air Quality</string>
+    <string name="watch_feels_short">Feels %s</string>
+    <string name="watch_dew_point_short">Dew %s</string>
 </resources>
