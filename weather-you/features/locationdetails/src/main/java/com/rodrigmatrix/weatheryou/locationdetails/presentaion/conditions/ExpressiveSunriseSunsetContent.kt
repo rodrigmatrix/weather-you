@@ -295,12 +295,12 @@ fun ExpressiveSunriseSunsetContent(
         label = "solarPillFg",
     )
 
+    val colorScheme = WeatherYouTheme.colorScheme
     val glassBorder = BorderStroke(1.dp, palette.sheetBorder)
-    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
-    val primaryTextColor = if (isSkyActive) Color.White else WeatherYouTheme.colorScheme.onSurface
-    val secondaryTextColor = if (isSkyActive) Color(0xCCEBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant
-    val mutedTextColor = if (isSkyActive) Color(0xB8EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
-    val axisTextColor = if (isSkyActive) Color(0xA6EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+    val primaryTextColor = colorScheme.onSurface
+    val secondaryTextColor = colorScheme.onSurfaceVariant
+    val mutedTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+    val axisTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
 
     Column(
         modifier = modifier

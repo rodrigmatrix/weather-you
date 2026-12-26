@@ -171,14 +171,9 @@ fun ExpressiveConditionsOverlay(
             isDaylight = location?.isDaylight ?: true,
         )
     }
-    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
-    val isLightSheet = !isSkyActive && !WeatherYouTheme.isDarkTheme
-    val targetSheetGlass = if (isLightSheet) Color(0xF2F5F7FA) else Color(0xEE0F172A)
-    val targetSheetBorder = if (isLightSheet) {
-        WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-    } else {
-        palette.sheetBorder
-    }
+    val colorScheme = WeatherYouTheme.colorScheme
+    val targetSheetGlass = colorScheme.surfaceContainerLow.copy(alpha = 0.96f)
+    val targetSheetBorder = colorScheme.outlineVariant.copy(alpha = 0.65f)
     val sheetGlassColor by animateColorAsState(
         targetValue = targetSheetGlass,
         animationSpec = tween(320),
@@ -276,14 +271,14 @@ fun ExpressiveConditionsBottomSheet(
     onTemperatureTypeChange: (TemperatureType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isLightSheet = !WeatherYouExpressiveTokens.isSkyBackdropActive() && !WeatherYouTheme.isDarkTheme
+    val colorScheme = WeatherYouTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         dragHandle = { },
         sheetState = bottomSheetState,
         shape = WeatherYouExpressiveTokens.SheetTopShape,
         tonalElevation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 16.dp else 0.dp,
-        containerColor = if (isLightSheet) Color(0xF2F5F7FA) else Color(0xEE0F172A),
+        containerColor = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
         scrimColor = Color(0x9E080C16),
     ) {
         ExpressiveConditionsSheetContent(
@@ -319,29 +314,19 @@ fun ExpressiveConditionsSheetContent(
     val context = LocalContext.current
     val appSettings = LocalWeatherYouAppSettings.current
     val temperaturePreference = appSettings.temperaturePreference
-    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
+    val colorScheme = WeatherYouTheme.colorScheme
     val basePalette = palette ?: remember(weatherLocation.currentCondition, weatherLocation.isDaylight) {
         expressiveConditionPalette(weatherLocation.currentCondition, weatherLocation.isDaylight)
     }
-    val isCustomTheme = WeatherYouTheme.themeSettings.enableThemeColorForWeatherAnimations &&
-        WeatherYouTheme.colorMode != ColorMode.Default
-    val resolvedPalette = when {
-        !isSkyActive -> basePalette.copy(
-            tileGlass = WeatherYouTheme.colorScheme.surfaceContainerLow,
-            sheetBorder = WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-            accent = WeatherYouTheme.colorScheme.primary,
-            onAccent = WeatherYouTheme.colorScheme.onPrimary,
-            chartLine = WeatherYouTheme.colorScheme.primary,
-            chartFillTop = WeatherYouTheme.colorScheme.primary,
-        )
-        isCustomTheme -> basePalette.copy(
-            accent = WeatherYouTheme.colorScheme.primary,
-            onAccent = WeatherYouTheme.colorScheme.onPrimary,
-            chartLine = WeatherYouTheme.colorScheme.primary,
-            chartFillTop = WeatherYouTheme.colorScheme.primary,
-        )
-        else -> basePalette
-    }
+    // Sheet chrome (surfaces, borders, chips, controls, text) follows the app's Material 3 theme,
+    // while semantic chart colors (thermal gradient, UV spectrum, solar arc, etc.) stay intact.
+    val resolvedPalette = basePalette.copy(
+        sheetGlass = colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+        tileGlass = colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+        sheetBorder = colorScheme.outlineVariant.copy(alpha = 0.60f),
+        accent = colorScheme.primary,
+        onAccent = colorScheme.onPrimary,
+    )
     val accentColor by animateColorAsState(
         targetValue = resolvedPalette.accent,
         animationSpec = tween(380),
@@ -358,15 +343,15 @@ fun ExpressiveConditionsSheetContent(
         label = "sheetChartLine",
     )
 
-    val primaryTextColor = if (isSkyActive) Color.White else WeatherYouTheme.colorScheme.onSurface
-    val secondaryTextColor = if (isSkyActive) Color(0xCCEBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant
-    val mutedTextColor = if (isSkyActive) Color(0xB8EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
-    val axisTextColor = if (isSkyActive) Color(0xA6EBF4FF) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-    val dividerColor = if (isSkyActive) Color(0x22FFFFFF) else WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-    val dropdownContainerColor = if (isSkyActive) Color(0xF5141C2E) else WeatherYouTheme.colorScheme.surfaceContainerHigh
-    val chipUnselectedBg = if (isSkyActive) Color(0x22FFFFFF) else WeatherYouTheme.colorScheme.surfaceContainerHigh
-    val dragHandleColor = if (isSkyActive) Color.White.copy(alpha = 0.36f) else WeatherYouTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
-    val chartGuideColor = if (isSkyActive) Color.White.copy(alpha = 0.30f) else WeatherYouTheme.colorScheme.onSurface.copy(alpha = 0.25f)
+    val primaryTextColor = colorScheme.onSurface
+    val secondaryTextColor = colorScheme.onSurfaceVariant
+    val mutedTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+    val axisTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
+    val dividerColor = colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val dropdownContainerColor = colorScheme.surfaceContainerHighest
+    val chipUnselectedBg = colorScheme.surfaceContainerHigh
+    val dragHandleColor = colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
+    val chartGuideColor = colorScheme.onSurface.copy(alpha = 0.28f)
 
     var expandedMenu by remember { mutableStateOf(false) }
     val menuIconRotation by animateFloatAsState(

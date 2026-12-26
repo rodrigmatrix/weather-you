@@ -2,7 +2,10 @@ package com.rodrigmatrix.weatheryou.locationdetails.presentaion.details
 
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,8 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -25,10 +29,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Text
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,6 +53,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
@@ -213,6 +218,44 @@ fun ExpressiveWeatherDetailsContent(
         }
 
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val pullFraction = pullToRefreshState.distanceFraction.coerceIn(0f, 1.4f)
+        val isPullingOrRefreshing = isUpdating || pullFraction > 0.02f
+        val contentPullOffset by animateDpAsState(
+            targetValue = when {
+                isUpdating -> 54.dp
+                pullFraction > 0.02f -> (pullFraction.coerceAtMost(1.2f) * 56f).dp
+                else -> 0.dp
+            },
+            animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f),
+            label = "ptrContentOffset",
+        )
+        val indicatorScale by animateFloatAsState(
+            targetValue = when {
+                isUpdating -> 1f
+                pullFraction > 0.02f -> (0.4f + 0.6f * pullFraction.coerceAtMost(1f))
+                else -> 0.4f
+            },
+            animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+            label = "ptrIndicatorScale",
+        )
+        val indicatorAlpha by animateFloatAsState(
+            targetValue = if (isPullingOrRefreshing) {
+                if (isUpdating) 1f else pullFraction.coerceIn(0f, 1f)
+            } else {
+                0f
+            },
+            animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
+            label = "ptrIndicatorAlpha",
+        )
+        val indicatorOffsetY by animateDpAsState(
+            targetValue = when {
+                isUpdating -> 8.dp
+                pullFraction > 0.02f -> (-28f + 36f * pullFraction.coerceAtMost(1f)).dp
+                else -> (-44).dp
+            },
+            animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+            label = "ptrIndicatorOffsetY",
+        )
 
         PullToRefreshBox(
             state = pullToRefreshState,
@@ -222,14 +265,40 @@ fun ExpressiveWeatherDetailsContent(
                 onRefresh()
             },
             indicator = {
-                if (pullToRefreshState.distanceFraction > 0.05f) {
-                    PullToRefreshDefaults.LoadingIndicator(
-                        isRefreshing = isUpdating,
-                        state = pullToRefreshState,
+                if (indicatorAlpha > 0.01f) {
+                    val pillBg = if (showSkyBackdrop) {
+                        Color(0xE00C182E)
+                    } else {
+                        WeatherYouTheme.colorScheme.surfaceContainerHigh
+                    }
+                    val pillBorder = if (showSkyBackdrop) {
+                        Color(0x28FFFFFF)
+                    } else {
+                        WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = pillBg,
+                        border = BorderStroke(1.dp, pillBorder),
+                        shadowElevation = 10.dp,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = statusBarHeight),
-                    )
+                            .padding(top = statusBarHeight)
+                            .size(48.dp)
+                            .graphicsLayer {
+                                translationY = indicatorOffsetY.toPx()
+                                scaleX = indicatorScale
+                                scaleY = indicatorScale
+                                alpha = indicatorAlpha
+                            },
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            LoadingIndicator(
+                                color = WeatherYouExpressiveTokens.accentColor(),
+                                modifier = Modifier.size(34.dp),
+                            )
+                        }
+                    }
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -241,11 +310,14 @@ fun ExpressiveWeatherDetailsContent(
                 state = listState,
                 contentPadding = PaddingValues(
                     top = 8.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 104.dp,
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp,
                 ),
                 modifier = modifier
                     .padding(top = statusBarHeight)
                     .clipToBounds()
+                    .graphicsLayer {
+                        translationY = contentPullOffset.toPx()
+                    }
                     .padding(horizontal = horizontalPadding),
             ) {
         // 1. Unboxed Hero Weather Stage (preserves live Lottie WeatherIcon + rolling temp)

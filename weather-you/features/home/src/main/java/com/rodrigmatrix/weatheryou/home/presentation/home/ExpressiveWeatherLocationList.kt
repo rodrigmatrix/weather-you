@@ -15,6 +15,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -49,14 +50,12 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,7 +66,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -593,90 +594,120 @@ private fun ExpressiveSwipeToDeleteContainer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            // Allow settling to EndToStart without deleting mid-drag; deletion happens
-            // only in LaunchedEffect once the user lifts their finger and the swipe settles.
-            value == SwipeToDismissBoxValue.EndToStart
-        },
-        positionalThreshold = { totalDistance -> totalDistance * 0.65f },
-    )
-
-    LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
-            onDelete()
-            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-        }
+    if (!enabled) {
+        Box(modifier = modifier) { content() }
+        return
     }
 
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = enabled,
-        modifier = modifier,
-        backgroundContent = {
-            val isTriggered = dismissState.targetValue == SwipeToDismissBoxValue.EndToStart
-            val pillScale by animateFloatAsState(
-                targetValue = if (isTriggered) 1.06f else 0.90f,
-                animationSpec = spring(dampingRatio = 0.65f, stiffness = 420f),
-                label = "swipeDeletePillScale",
-            )
-            val backgroundColor by animateColorAsState(
-                targetValue = if (isTriggered) {
-                    WeatherYouTheme.colorScheme.error
-                } else {
-                    WeatherYouTheme.colorScheme.errorContainer
-                },
-                label = "swipeDeleteBg",
-            )
-            val contentColor by animateColorAsState(
-                targetValue = if (isTriggered) {
-                    WeatherYouTheme.colorScheme.onError
-                } else {
-                    WeatherYouTheme.colorScheme.onErrorContainer
-                },
-                label = "swipeDeleteContent",
-            )
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val revealWidthPx = with(density) { 104.dp.toPx() }
+    var isRevealed by remember { mutableStateOf(false) }
+    var isDragging by remember { mutableStateOf(false) }
+    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
 
+    val animatedOffsetPx by animateFloatAsState(
+        targetValue = if (isDragging) dragOffsetPx else if (isRevealed) -revealWidthPx else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "swipeRevealOffset",
+    )
+    val revealFraction = ((-animatedOffsetPx) / revealWidthPx).coerceIn(0f, 1f)
+
+    // Swipe-to-reveal action card: horizontal drag reveals an explicit crimson Delete pill
+    // and NEVER auto-deletes on fling/release, preventing accidental deletes during vertical scroll.
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp)),
+    ) {
+        // Revealed right-side crimson Delete action pill
+        if (revealFraction > 0.02f) {
             Box(
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(backgroundColor)
-                    .padding(horizontal = 24.dp),
+                    .matchParentSize()
+                    .background(WeatherYouTheme.colorScheme.errorContainer.copy(alpha = revealFraction))
+                    .padding(end = 12.dp),
             ) {
                 Surface(
-                    shape = CircleShape,
-                    color = contentColor.copy(alpha = 0.16f),
+                    onClick = {
+                        view.performHapticFeedback(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                HapticFeedbackConstants.CONFIRM
+                            } else {
+                                HapticFeedbackConstants.VIRTUAL_KEY
+                            },
+                        )
+                        isRevealed = false
+                        dragOffsetPx = 0f
+                        onDelete()
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    color = WeatherYouTheme.colorScheme.error,
+                    contentColor = WeatherYouTheme.colorScheme.onError,
                     modifier = Modifier.graphicsLayer {
-                        scaleX = pillScale
-                        scaleY = pillScale
+                        val s = 0.82f + 0.18f * revealFraction
+                        scaleX = s
+                        scaleY = s
+                        alpha = revealFraction
                     },
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Delete,
                             contentDescription = stringResource(DomainR.string.delete_location),
-                            tint = contentColor,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(22.dp),
                         )
+                        Spacer(Modifier.height(4.dp))
                         Text(
                             text = stringResource(DomainR.string.delete),
-                            color = contentColor,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                         )
                     }
                 }
             }
-        },
-        content = { content() },
-    )
+        }
+
+        // Foreground card with deliberate horizontal-only swipe-to-reveal
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    translationX = animatedOffsetPx
+                }
+                .pointerInput(revealWidthPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            isDragging = true
+                            dragOffsetPx = if (isRevealed) -revealWidthPx else 0f
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            dragOffsetPx = (dragOffsetPx + dragAmount).coerceIn(-revealWidthPx * 1.15f, 0f)
+                        },
+                        onDragEnd = {
+                            val shouldReveal = dragOffsetPx < -(revealWidthPx * 0.55f)
+                            if (shouldReveal != isRevealed) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            }
+                            isRevealed = shouldReveal
+                            isDragging = false
+                            dragOffsetPx = if (shouldReveal) -revealWidthPx else 0f
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                            dragOffsetPx = if (isRevealed) -revealWidthPx else 0f
+                        },
+                    )
+                },
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable
