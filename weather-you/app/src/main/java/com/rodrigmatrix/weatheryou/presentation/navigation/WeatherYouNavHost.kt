@@ -16,8 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationScreen
 import com.rodrigmatrix.weatheryou.ads.ui.ExpressiveNativeAdCard
@@ -25,6 +27,8 @@ import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
 import com.rodrigmatrix.weatheryou.presentation.donation.DonationFeatureContent
+import com.rodrigmatrix.weatheryou.presentation.donation.LocationLimitUpgradeScreen
+import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeScreen
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeUiState
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewEffect
@@ -99,7 +103,32 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             AboutScreen(donationContent = { DonationFeatureContent() })
         }
         composable(NavigationEntries.ADD_LOCATION_ROUTE) {
-            AddLocationScreen(navController)
+            AddLocationScreen(
+                navController = navController,
+                onLocationLimitReached = { limit ->
+                    navController.navigate(NavigationEntries.locationLimitUpgradeRoute(limit))
+                },
+            )
+        }
+        composable(
+            route = NavigationEntries.LOCATION_LIMIT_UPGRADE_ROUTE,
+            arguments = listOf(
+                navArgument(NavigationEntries.LOCATION_LIMIT_ARG) {
+                    type = NavType.IntType
+                    defaultValue = PremiumPlanTier.FREE.defaultLocationLimit
+                },
+            ),
+        ) { backStackEntry ->
+            val limit = backStackEntry.arguments
+                ?.getInt(NavigationEntries.LOCATION_LIMIT_ARG)
+                ?: PremiumPlanTier.FREE.defaultLocationLimit
+            LocationLimitUpgradeScreen(
+                initialLimit = limit,
+                onDismiss = { navController.popBackStack() },
+                onManageLocations = {
+                    navController.popBackStack(HomeEntry.Locations.route, inclusive = false)
+                },
+            )
         }
     }
 }

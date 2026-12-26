@@ -76,6 +76,8 @@ import com.rodrigmatrix.weatheryou.domain.R as Strings
 import com.rodrigmatrix.weatheryou.domain.model.City
 import com.rodrigmatrix.weatheryou.domain.model.SearchAutocompleteLocation
 import com.rodrigmatrix.weatheryou.tv.components.TvCard
+import com.rodrigmatrix.weatheryou.tv.components.TvLocationLimitDialog
+import com.rodrigmatrix.weatheryou.tv.presentation.navigation.TvRoutes
 import com.rodrigmatrix.weatheryou.tv.presentation.theme.WeatherYouTvTheme
 import org.koin.androidx.compose.koinViewModel
 
@@ -90,6 +92,7 @@ internal fun SearchLocationScreen(
     val context = LocalContext.current
     val activity = LocalActivity.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    var locationLimit by remember { mutableStateOf<Int?>(null) }
 
     BackHandler {
         keyboardController?.hide()
@@ -109,6 +112,11 @@ internal fun SearchLocationScreen(
 
             is AddLocationViewEffect.ShowErrorString -> {
                 context.toast(viewEffect.string)
+            }
+
+            is AddLocationViewEffect.LocationLimitReached -> {
+                keyboardController?.hide()
+                locationLimit = viewEffect.limit
             }
 
             AddLocationViewEffect.RequestInAppReview -> {
@@ -152,6 +160,17 @@ internal fun SearchLocationScreen(
         },
         onSearchButtonClicked = viewModel::search,
     )
+
+    locationLimit?.let { limit ->
+        TvLocationLimitDialog(
+            limit = limit,
+            onDismiss = { locationLimit = null },
+            onOpenUpgrade = {
+                locationLimit = null
+                navController.navigate(TvRoutes.About)
+            },
+        )
+    }
 }
 
 @Composable
@@ -168,7 +187,7 @@ private fun SearchLocationScreen(
     var addingLocationKey by remember { mutableStateOf<String?>(null) }
     var addingCityName by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(viewState.isLoading) {
+    LaunchedEffect(viewState.isLoading, viewState.addAttemptFinishedTick) {
         if (!viewState.isLoading) {
             addingLocationKey = null
             addingCityName = null

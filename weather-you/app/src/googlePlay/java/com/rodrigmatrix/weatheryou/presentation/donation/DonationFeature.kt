@@ -97,9 +97,11 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainStrings
 import com.rodrigmatrix.weatheryou.domain.model.PaywallOfferVariant
+import com.rodrigmatrix.weatheryou.domain.model.PlusPlanLimits
 import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
+import com.rodrigmatrix.weatheryou.domain.usecase.GetPlusPlanLimitsUseCase
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.core.component.KoinComponent
@@ -126,6 +128,9 @@ private const val PARAM_BASE_PLAN_ID = "base_plan_id"
 private const val PARAM_HAS_TRIAL = "has_trial"
 private const val PARAM_PLAN_TIER = "plan_tier"
 private const val PARAM_REASON = "reason"
+private const val PARAM_TRIGGER = "trigger"
+
+private const val TRIGGER_ABOUT = "about"
 
 private const val PLATFORM_ANDROID = "android"
 private const val LIFETIME_BASE_PLAN_VALUE = "lifetime"
@@ -160,15 +165,20 @@ private data class PaywallBenefit(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DonationFeatureContent(
+    triggerSource: String = TRIGGER_ABOUT,
+    customHeader: (@Composable (PaywallOfferVariant) -> Unit)? = null,
+    customBenefits: (@Composable (PaywallOfferVariant) -> Unit)? = null,
     billingManager: DonationBillingManager = koinInject(),
     settingsRepository: SettingsRepository = koinInject(),
     remoteConfigRepository: RemoteConfigRepository = koinInject(),
     firebaseAnalytics: FirebaseAnalytics = koinInject(),
+    getPlusPlanLimitsUseCase: GetPlusPlanLimitsUseCase = koinInject(),
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val colors = WeatherYouTheme.colorScheme
     val isExpressiveLayout = WeatherYouTheme.themeSettings.enableExpressiveUi
+    val planLimits = remember(getPlusPlanLimitsUseCase) { getPlusPlanLimitsUseCase() }
 
     val products by billingManager.products.collectAsState()
     val subscriptionProducts by billingManager.subscriptionProducts.collectAsState()
@@ -215,7 +225,7 @@ fun DonationFeatureContent(
     }
 
     // Analytics: Paywall impression when displayed for a non-premium user
-    LaunchedEffect(activeVariant, planTier.isPremium) {
+    LaunchedEffect(activeVariant, planTier.isPremium, triggerSource) {
         if (!planTier.isPremium) {
             firebaseAnalytics.logEvent(
                 EVENT_PAYWALL_VIEWED,
@@ -223,6 +233,7 @@ fun DonationFeatureContent(
                     putString(PARAM_VARIANT, activeVariant.remoteValue)
                     putString(PARAM_CURRENT_TIER, planTier.name.lowercase())
                     putString(PARAM_PLATFORM, PLATFORM_ANDROID)
+                    putString(PARAM_TRIGGER, triggerSource)
                 },
             )
         }
@@ -240,6 +251,7 @@ fun DonationFeatureContent(
                     Bundle().apply {
                         putString(PARAM_VARIANT, activeVariant.remoteValue)
                         putString(PARAM_PLAN_TIER, resolvedTier.name.lowercase())
+                        putString(PARAM_TRIGGER, triggerSource)
                     },
                 )
             }
@@ -254,6 +266,7 @@ fun DonationFeatureContent(
                     Bundle().apply {
                         putString(PARAM_VARIANT, activeVariant.remoteValue)
                         putString(PARAM_REASON, reason)
+                        putString(PARAM_TRIGGER, triggerSource)
                     },
                 )
             }
@@ -279,6 +292,7 @@ fun DonationFeatureContent(
             EVENT_PAYWALL_RESTORE_CLICKED,
             Bundle().apply {
                 putString(PARAM_VARIANT, activeVariant.remoteValue)
+                putString(PARAM_TRIGGER, triggerSource)
             },
         )
         billingManager.restorePurchases()
@@ -320,6 +334,7 @@ fun DonationFeatureContent(
                     if (planTier.isPremium) {
                         ActiveMemberHeroContent(
                             planTier = planTier,
+                            planLimits = planLimits,
                             onManageSubscription = {
                                 val manageUri = Uri.parse(
                                     "https://play.google.com/store/account/subscriptions" +
@@ -342,6 +357,9 @@ fun DonationFeatureContent(
                                     catalogState = catalogState,
                                     selectedBasePlan = selectedBasePlan,
                                     isPurchaseBusy = isPurchaseBusy,
+                                    planLimits = planLimits,
+                                    customHeader = customHeader,
+                                    customBenefits = customBenefits,
                                     onSelectPlan = { basePlanId, hasTrial ->
                                         if (selectedBasePlan != basePlanId) {
                                             selectedBasePlan = basePlanId
@@ -352,6 +370,7 @@ fun DonationFeatureContent(
                                                     putString(PARAM_PRODUCT_ID, DonationProducts.PLUS_SUBSCRIPTION)
                                                     putString(PARAM_BASE_PLAN_ID, basePlanId)
                                                     putString(PARAM_HAS_TRIAL, hasTrial.toString())
+                                                    putString(PARAM_TRIGGER, triggerSource)
                                                 },
                                             )
                                         }
@@ -365,6 +384,7 @@ fun DonationFeatureContent(
                                                 putString(PARAM_VARIANT, activeVariant.remoteValue)
                                                 putString(PARAM_PRODUCT_ID, DonationProducts.PLUS_SUBSCRIPTION)
                                                 putString(PARAM_BASE_PLAN_ID, resolvedPlan.basePlanId)
+                                                putString(PARAM_TRIGGER, triggerSource)
                                             },
                                         )
                                         if (subscriptionProduct != null && !resolvedPlan.offerToken.isNullOrBlank()) {
@@ -397,6 +417,9 @@ fun DonationFeatureContent(
                                     lifetimeProduct = lifetimeProduct,
                                     catalogState = catalogState,
                                     isPurchaseBusy = isPurchaseBusy,
+                                    planLimits = planLimits,
+                                    customHeader = customHeader,
+                                    customBenefits = customBenefits,
                                     onRetryCatalog = { billingManager.connectAndRefresh() },
                                     onStartPurchase = { isDebugPreview ->
                                         debugBannerMessage = null
@@ -406,6 +429,7 @@ fun DonationFeatureContent(
                                                 putString(PARAM_VARIANT, activeVariant.remoteValue)
                                                 putString(PARAM_PRODUCT_ID, DonationProducts.PLUS_LIFETIME)
                                                 putString(PARAM_BASE_PLAN_ID, LIFETIME_BASE_PLAN_VALUE)
+                                                putString(PARAM_TRIGGER, triggerSource)
                                             },
                                         )
                                         if (lifetimeProduct != null) {
@@ -493,10 +517,12 @@ fun DonationFeatureContent(
 @Composable
 private fun ActiveMemberHeroContent(
     planTier: PremiumPlanTier,
+    planLimits: PlusPlanLimits,
     onManageSubscription: () -> Unit,
 ) {
     val colors = WeatherYouTheme.colorScheme
     val isSubscription = planTier == PremiumPlanTier.SUBSCRIPTION
+    val locationLimit = if (isSubscription) planLimits.subscription else planLimits.lifetime
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -565,6 +591,7 @@ private fun ActiveMemberHeroContent(
                     } else {
                         DomainStrings.string.plus_active_lifetime_subtitle
                     },
+                    locationLimit,
                 ),
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Medium,
@@ -585,6 +612,7 @@ private fun ActiveMemberHeroContent(
                     } else {
                         DomainStrings.string.plus_benefit_locations_lifetime
                     },
+                    locationLimit,
                 ),
             ),
             PaywallBenefit(
@@ -638,6 +666,9 @@ private fun SubscriptionPaywallContent(
     catalogState: DonationCatalogState,
     selectedBasePlan: String,
     isPurchaseBusy: Boolean,
+    planLimits: PlusPlanLimits,
+    customHeader: (@Composable (PaywallOfferVariant) -> Unit)?,
+    customBenefits: (@Composable (PaywallOfferVariant) -> Unit)?,
     onSelectPlan: (basePlanId: String, hasTrial: Boolean) -> Unit,
     onRetryCatalog: () -> Unit,
     onStartPurchase: (ResolvedSubscriptionPlan) -> Unit,
@@ -685,32 +716,46 @@ private fun SubscriptionPaywallContent(
         (monthlyPlan.formattedPrice != null && !monthlyPlan.isDebugPreview)
     val canShowPlans = hasLiveOffers || (BuildConfig.DEBUG && catalogState != DonationCatalogState.LOADING)
 
-    PaywallHeader(
-        title = stringResource(DomainStrings.string.plus_paywall_sub_title),
-        subtitle = stringResource(DomainStrings.string.plus_paywall_sub_subtitle),
-    )
+    if (customHeader != null) {
+        customHeader(PaywallOfferVariant.SUBSCRIPTION)
+    } else {
+        PaywallHeader(
+            title = stringResource(DomainStrings.string.plus_paywall_sub_title),
+            subtitle = stringResource(DomainStrings.string.plus_paywall_sub_subtitle),
+        )
+    }
 
-    PaywallBenefitList(
-        benefits = listOf(
-            PaywallBenefit(
-                icon = Icons.Rounded.LocationOn,
-                title = stringResource(DomainStrings.string.plus_benefit_locations_sub),
-                detail = stringResource(DomainStrings.string.plus_benefit_locations_free_compare),
+    if (customBenefits != null) {
+        customBenefits(PaywallOfferVariant.SUBSCRIPTION)
+    } else {
+        PaywallBenefitList(
+            benefits = listOf(
+                PaywallBenefit(
+                    icon = Icons.Rounded.LocationOn,
+                    title = stringResource(
+                        DomainStrings.string.plus_benefit_locations_sub,
+                        planLimits.subscription,
+                    ),
+                    detail = stringResource(
+                        DomainStrings.string.plus_benefit_locations_free_compare,
+                        planLimits.free,
+                    ),
+                ),
+                PaywallBenefit(
+                    icon = Icons.Rounded.Block,
+                    title = stringResource(DomainStrings.string.plus_benefit_ad_free),
+                ),
+                PaywallBenefit(
+                    icon = Icons.Rounded.Devices,
+                    title = stringResource(DomainStrings.string.plus_benefit_multi_device),
+                ),
+                PaywallBenefit(
+                    icon = Icons.Rounded.Watch,
+                    title = stringResource(DomainStrings.string.plus_benefit_wear_os),
+                ),
             ),
-            PaywallBenefit(
-                icon = Icons.Rounded.Block,
-                title = stringResource(DomainStrings.string.plus_benefit_ad_free),
-            ),
-            PaywallBenefit(
-                icon = Icons.Rounded.Devices,
-                title = stringResource(DomainStrings.string.plus_benefit_multi_device),
-            ),
-            PaywallBenefit(
-                icon = Icons.Rounded.Watch,
-                title = stringResource(DomainStrings.string.plus_benefit_wear_os),
-            ),
-        ),
-    )
+        )
+    }
 
     when {
         catalogState == DonationCatalogState.LOADING && !hasLiveOffers -> {
@@ -798,6 +843,9 @@ private fun LifetimePaywallContent(
     lifetimeProduct: ProductDetails?,
     catalogState: DonationCatalogState,
     isPurchaseBusy: Boolean,
+    planLimits: PlusPlanLimits,
+    customHeader: (@Composable (PaywallOfferVariant) -> Unit)?,
+    customBenefits: (@Composable (PaywallOfferVariant) -> Unit)?,
     onRetryCatalog: () -> Unit,
     onStartPurchase: (isDebugPreview: Boolean) -> Unit,
 ) {
@@ -807,32 +855,46 @@ private fun LifetimePaywallContent(
         catalogState != DonationCatalogState.LOADING
     val displayPrice = livePrice ?: if (isDebugPreview) DEBUG_FALLBACK_LIFETIME_PRICE else null
 
-    PaywallHeader(
-        title = stringResource(DomainStrings.string.plus_paywall_lifetime_title),
-        subtitle = stringResource(DomainStrings.string.plus_paywall_lifetime_subtitle),
-    )
+    if (customHeader != null) {
+        customHeader(PaywallOfferVariant.ONE_TIME)
+    } else {
+        PaywallHeader(
+            title = stringResource(DomainStrings.string.plus_paywall_lifetime_title),
+            subtitle = stringResource(DomainStrings.string.plus_paywall_lifetime_subtitle),
+        )
+    }
 
-    PaywallBenefitList(
-        benefits = listOf(
-            PaywallBenefit(
-                icon = Icons.Rounded.LocationOn,
-                title = stringResource(DomainStrings.string.plus_benefit_locations_lifetime),
-                detail = stringResource(DomainStrings.string.plus_benefit_locations_free_compare),
+    if (customBenefits != null) {
+        customBenefits(PaywallOfferVariant.ONE_TIME)
+    } else {
+        PaywallBenefitList(
+            benefits = listOf(
+                PaywallBenefit(
+                    icon = Icons.Rounded.LocationOn,
+                    title = stringResource(
+                        DomainStrings.string.plus_benefit_locations_lifetime,
+                        planLimits.lifetime,
+                    ),
+                    detail = stringResource(
+                        DomainStrings.string.plus_benefit_locations_free_compare,
+                        planLimits.free,
+                    ),
+                ),
+                PaywallBenefit(
+                    icon = Icons.Rounded.Verified,
+                    title = stringResource(DomainStrings.string.plus_benefit_ad_free_forever),
+                ),
+                PaywallBenefit(
+                    icon = Icons.Rounded.Devices,
+                    title = stringResource(DomainStrings.string.plus_benefit_multi_device),
+                ),
+                PaywallBenefit(
+                    icon = Icons.Rounded.Watch,
+                    title = stringResource(DomainStrings.string.plus_benefit_wear_os),
+                ),
             ),
-            PaywallBenefit(
-                icon = Icons.Rounded.Verified,
-                title = stringResource(DomainStrings.string.plus_benefit_ad_free_forever),
-            ),
-            PaywallBenefit(
-                icon = Icons.Rounded.Devices,
-                title = stringResource(DomainStrings.string.plus_benefit_multi_device),
-            ),
-            PaywallBenefit(
-                icon = Icons.Rounded.Watch,
-                title = stringResource(DomainStrings.string.plus_benefit_wear_os),
-            ),
-        ),
-    )
+        )
+    }
 
     when {
         catalogState == DonationCatalogState.LOADING && livePrice == null -> {

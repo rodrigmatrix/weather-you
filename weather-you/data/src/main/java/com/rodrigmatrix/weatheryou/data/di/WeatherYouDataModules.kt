@@ -98,10 +98,11 @@ object WeatherYouDataModules {
         factory {
             AddLocationUseCase(
                 weatherRepository = get(),
-                getRemoteConfigLongUseCase = get(),
+                getPlusPlanLimitsUseCase = get(),
                 settingsRepository = get(),
             )
         }
+        factory { GetPlusPlanLimitsUseCase(getRemoteConfigLongUseCase = get()) }
         factory { DeleteLocationUseCase(weatherRepository = get()) }
         factory { UpdateLocationsUseCase(weatherRepository = get()) }
         factory { FetchLocationUseCase(weatherRepository = get()) }

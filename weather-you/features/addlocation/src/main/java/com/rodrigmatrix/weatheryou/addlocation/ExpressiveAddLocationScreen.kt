@@ -139,7 +139,7 @@ fun ExpressiveAddLocationScreen(
     var addingSearchLocationKey by remember { mutableStateOf<String?>(null) }
     var addingFamousCityName by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(viewState.isLoading) {
+    LaunchedEffect(viewState.isLoading, viewState.addAttemptFinishedTick) {
         if (!viewState.isLoading) {
             addingSearchLocationKey = null
             addingFamousCityName = null

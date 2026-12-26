@@ -11,5 +11,11 @@ data class AddLocationViewState(
     val showEmptyState: Boolean = false,
     val showClickToSearch: Boolean = false,
     val locationsList: List<SearchAutocompleteLocation> = emptyList(),
-    val famousLocationsList: List<City> = emptyList()
+    val famousLocationsList: List<City> = emptyList(),
+    /**
+     * Incremented when an add attempt ends without a loading transition (e.g. the free location
+     * limit was hit before starting). UI can key local "adding" indicators off this tick so they
+     * clear even when no navigation happens (TV dialog, debug/no-op callback).
+     */
+    val addAttemptFinishedTick: Int = 0,
 ): ViewState

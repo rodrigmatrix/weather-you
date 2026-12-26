@@ -45,7 +45,8 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun AddLocationScreen(
     navController: NavController,
-    viewModel: AddLocationViewModel = koinViewModel()
+    viewModel: AddLocationViewModel = koinViewModel(),
+    onLocationLimitReached: ((limit: Int) -> Unit)? = null,
 ) {
     val viewState by viewModel.viewState.collectAsState()
     val context = LocalContext.current
@@ -66,6 +67,15 @@ fun AddLocationScreen(
 
             is AddLocationViewEffect.ShowErrorString -> {
                 context.toast(viewEffect.string)
+            }
+
+            is AddLocationViewEffect.LocationLimitReached -> {
+                keyboardController?.hide()
+                if (onLocationLimitReached != null) {
+                    onLocationLimitReached(viewEffect.limit)
+                } else {
+                    context.toast(Strings.string.add_location_limit_error)
+                }
             }
 
             AddLocationViewEffect.RequestInAppReview -> {

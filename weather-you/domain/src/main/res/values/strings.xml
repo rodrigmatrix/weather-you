@@ -282,8 +282,8 @@
 
     <string name="plus_paywall_sub_title">Upgrade to WeatherYou Plus</string>
     <string name="plus_paywall_sub_subtitle">Smarter weather across every screen you own.</string>
-    <string name="plus_benefit_locations_sub">Up to 20 saved locations</string>
-    <string name="plus_benefit_locations_free_compare">vs 4 free</string>
+    <string name="plus_benefit_locations_sub">Up to %1$d saved locations</string>
+    <string name="plus_benefit_locations_free_compare">vs %1$d free</string>
     <string name="plus_benefit_ad_free">Ad-free experience</string>
     <string name="plus_benefit_multi_device">Sync across Phone, TV &amp; Wear OS</string>
     <string name="plus_benefit_wear_os">Unlocks the Wear OS app</string>
@@ -302,7 +302,7 @@
 
     <string name="plus_paywall_lifetime_title">WeatherYou Plus — Pay Once</string>
     <string name="plus_paywall_lifetime_subtitle">One simple purchase. No recurring subscription.</string>
-    <string name="plus_benefit_locations_lifetime">Up to 10 saved locations</string>
+    <string name="plus_benefit_locations_lifetime">Up to %1$d saved locations</string>
     <string name="plus_benefit_ad_free_forever">Ad-free experience forever</string>
     <string name="plus_plan_lifetime_label">Lifetime Access</string>
     <string name="plus_plan_lifetime_badge">Pay Once · Own Forever</string>
@@ -311,9 +311,9 @@
     <string name="plus_lifetime_disclosure">One-time purchase via Google Play. No recurring charges.</string>
 
     <string name="plus_active_sub_title">WeatherYou Plus Active</string>
-    <string name="plus_active_sub_subtitle">Up to 20 saved locations · Ad-free · Synced across Phone, TV &amp; Wear OS</string>
+    <string name="plus_active_sub_subtitle">Up to %1$d saved locations · Ad-free · Synced across Phone, TV &amp; Wear OS</string>
     <string name="plus_active_lifetime_title">WeatherYou Plus Lifetime</string>
-    <string name="plus_active_lifetime_subtitle">Up to 10 saved locations · Ad-free · Synced across Phone, TV &amp; Wear OS</string>
+    <string name="plus_active_lifetime_subtitle">Up to %1$d saved locations · Ad-free · Synced across Phone, TV &amp; Wear OS</string>
     <string name="plus_manage_subscription">Manage Subscription</string>
     <string name="plus_active_badge">Active</string>
 
@@ -329,4 +329,24 @@
     <string name="plus_status_restored">Your WeatherYou Plus access has been restored.</string>
     <string name="plus_status_restore_empty">No previous WeatherYou Plus purchases were found for this Google Play account.</string>
     <string name="plus_status_restore_failed">Purchases couldn\'t be checked. Check your connection and try again.</string>
+
+    <!-- Location limit reached upgrade screen -->
+    <string name="location_limit_upgrade_badge">LOCATION LIMIT REACHED</string>
+    <string name="location_limit_upgrade_title">All %1$d free locations are in use</string>
+    <string name="location_limit_upgrade_body_subscription">You\'ve filled every spot on the free plan. Upgrade to WeatherYou Plus to keep adding cities and unlock more of WeatherYou.</string>
+    <string name="location_limit_upgrade_body_one_time">You\'ve filled every spot on the free plan. Unlock WeatherYou Plus once to keep adding cities forever — no subscription needed.</string>
+    <string name="location_limit_upgrade_progress">%1$d of %2$d free locations saved</string>
+    <string name="location_limit_upgrade_benefit_locations_detail">That\'s %1$d more places than Free</string>
+    <string name="location_limit_upgrade_benefit_locations_detail_fallback">More places for every forecast</string>
+    <string name="location_limit_upgrade_benefit_ad_free_detail">Focus on the forecast, not banners</string>
+    <string name="location_limit_upgrade_benefit_multi_device_detail">Your cities stay in sync everywhere</string>
+    <string name="location_limit_upgrade_benefit_wear_os_detail">Glanceable weather on your wrist</string>
+    <string name="location_limit_upgrade_footer_hint">You can also remove a saved location to free up a spot.</string>
+    <string name="location_limit_upgrade_not_now">Not now</string>
+    <string name="location_limit_upgrade_manage_locations">Manage locations</string>
+    <string name="location_limit_upgrade_close">Close</string>
+    <string name="location_limit_upgrade_fdroid_body">Delete a saved location to free up a spot, then try adding this one again.</string>
+    <string name="tv_location_limit_upgrade_action">See WeatherYou Plus</string>
+    <string name="tv_location_limit_upgrade_benefits_sub">Up to %1$d cities · Ad-free · Syncs from your phone with the same Google account</string>
+    <string name="tv_location_limit_upgrade_benefits_lifetime">Up to %1$d cities · Ad-free forever · Pay once on your phone, syncs to TV</string>
 </resources>

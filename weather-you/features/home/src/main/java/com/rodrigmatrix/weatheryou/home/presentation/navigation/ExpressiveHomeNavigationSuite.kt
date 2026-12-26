@@ -119,7 +119,8 @@ fun SharedTransitionScope.ExpressiveHomeNavigationSuite(
 ) {
     val showNavigationBar =
         homeScreenNavigator.currentDestination?.contentKey == null &&
-            currentDestination != NavigationEntries.ADD_LOCATION_ROUTE
+            currentDestination != NavigationEntries.ADD_LOCATION_ROUTE &&
+            !currentDestination.startsWith(NavigationEntries.LOCATION_LIMIT_UPGRADE_ROUTE.substringBefore("?"))
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isCompact = adaptiveInfo.windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.COMPACT
 
