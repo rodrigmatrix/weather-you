@@ -141,4 +141,8 @@
   <string name="distance_unit">距離</string>
   <string name="weather_trend_up">明日は暖かくなり、最高気温は%sです</string>
   <string name="weather_trend_down">明日は涼しくなり、最高気温は%sです</string>
+    <string name="sky_mode">スカイモード</string>
+    <string name="sky_mode_description">天気と時間帯に合わせて動く空を予報の背景に表示します。オフにすると、予報にはテーマの色が使われます。</string>
+    <string name="sky_mode_short">天気に合わせて変化</string>
+    <string name="sky_theme_tint">空にテーマの色を重ねる</string>
 </resources>

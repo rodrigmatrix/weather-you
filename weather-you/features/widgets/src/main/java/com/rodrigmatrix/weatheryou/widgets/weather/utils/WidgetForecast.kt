@@ -33,8 +33,15 @@ internal fun WeatherLocation.localNow(now: DateTime = DateTime.now()): DateTime 
     return now.withZone(zone)
 }
 
+/** The running hour shows the measured weather, so "Now" agrees with the widget's big number. */
 internal fun WeatherLocation.nextHours(now: DateTime): List<WeatherHour> =
-    hours.upcomingHours(now).take(HOURS_AHEAD)
+    hours.upcomingHours(now).take(HOURS_AHEAD).mapIndexed { index, hour ->
+        if (index == 0 && !hour.dateTime.isAfter(now)) {
+            hour.copy(temperature = currentWeather, weatherCondition = currentCondition, isDaylight = isDaylight)
+        } else {
+            hour
+        }
+    }
 
 private val WeatherHour.isWet get() = precipitationProbability >= LIKELY_CHANCE
 

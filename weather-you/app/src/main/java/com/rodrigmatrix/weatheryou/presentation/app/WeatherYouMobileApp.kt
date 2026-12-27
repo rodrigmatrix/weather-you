@@ -1,16 +1,8 @@
 package com.rodrigmatrix.weatheryou.presentation.app
 
 import android.app.Activity
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,7 +15,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
@@ -39,19 +30,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.expressive.SharedSkyState
-import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
@@ -60,7 +49,9 @@ import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
+import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
+import com.rodrigmatrix.weatheryou.domain.usecase.SetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewModel
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeEntry
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeNavigationRail
@@ -68,8 +59,12 @@ import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeNavigationSu
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntries
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.homeNavigationSuiteType
 import com.rodrigmatrix.weatheryou.presentation.navigation.WeatherHomeNavHost
+import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingScreen
+import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingStore
+import com.rodrigmatrix.weatheryou.presentation.onboarding.hasLocationPermission
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
 import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -101,10 +96,17 @@ fun WeatherYouMobileApp(
     val conditionsScaffoldState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
-    val blurValue = if (appSettings.enableExpressiveUi || conditionsScaffoldState.currentValue == SheetValue.Hidden) {
-        0.dp
-    } else {
-        64.dp
+    var onboarding by rememberSaveable { mutableStateOf(OnboardingStore.pendingScenario(context)) }
+    var addCityAfterOnboarding by rememberSaveable { mutableStateOf(false) }
+    val setAppSettingsUseCase = koinInject<SetAppSettingsUseCase>()
+    LaunchedEffect(onboarding, addCityAfterOnboarding) {
+        if (onboarding == null && addCityAfterOnboarding) {
+            // The navigation graph is set once the app's own screens are drawn.
+            withFrameNanos { }
+            navController.navigate(NavigationEntries.ADD_LOCATION_ROUTE)
+            // Last, because changing it restarts this effect.
+            addCityAfterOnboarding = false
+        }
     }
     LaunchedEffect(Unit) {
         val latitude = intent?.extras?.getDouble("latitude")
@@ -115,23 +117,8 @@ fun WeatherYouMobileApp(
     }
     LaunchedEffect(Unit) {
         getAppSettingsUseCase().collect {
-            colorMode = when (it.appColorPreference) {
-                AppColorPreference.DYNAMIC -> ColorMode.Dynamic
-                AppColorPreference.DEFAULT -> ColorMode.Default
-                AppColorPreference.MOSQUE -> ColorMode.Mosque
-                AppColorPreference.DARK_FERN -> ColorMode.DarkFern
-                AppColorPreference.FRESH_EGGPLANT -> ColorMode.FreshEggplant
-                AppColorPreference.CARMINE -> ColorMode.Carmine
-                AppColorPreference.CINNAMON -> ColorMode.Cinnamon
-                AppColorPreference.PERU_TAN -> ColorMode.PeruTan
-                AppColorPreference.GIGAS -> ColorMode.Gigas
-            }
-            themeMode = when (it.appThemePreference) {
-                AppThemePreference.SYSTEM_DEFAULT -> ThemeMode.System
-                AppThemePreference.LIGHT -> ThemeMode.Light
-                AppThemePreference.DARK -> ThemeMode.Dark
-            }
-
+            colorMode = it.colorMode()
+            themeMode = it.themeMode()
             appThemeManager.setAppTheme(enableFollowSystem = true)
             appSettings = it
         }
@@ -143,10 +130,10 @@ fun WeatherYouMobileApp(
     val homeScreenNavigator = rememberListDetailPaneScaffoldNavigator<Int>(
         calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfo())
     )
-    val isLaunchContentReady = if (homeViewState.locationsList.isEmpty()) {
-        !homeViewState.isLoading
-    } else {
-        homeScreenNavigator.currentDestination?.contentKey != null
+    val isLaunchContentReady = when {
+        onboarding != null -> true
+        homeViewState.locationsList.isEmpty() -> !homeViewState.isLoading
+        else -> homeScreenNavigator.currentDestination?.contentKey != null
     }
     LaunchedEffect(isLaunchContentReady) {
         if (isLaunchContentReady) {
@@ -154,26 +141,6 @@ fun WeatherYouMobileApp(
             repeat(2) { withFrameNanos { } }
             onLaunchContentReady()
         }
-    }
-    // Only run the legacy 60fps particleTick CompositionLocal when Legacy Weather Animations are active.
-    // Expressive mode renders sky animations purely in GPU Canvas draw phase with zero parent recomposition!
-    val particleTickValue = if (!appSettings.enableExpressiveUi && appSettings.enableWeatherAnimations) {
-        val infiniteTransition = rememberInfiniteTransition(label = "particleTick")
-        val tick by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1_000_000f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = 100_000,
-                    easing = LinearEasing,
-                ),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "particleTick",
-        )
-        tick.toLong()
-    } else {
-        0L
     }
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val customNavSuiteType = with (adaptiveInfo) {
@@ -184,12 +151,12 @@ fun WeatherYouMobileApp(
         }
     }
     val navSuiteType = homeNavigationSuiteType(adaptiveInfo)
-    Box(Modifier.blur(blurValue).fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         WeatherYouAppState(
             appSettings = appSettings,
             currentDestination = currentDestination,
             conditionsScaffoldState = conditionsScaffoldState,
-            particleTick = particleTickValue,
+            particleTick = 0L,
         ) {
             WeatherYouTheme(
                 themeMode = themeMode,
@@ -197,12 +164,29 @@ fun WeatherYouMobileApp(
                 themeSettings = ThemeSettings(
                     showWeatherAnimations = appSettings.enableWeatherAnimations,
                     enableThemeColorForWeatherAnimations = appSettings.enableThemeColorWithWeatherAnimations,
-                    enableExpressiveUi = appSettings.enableExpressiveUi,
                 )
             ) {
+                onboarding?.let { scenario ->
+                    OnboardingScreen(
+                        scenario = scenario,
+                        settings = appSettings,
+                        onSettingsChange = { newSettings ->
+                            coroutineScope.launch { setAppSettingsUseCase(newSettings).collect() }
+                        },
+                        onFinish = {
+                            OnboardingStore.markSeen(context)
+                            if (context.hasLocationPermission()) {
+                                homeViewModel.onLocationPermissionGranted()
+                            } else {
+                                addCityAfterOnboarding = homeViewState.locationsList.isEmpty()
+                            }
+                            onboarding = null
+                        },
+                    )
+                    return@WeatherYouTheme
+                }
                 val skyLocation = homeViewState.getSelectedOrFirstLocation().takeIf {
-                    WeatherYouTheme.themeSettings.enableExpressiveUi &&
-                        WeatherYouTheme.themeSettings.showWeatherAnimations &&
+                    WeatherYouTheme.themeSettings.showWeatherAnimations &&
                         navSuiteType == NavigationSuiteType.NavigationRail
                 }
                 if (skyLocation != null) {
@@ -218,15 +202,6 @@ fun WeatherYouMobileApp(
                             Modifier
                                 .fillMaxSize()
                                 .background(WeatherYouTheme.colorScheme.primary.copy(alpha = 0.22f)),
-                        )
-                    }
-                } else if (!WeatherYouTheme.themeSettings.enableExpressiveUi &&
-                    WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType == NavigationSuiteType.NavigationRail) {
-                    homeViewState.getSelectedOrFirstLocation()?.let {
-                        WeatherAnimationsBackground(
-                            weatherLocation = it,
-                            particleTick = WeatherYouAppState.particleTick,
-                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
@@ -300,4 +275,21 @@ fun WeatherYouMobileApp(
             }
         }
     }
+}
+internal fun AppSettings.colorMode(): ColorMode = when (appColorPreference) {
+    AppColorPreference.DYNAMIC -> ColorMode.Dynamic
+    AppColorPreference.DEFAULT -> ColorMode.Default
+    AppColorPreference.MOSQUE -> ColorMode.Mosque
+    AppColorPreference.DARK_FERN -> ColorMode.DarkFern
+    AppColorPreference.FRESH_EGGPLANT -> ColorMode.FreshEggplant
+    AppColorPreference.CARMINE -> ColorMode.Carmine
+    AppColorPreference.CINNAMON -> ColorMode.Cinnamon
+    AppColorPreference.PERU_TAN -> ColorMode.PeruTan
+    AppColorPreference.GIGAS -> ColorMode.Gigas
+}
+
+internal fun AppSettings.themeMode(): ThemeMode = when (appThemePreference) {
+    AppThemePreference.SYSTEM_DEFAULT -> ThemeMode.System
+    AppThemePreference.LIGHT -> ThemeMode.Light
+    AppThemePreference.DARK -> ThemeMode.Dark
 }

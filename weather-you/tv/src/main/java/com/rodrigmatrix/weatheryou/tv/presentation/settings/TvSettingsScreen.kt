@@ -38,7 +38,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ColorLens
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
@@ -139,7 +138,6 @@ fun TvSettingsScreen(
         onEditTheme = viewmodel::onEditTheme,
         onDismissDialog = viewmodel::hideDialogs,
         onWeatherAnimationsChange = viewmodel::onWeatherAnimationsChange,
-        onExpressiveUiChange = viewmodel::onExpressiveUiChange,
         modifier = modifier,
     )
 }
@@ -156,7 +154,6 @@ fun TvSettingsScreen(
     onEditTheme: () -> Unit,
     onDismissDialog: () -> Unit,
     modifier: Modifier = Modifier,
-    onExpressiveUiChange: (Boolean) -> Unit = { },
 ) {
     val colors = WeatherYouTheme.colorScheme
     val appSettings = viewState.appSettings
@@ -323,7 +320,8 @@ fun TvSettingsScreen(
                         onClick = onEditTheme,
                     )
                     TvSwitchRow(
-                        title = stringResource(R.string.enable_weather_animations),
+                        title = stringResource(R.string.sky_mode),
+                        subtitle = stringResource(R.string.sky_mode_description),
                         checked = appSettings.enableWeatherAnimations,
                         iconContent = {
                             Icon(
@@ -338,7 +336,7 @@ fun TvSettingsScreen(
                         onCheckedChange = onWeatherAnimationsChange,
                     )
                     TvSwitchRow(
-                        title = "Theme color with weather animations",
+                        title = stringResource(R.string.sky_theme_tint),
                         checked = appSettings.enableThemeColorWithWeatherAnimations,
                         iconContent = {
                             Icon(
@@ -349,27 +347,12 @@ fun TvSettingsScreen(
                             )
                         },
                         iconContainerColor = colors.primaryContainer,
-                        position = TvSegmentedPosition.Middle,
+                        position = TvSegmentedPosition.Bottom,
                         onCheckedChange = { enabled ->
                             onSettingsChange(
                                 appSettings.copy(enableThemeColorWithWeatherAnimations = enabled),
                             )
                         },
-                    )
-                    TvSwitchRow(
-                        title = stringResource(R.string.enable_expressive_ui),
-                        checked = appSettings.enableExpressiveUi,
-                        iconContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = colors.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
-                        iconContainerColor = colors.secondaryContainer,
-                        position = TvSegmentedPosition.Bottom,
-                        onCheckedChange = onExpressiveUiChange,
                     )
                 }
             }
@@ -671,6 +654,7 @@ private fun TvSwitchRow(
     position: TvSegmentedPosition,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
 ) {
     val colors = WeatherYouTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -733,17 +717,27 @@ private fun TvSwitchRow(
                 iconContent()
             }
 
-            Text(
-                text = title,
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                lineHeight = 20.sp,
-                color = colors.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    color = colors.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
 
             Switch(
                 checked = checked,
@@ -962,7 +956,6 @@ fun TvSettingsScreenPreview() {
             onWeatherAnimationsChange = { },
             onEditTheme = { },
             onDismissDialog = { },
-            onExpressiveUiChange = { },
         )
     }
 }

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">مرحبًا بك في WeatherYou</string>
+    <string name="onboarding_welcome_new_text">لنضبط التطبيق كما تفضّل. لن يستغرق ذلك سوى دقيقة تقريبًا.</string>
+    <string name="onboarding_welcome_update_title">تصميم جديد لتطبيق WeatherYou</string>
+    <string name="onboarding_welcome_update_text">تعرّف على الجديد واختر بعض الإعدادات السريعة. مدنك لا تزال محفوظة.</string>
+    <string name="onboarding_point_look">مظهران للاختيار بينهما</string>
+    <string name="onboarding_point_widgets">أدوات جديدة للشاشة الرئيسية</string>
+    <string name="onboarding_point_local">توقعات الطقس في مكانك</string>
+    <string name="onboarding_look_title">اختر المظهر</string>
+    <string name="onboarding_look_material">ألوان Material</string>
+    <string name="onboarding_look_sky_text">سماء متحركة خلف التوقعات تتبع الطقس ووقت اليوم.</string>
+    <string name="onboarding_look_material_text">تستخدم التوقعات ألوان المظهر مع خلفية ثابتة.</string>
+    <string name="onboarding_look_change_later">يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
+    <string name="onboarding_colors_title">اختر الألوان</string>
+    <string name="onboarding_colors_text">تُستخدم هذه الألوان في التطبيق بأكمله.</string>
+    <string name="onboarding_colors_sky_text">تعرض التوقعات السماء. تُستخدم هذه الألوان في بقية التطبيق، مثل الإعدادات والبحث.</string>
+    <string name="onboarding_location_title">الطقس في مكانك</string>
+    <string name="onboarding_location_text">اسمح بالوصول إلى الموقع لعرض توقعات المكان الذي أنت فيه. يمكنك أيضًا إضافة المدن بنفسك.</string>
+    <string name="onboarding_location_allow">السماح بالموقع</string>
+    <string name="onboarding_background_title">إبقاء الأدوات محدّثة</string>
+    <string name="onboarding_background_text">يمكن لتطبيق WeatherYou استخدام موقعك حتى عند إغلاقه، لتعرض الأدوات الطقس في مكانك. اختر «السماح طوال الوقت» في الشاشة التالية.</string>
+    <string name="onboarding_background_allow">متابعة</string>
+    <string name="onboarding_notifications_title">ابقَ على اطلاع</string>
+    <string name="onboarding_notifications_text">تلقَّ رسالة من حين لآخر عن الميزات الجديدة وأخبار WeatherYou.</string>
+    <string name="onboarding_notifications_allow">السماح بالإشعارات</string>
+    <string name="onboarding_allowed">تم السماح</string>
+    <string name="onboarding_blocked">هذا الإذن متوقف لتطبيق WeatherYou. يمكنك تفعيله من إعدادات الهاتف.</string>
+    <string name="onboarding_denied">لا بأس. يمكنك تفعيل ذلك لاحقًا من إعدادات الهاتف.</string>
+    <string name="onboarding_open_settings">فتح الإعدادات</string>
+    <string name="onboarding_start">لنبدأ</string>
+    <string name="onboarding_next">التالي</string>
+    <string name="onboarding_back">رجوع</string>
+    <string name="onboarding_not_now">ليس الآن</string>
+    <string name="onboarding_finish">عرض الطقس</string>
+</resources>

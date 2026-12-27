@@ -928,3 +928,9 @@ private fun ExpressiveEmptyLocationsStatePreview() {
         }
     }
 }
+
+internal enum class HapticAction {
+    VirtualKey,
+    DragStart,
+    DragEnd,
+}

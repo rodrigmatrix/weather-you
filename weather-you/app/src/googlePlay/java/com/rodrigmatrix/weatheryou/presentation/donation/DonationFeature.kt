@@ -177,7 +177,6 @@ fun DonationFeatureContent(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val colors = WeatherYouTheme.colorScheme
-    val isExpressiveLayout = WeatherYouTheme.themeSettings.enableExpressiveUi
     val planLimits = remember(getPlusPlanLimitsUseCase) { getPlusPlanLimitsUseCase() }
 
     val products by billingManager.products.collectAsState()
@@ -273,15 +272,9 @@ fun DonationFeatureContent(
         }
     }
 
-    val containerModifier = if (isExpressiveLayout) {
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 20.dp)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
-    }
+    val containerModifier = Modifier
+        .fillMaxWidth()
+        .padding(bottom = 20.dp)
 
     val isPurchaseBusy = purchaseState == DonationPurchaseState.PROCESSING ||
         purchaseState == DonationPurchaseState.PENDING

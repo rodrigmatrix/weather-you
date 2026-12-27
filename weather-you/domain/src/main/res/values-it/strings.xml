@@ -112,7 +112,6 @@
   <string name="keep_typing">Continua a digitare…</string>
   <string name="color_mode">Modalità colore</string>
   <string name="theme_and_color_mode">Tema e modalità colore</string>
-  <string name="enable_weather_animations">Abilita animazioni meteo</string>
   <string name="click_to_search">Fai clic sull\'icona di ricerca per cercare</string>
 
   <string name="updating_location">Aggiornare la posizione…</string>
@@ -148,4 +147,8 @@
   <string name="distance_unit">Distanza</string>
   <string name="weather_trend_up">Più caldo domani, con massima di %s</string>
   <string name="weather_trend_down">Più fresco domani, con massima di %s</string>
+    <string name="sky_mode">Modalità cielo</string>
+    <string name="sky_mode_description">Mostra dietro le previsioni un cielo in movimento che segue il meteo e l\'ora del giorno. Se è disattivata, le previsioni usano i colori del tema.</string>
+    <string name="sky_mode_short">Segue il meteo</string>
+    <string name="sky_theme_tint">Colora il cielo con il tema</string>
 </resources>

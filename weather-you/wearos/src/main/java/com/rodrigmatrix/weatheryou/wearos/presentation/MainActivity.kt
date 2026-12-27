@@ -77,7 +77,6 @@ class MainActivity : ComponentActivity() {
                 ThemeSettings(
                     showWeatherAnimations = appSettings.enableWeatherAnimations,
                     enableThemeColorForWeatherAnimations = appSettings.enableThemeColorWithWeatherAnimations,
-                    enableExpressiveUi = appSettings.enableExpressiveUi,
                 )
             }
             val infiniteTransition = rememberInfiniteTransition(label = "particleTick")

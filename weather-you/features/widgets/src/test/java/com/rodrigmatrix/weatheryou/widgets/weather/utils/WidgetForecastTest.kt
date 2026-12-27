@@ -43,6 +43,15 @@ class WidgetForecastTest {
     }
 
     @Test
+    fun `now tile matches the measured weather`() {
+        val weather = weather(hoursFrom(0.0, 0.0), condition = WeatherCondition.Cloudy).copy(currentWeather = 30.0)
+        val (now, next) = weather.nextHours(evening)
+        assertEquals(30.0, now.temperature, 0.0)
+        assertEquals(WeatherCondition.Cloudy, now.weatherCondition)
+        assertEquals(weather.hours[1], next)
+    }
+
+    @Test
     fun `rain far away does not hide tomorrow's message`() {
         val headline = weather(hoursFrom(0.0, 0.0, 0.0, 0.0, 0.0, 90.0)).headline(evening)
         assertFalse(headline.isWetSoon(evening))

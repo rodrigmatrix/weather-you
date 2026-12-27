@@ -141,4 +141,8 @@
   <string name="distance_unit">距離</string>
   <string name="weather_trend_up">明天會更溫暖，最高溫度%s</string>
   <string name="weather_trend_down">明天會更涼爽，最高溫度%s</string>
+    <string name="sky_mode">天空模式</string>
+    <string name="sky_mode_description">在天氣預報後方顯示會隨天氣與時段變化的動態天空。關閉時，預報會使用你的主題顏色。</string>
+    <string name="sky_mode_short">隨天氣變化</string>
+    <string name="sky_theme_tint">以主題顏色為天空染色</string>
 </resources>

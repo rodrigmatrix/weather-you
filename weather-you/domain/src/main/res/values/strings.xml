@@ -140,8 +140,6 @@
 
     <string name="color_mode">Color mode</string>
     <string name="theme_and_color_mode">Theme &amp; color mode</string>
-    <string name="enable_weather_animations">Enable Weather Animations</string>
-    <string name="enable_expressive_ui">Material 3 Expressive Redesign (Preview)</string>
     <string name="click_to_search">Click on the search icon to search</string>
 
     <string name="updating_location">Updating location…</string>
@@ -349,4 +347,8 @@
     <string name="tv_location_limit_upgrade_action">See WeatherYou Plus</string>
     <string name="tv_location_limit_upgrade_benefits_sub">Up to %1$d cities · Ad-free · Syncs from your phone with the same Google account</string>
     <string name="tv_location_limit_upgrade_benefits_lifetime">Up to %1$d cities · Ad-free forever · Pay once on your phone, syncs to TV</string>
+    <string name="sky_mode">Sky mode</string>
+    <string name="sky_mode_description">Shows a moving sky behind your forecast that matches the weather and time of day. When it\'s off, the forecast uses your theme colors.</string>
+    <string name="sky_mode_short">Moves with the weather</string>
+    <string name="sky_theme_tint">Tint the sky with your theme color</string>
 </resources>

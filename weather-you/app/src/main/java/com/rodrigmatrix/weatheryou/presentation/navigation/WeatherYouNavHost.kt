@@ -38,6 +38,7 @@ import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewModel
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeEntry
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntries
 import com.rodrigmatrix.weatheryou.presentation.map.weatherMapCard
+import com.rodrigmatrix.weatheryou.presentation.onboarding.onboardingTestSection
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -102,7 +103,7 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             }
         }
         composable(HomeEntry.Settings.route) {
-            SettingsScreen(onFetchLocations = { })
+            SettingsScreen(onFetchLocations = { }, debugSection = onboardingTestSection)
         }
         composable(HomeEntry.About.route) {
             AboutScreen(donationContent = { DonationFeatureContent() })

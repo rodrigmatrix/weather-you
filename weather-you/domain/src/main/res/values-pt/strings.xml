@@ -112,7 +112,6 @@
 
   <string name="color_mode">Modo de cor</string>
   <string name="theme_and_color_mode">Tema e modo de cor</string>
-  <string name="enable_weather_animations">Ativar animações de fundo</string>
   <string name="click_to_search">Pressione para pesquisar</string>
 
   <string name="keep_typing">Continue digitando…</string>
@@ -153,4 +152,8 @@
 
   <string name="weather_trend_up">Mais quente amanhã, com máxima de %s</string>
   <string name="weather_trend_down">Mais frio amanhã, com máxima de %s</string>
+    <string name="sky_mode">Modo céu</string>
+    <string name="sky_mode_description">Mostra um céu em movimento atrás da previsão, de acordo com o tempo e a hora do dia. Quando está desativado, a previsão usa as cores do seu tema.</string>
+    <string name="sky_mode_short">Muda com o tempo</string>
+    <string name="sky_theme_tint">Colorir o céu com a cor do tema</string>
 </resources>

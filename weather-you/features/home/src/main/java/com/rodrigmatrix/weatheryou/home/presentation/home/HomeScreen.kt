@@ -58,7 +58,6 @@ import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -118,12 +117,10 @@ import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.expressive.LocalPagerMotionOffset
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.location.RequestBackgroundLocationDialog
-import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import com.rodrigmatrix.weatheryou.core.extensions.toast
-import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
@@ -236,7 +233,7 @@ fun HomeScreen(
         )
 
     val showsSky = WeatherYouTheme.themeSettings.showWeatherAnimations &&
-        WeatherYouTheme.themeSettings.enableExpressiveUi && hasLocations &&
+        hasLocations &&
         (LocalSharedSky.current != null || navigator.currentDestination?.contentKey != null)
     StatusBarIconsEffect(useLightIcons = showsSky)
 
@@ -332,7 +329,6 @@ private fun StatusBarIconsEffect(useLightIcons: Boolean) {
 @Composable
 fun WeatherLocationsListScreen(
     uiState: HomeUiState,
-    particleTick: Long,
     navigator: ThreePaneScaffoldNavigator<Int>,
     showLocationPermissionRequest: Boolean,
     onItemClick: (WeatherLocation) -> Unit,
@@ -378,33 +374,18 @@ fun WeatherLocationsListScreen(
                     modifier = Modifier
                         .fillMaxSize()
                 ) {
-                    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
-                        ExpressiveWeatherLocationList(
-                            weatherLocationList = uiState.locationsList,
-                            isRefreshingLocations = uiState.isRefreshingLocations,
-                            selectedLocation = uiState.selectedWeatherLocation,
-                            onItemClick = onItemClick,
-                            onDismiss = onDeleteLocation,
-                            onOrderChanged = onOrderChanged,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            sharedTransitionScope = sharedTransitionScope,
-                            nativeAdSlot = homeNativeAdSlot,
-                            modifier = Modifier,
-                        )
-                    } else {
-                        WeatherLocationList(
-                            weatherLocationList = uiState.locationsList,
-                            particleTick = particleTick,
-                            isRefreshingLocations = uiState.isRefreshingLocations,
-                            selectedLocation = uiState.selectedWeatherLocation,
-                            onItemClick = onItemClick,
-                            onDismiss = onDeleteLocation,
-                            onOrderChanged = onOrderChanged,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            sharedTransitionScope = sharedTransitionScope,
-                            modifier = Modifier,
-                        )
-                    }
+                    ExpressiveWeatherLocationList(
+                        weatherLocationList = uiState.locationsList,
+                        isRefreshingLocations = uiState.isRefreshingLocations,
+                        selectedLocation = uiState.selectedWeatherLocation,
+                        onItemClick = onItemClick,
+                        onDismiss = onDeleteLocation,
+                        onOrderChanged = onOrderChanged,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        sharedTransitionScope = sharedTransitionScope,
+                        nativeAdSlot = homeNativeAdSlot,
+                        modifier = Modifier,
+                    )
                 }
             }
         }
@@ -479,7 +460,6 @@ fun HomeScreen(
                 ) {
                     WeatherLocationsListScreen(
                         uiState = homeUiState,
-                        particleTick = WeatherYouAppState.particleTick,
                         navigator = navigator,
                         showLocationPermissionRequest = showLocationPermissionRequest,
                         onItemClick = { location ->
@@ -512,14 +492,6 @@ fun HomeScreen(
                                 .fillMaxSize()
                                 .nestedScroll(exitAlwaysScrollBehavior),
                         ) {
-                            if (!WeatherYouTheme.themeSettings.enableExpressiveUi && WeatherYouTheme.themeSettings.showWeatherAnimations && navSuiteType != NavigationSuiteType.NavigationRail) {
-                                homeUiState.locationsList.getOrNull(pagerState.currentPage)?.let {
-                                    WeatherAnimationsBackground(
-                                        weatherLocation = it,
-                                        particleTick = WeatherYouAppState.particleTick,
-                                    )
-                                }
-                            }
                             val view = LocalView.current
                             val density = LocalDensity.current
                             val displayTopCornerRadius = remember(view, density) {
@@ -540,25 +512,20 @@ fun HomeScreen(
                                 val pageOffset = remember(pagerState, page) {
                                     { pagerState.currentPageOffsetFraction - (page - pagerState.currentPage) }
                                 }
-                                val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
-                                val pageModifier = if (isExpressive) {
-                                    Modifier.graphicsLayer {
-                                        val rawOffset = abs(pageOffset()).coerceIn(0f, 1f)
-                                        val s = 1f - rawOffset * 0.055f
-                                        scaleX = s
-                                        scaleY = s
-                                        alpha = 1f - rawOffset * 0.35f
-                                        val activeCorner = displayTopCornerRadius * (rawOffset * 4f).coerceIn(0f, 1f)
-                                        shape = RoundedCornerShape(
-                                            topStart = activeCorner,
-                                            topEnd = activeCorner,
-                                            bottomStart = activeCorner,
-                                            bottomEnd = activeCorner,
-                                        )
-                                        clip = rawOffset > 0.005f
-                                    }
-                                } else {
-                                    Modifier.graphicsLayer { alpha = 1f - abs(pageOffset()).coerceIn(0f, 1f) * 0.7f }
+                                val pageModifier = Modifier.graphicsLayer {
+                                    val rawOffset = abs(pageOffset()).coerceIn(0f, 1f)
+                                    val s = 1f - rawOffset * 0.055f
+                                    scaleX = s
+                                    scaleY = s
+                                    alpha = 1f - rawOffset * 0.35f
+                                    val activeCorner = displayTopCornerRadius * (rawOffset * 4f).coerceIn(0f, 1f)
+                                    shape = RoundedCornerShape(
+                                        topStart = activeCorner,
+                                        topEnd = activeCorner,
+                                        bottomStart = activeCorner,
+                                        bottomEnd = activeCorner,
+                                    )
+                                    clip = rawOffset > 0.005f
                                 }
                                 homeUiState.locationsList.getOrNull(page)?.let {
                                     CompositionLocalProvider(LocalPagerMotionOffset provides pageOffset) {
@@ -702,20 +669,10 @@ fun LocationBottomToolbar(
     activeCondition: WeatherCondition = WeatherCondition.Clear,
     isDaylight: Boolean = true,
 ) {
-    val isExpressive = WeatherYouTheme.themeSettings.enableExpressiveUi
     val palette = remember(activeCondition, isDaylight) {
         expressiveConditionPalette(activeCondition, isDaylight)
     }
-    val toolbarContainerColor = if (isExpressive) {
-        palette.toolbarGlass
-    } else {
-        WeatherYouTheme.colorScheme.background.copy(alpha = 0.3f)
-    }
-    val toolbarContentColor = if (isExpressive) {
-        Color.White
-    } else {
-        WeatherYouTheme.colorScheme.onBackground
-    }
+    val toolbarContentColor = Color.White
     HorizontalFloatingToolbar(
         expanded = true,
         leadingContent = {
@@ -723,18 +680,14 @@ fun LocationBottomToolbar(
                 FilledIconButton(
                     onClick = onNavigateBack,
                     shapes = IconButtonDefaults.shapes(),
-                    colors = if (isExpressive) {
-                        IconButtonDefaults.filledIconButtonColors(
-                            containerColor = palette.accent,
-                            contentColor = palette.onAccent,
-                        )
-                    } else {
-                        IconButtonDefaults.filledIconButtonColors()
-                    },
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.onAccent,
+                    ),
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.List,
-                        tint = if (isExpressive) palette.onAccent else MaterialTheme.colorScheme.onPrimary,
+                        tint = palette.onAccent,
                         contentDescription = "Locations",
                     )
                 }
@@ -755,7 +708,7 @@ fun LocationBottomToolbar(
             }
         },
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = toolbarContainerColor,
+            toolbarContainerColor = palette.toolbarGlass,
             toolbarContentColor = toolbarContentColor,
         ),
         expandedShadowElevation = 15.dp,

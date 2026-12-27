@@ -140,4 +140,8 @@
   <string name="distance_unit">Расстояние</string>
   <string name="weather_trend_up">Теплее завтра, с максимумом %s</string>
   <string name="weather_trend_down">Прохладнее завтра, с максимумом %s</string>
+    <string name="sky_mode">Режим неба</string>
+    <string name="sky_mode_description">Показывает за прогнозом движущееся небо, которое соответствует погоде и времени суток. Если режим выключен, прогноз использует цвета темы.</string>
+    <string name="sky_mode_short">Меняется с погодой</string>
+    <string name="sky_theme_tint">Окрашивать небо в цвет темы</string>
 </resources>

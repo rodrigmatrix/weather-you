@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">Ti diamo il benvenuto in WeatherYou</string>
+    <string name="onboarding_welcome_new_text">Configuriamola come piace a te. Basta circa un minuto.</string>
+    <string name="onboarding_welcome_update_title">WeatherYou ha un nuovo look</string>
+    <string name="onboarding_welcome_update_text">Scopri le novità e fai qualche scelta veloce. Le tue città sono ancora qui.</string>
+    <string name="onboarding_point_look">Due stili tra cui scegliere</string>
+    <string name="onboarding_point_widgets">Nuovi widget per la schermata Home</string>
+    <string name="onboarding_point_local">Le previsioni per dove ti trovi</string>
+    <string name="onboarding_look_title">Scegli il tuo stile</string>
+    <string name="onboarding_look_material">Colori Material</string>
+    <string name="onboarding_look_sky_text">Dietro le previsioni c\'è un cielo in movimento che segue il meteo e l\'ora del giorno.</string>
+    <string name="onboarding_look_material_text">Le previsioni usano i colori del tema, con uno sfondo fisso.</string>
+    <string name="onboarding_look_change_later">Puoi cambiarlo più tardi nelle impostazioni.</string>
+    <string name="onboarding_colors_title">Scegli i tuoi colori</string>
+    <string name="onboarding_colors_text">Questi colori sono usati in tutta l\'app.</string>
+    <string name="onboarding_colors_sky_text">Le previsioni mostrano il cielo. Questi colori sono usati altrove, come nelle impostazioni e nella ricerca.</string>
+    <string name="onboarding_location_title">Il meteo dove ti trovi</string>
+    <string name="onboarding_location_text">Consenti l\'accesso alla posizione per vedere le previsioni del luogo in cui ti trovi. Puoi anche aggiungere città.</string>
+    <string name="onboarding_location_allow">Consenti posizione</string>
+    <string name="onboarding_background_title">Mantieni aggiornati i widget</string>
+    <string name="onboarding_background_text">WeatherYou può usare la tua posizione anche quando l\'app è chiusa, così i widget mostrano il meteo dove ti trovi. Scegli \"Consenti sempre\" nella schermata successiva.</string>
+    <string name="onboarding_background_allow">Continua</string>
+    <string name="onboarding_notifications_title">Resta al corrente</string>
+    <string name="onboarding_notifications_text">Ricevi ogni tanto un messaggio sulle nuove funzioni e sulle novità di WeatherYou.</string>
+    <string name="onboarding_notifications_allow">Consenti notifiche</string>
+    <string name="onboarding_allowed">Consentito</string>
+    <string name="onboarding_blocked">È disattivato per WeatherYou. Puoi attivarlo nelle impostazioni del telefono.</string>
+    <string name="onboarding_denied">Va bene così. Puoi attivarlo più tardi nelle impostazioni del telefono.</string>
+    <string name="onboarding_open_settings">Apri impostazioni</string>
+    <string name="onboarding_start">Inizia</string>
+    <string name="onboarding_next">Avanti</string>
+    <string name="onboarding_back">Indietro</string>
+    <string name="onboarding_not_now">Non ora</string>
+    <string name="onboarding_finish">Vedi il mio meteo</string>
+</resources>

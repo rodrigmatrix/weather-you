@@ -141,4 +141,8 @@
   <string name="distance_unit">Entfernung</string>
   <string name="weather_trend_up">Wärmer morgen, mit einem Höchstwert von %s</string>
   <string name="weather_trend_down">Kühler morgen, mit einem Höchstwert von %s</string>
+    <string name="sky_mode">Himmelmodus</string>
+    <string name="sky_mode_description">Zeigt hinter deiner Vorhersage einen bewegten Himmel, passend zu Wetter und Tageszeit. Ist der Modus aus, nutzt die Vorhersage deine Designfarben.</string>
+    <string name="sky_mode_short">Bewegt sich mit dem Wetter</string>
+    <string name="sky_theme_tint">Himmel in deiner Designfarbe tönen</string>
 </resources>

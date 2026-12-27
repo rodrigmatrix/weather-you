@@ -68,7 +68,7 @@ class WeatherMapActivity : AppCompatActivity() {
                 WeatherYouTheme(
                     themeMode = if (dark) ThemeMode.Dark else ThemeMode.Light,
                     colorMode = colorMode,
-                    themeSettings = ThemeSettings(enableExpressiveUi = settings.enableExpressiveUi),
+                    themeSettings = ThemeSettings(),
                 ) {
                     if (places != null) {
                         WeatherMapScreen(

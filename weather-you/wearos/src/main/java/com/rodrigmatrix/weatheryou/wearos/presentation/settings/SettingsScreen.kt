@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.rodrigmatrix.weatheryou.domain.R as Strings
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -156,14 +158,14 @@ fun SettingsScreen(
                         .transformedHeight(this, transformationSpec),
                     label = {
                         Text(
-                            text = "Live Sky",
+                            text = stringResource(Strings.string.sky_mode),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
                     secondaryLabel = {
                         Text(
-                            text = "Animated sky",
+                            text = stringResource(Strings.string.sky_mode_short),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

@@ -123,7 +123,6 @@ class MainActivity : AppCompatActivity() {
                     themeSettings = ThemeSettings(
                         showWeatherAnimations = appSettings.enableWeatherAnimations,
                         enableThemeColorForWeatherAnimations = appSettings.enableThemeColorWithWeatherAnimations,
-                        enableExpressiveUi = appSettings.enableExpressiveUi,
                     ),
                 ) {
                     val drawerColors = NavigationDrawerItemDefaults.colors(

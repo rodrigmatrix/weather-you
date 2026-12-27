@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">WeatherYou へようこそ</string>
+    <string name="onboarding_welcome_new_text">お好みに合わせて設定しましょう。1分ほどで終わります。</string>
+    <string name="onboarding_welcome_update_title">WeatherYou が新しくなりました</string>
+    <string name="onboarding_welcome_update_text">新機能を確認して、いくつか選ぶだけです。登録した都市はそのままです。</string>
+    <string name="onboarding_point_look">2種類の外観から選べます</string>
+    <string name="onboarding_point_widgets">ホーム画面の新しいウィジェット</string>
+    <string name="onboarding_point_local">現在地の天気予報</string>
+    <string name="onboarding_look_title">外観を選ぶ</string>
+    <string name="onboarding_look_material">Material カラー</string>
+    <string name="onboarding_look_sky_text">予報の背景で、天気と時間帯に合わせて空が動きます。</string>
+    <string name="onboarding_look_material_text">予報にはテーマの色と動かない背景が使われます。</string>
+    <string name="onboarding_look_change_later">後から設定で変更できます。</string>
+    <string name="onboarding_colors_title">色を選ぶ</string>
+    <string name="onboarding_colors_text">これらの色はアプリ全体で使われます。</string>
+    <string name="onboarding_colors_sky_text">予報には空が表示されます。これらの色は設定や検索など、ほかの画面で使われます。</string>
+    <string name="onboarding_location_title">現在地の天気</string>
+    <string name="onboarding_location_text">位置情報を許可すると、現在地の予報が表示されます。都市を自分で追加することもできます。</string>
+    <string name="onboarding_location_allow">位置情報を許可</string>
+    <string name="onboarding_background_title">ウィジェットを最新に保つ</string>
+    <string name="onboarding_background_text">アプリを閉じているときも位置情報を使い、ウィジェットに現在地の天気を表示します。次の画面で「常に許可」を選んでください。</string>
+    <string name="onboarding_background_allow">続ける</string>
+    <string name="onboarding_notifications_title">最新情報を受け取る</string>
+    <string name="onboarding_notifications_text">新機能や WeatherYou のお知らせをときどきお届けします。</string>
+    <string name="onboarding_notifications_allow">通知を許可</string>
+    <string name="onboarding_allowed">許可済み</string>
+    <string name="onboarding_blocked">WeatherYou ではオフになっています。端末の設定でオンにできます。</string>
+    <string name="onboarding_denied">問題ありません。あとでスマートフォンの設定からオンにできます。</string>
+    <string name="onboarding_open_settings">設定を開く</string>
+    <string name="onboarding_start">はじめる</string>
+    <string name="onboarding_next">次へ</string>
+    <string name="onboarding_back">戻る</string>
+    <string name="onboarding_not_now">後で</string>
+    <string name="onboarding_finish">天気を見る</string>
+</resources>

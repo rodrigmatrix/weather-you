@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">Te damos la bienvenida a WeatherYou</string>
+    <string name="onboarding_welcome_new_text">Vamos a configurarla a tu gusto. Solo tardarás un minuto.</string>
+    <string name="onboarding_welcome_update_title">WeatherYou estrena diseño</string>
+    <string name="onboarding_welcome_update_text">Descubre las novedades y elige unas pocas opciones. Tus ciudades siguen aquí.</string>
+    <string name="onboarding_point_look">Dos estilos para elegir</string>
+    <string name="onboarding_point_widgets">Nuevos widgets para la pantalla de inicio</string>
+    <string name="onboarding_point_local">El pronóstico de donde estás</string>
+    <string name="onboarding_look_title">Elige tu estilo</string>
+    <string name="onboarding_look_material">Colores Material</string>
+    <string name="onboarding_look_sky_text">Detrás del pronóstico hay un cielo en movimiento que sigue el tiempo y la hora del día.</string>
+    <string name="onboarding_look_material_text">El pronóstico usa los colores de tu tema, con un fondo fijo.</string>
+    <string name="onboarding_look_change_later">Puedes cambiarlo más tarde en Ajustes.</string>
+    <string name="onboarding_colors_title">Elige tus colores</string>
+    <string name="onboarding_colors_text">Estos colores se usan en toda la aplicación.</string>
+    <string name="onboarding_colors_sky_text">El pronóstico muestra el cielo. Estos colores se usan en el resto, como en Ajustes y la búsqueda.</string>
+    <string name="onboarding_location_title">El tiempo donde estás</string>
+    <string name="onboarding_location_text">Permite el acceso a la ubicación para ver el pronóstico del lugar en el que estás. También puedes añadir ciudades.</string>
+    <string name="onboarding_location_allow">Permitir ubicación</string>
+    <string name="onboarding_background_title">Mantén los widgets al día</string>
+    <string name="onboarding_background_text">WeatherYou puede usar tu ubicación aunque la aplicación esté cerrada, para que los widgets muestren el tiempo donde estás. Elige «Permitir todo el tiempo» en la siguiente pantalla.</string>
+    <string name="onboarding_background_allow">Continuar</string>
+    <string name="onboarding_notifications_title">Mantente al día</string>
+    <string name="onboarding_notifications_text">Recibe de vez en cuando un mensaje sobre nuevas funciones y novedades de WeatherYou.</string>
+    <string name="onboarding_notifications_allow">Permitir notificaciones</string>
+    <string name="onboarding_allowed">Permitido</string>
+    <string name="onboarding_blocked">Está desactivado para WeatherYou. Puedes activarlo en los ajustes del teléfono.</string>
+    <string name="onboarding_denied">No pasa nada. Puedes activarlo más tarde en los ajustes del teléfono.</string>
+    <string name="onboarding_open_settings">Abrir ajustes</string>
+    <string name="onboarding_start">Empezar</string>
+    <string name="onboarding_next">Siguiente</string>
+    <string name="onboarding_back">Atrás</string>
+    <string name="onboarding_not_now">Ahora no</string>
+    <string name="onboarding_finish">Ver mi tiempo</string>
+</resources>

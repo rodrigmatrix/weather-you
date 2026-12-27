@@ -141,4 +141,8 @@
   <string name="distance_unit">Distance</string>
   <string name="weather_trend_up">Plus chaud demain, avec un maximum de %s</string>
   <string name="weather_trend_down">Plus frais demain, avec un maximum de %s</string>
+    <string name="sky_mode">Mode ciel</string>
+    <string name="sky_mode_description">Affiche derrière vos prévisions un ciel animé selon la météo et le moment de la journée. Désactivé, les prévisions utilisent les couleurs de votre thème.</string>
+    <string name="sky_mode_short">Suit la météo</string>
+    <string name="sky_theme_tint">Teinter le ciel avec la couleur du thème</string>
 </resources>

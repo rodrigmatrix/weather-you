@@ -54,7 +54,7 @@ class SettingsLocalDataSourceImpl(
         val settingsJson = currentPrefs[stringPreferencesKey(APP_SETTINGS_KEY)]
 
         if (settingsJson != null) {
-            val oldSettings = Json.decodeFromString<AppSettingsEntity>(settingsJson).mapToDomain()
+            val oldSettings = Json { ignoreUnknownKeys = true }.decodeFromString<AppSettingsEntity>(settingsJson).mapToDomain()
             setAppSettings(oldSettings).first()
             dataStore.edit { it.remove(stringPreferencesKey(APP_SETTINGS_KEY)) }
         }

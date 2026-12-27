@@ -12,5 +12,4 @@ data class AppSettingsEntity(
     val windUnitPreference: String = "",
     val precipitationUnitPreference: String = "",
     val distanceUnitPreference: String = "",
-    val enableExpressiveUi: Boolean = true,
 )

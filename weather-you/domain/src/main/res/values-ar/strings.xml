@@ -141,4 +141,8 @@
   <string name="distance_unit">المسافة</string>
   <string name="weather_trend_up">أدفأ غداً، مع حد أقصى %s</string>
   <string name="weather_trend_down">أبرد غداً، مع حد أقصى %s</string>
+    <string name="sky_mode">وضع السماء</string>
+    <string name="sky_mode_description">يعرض خلف التوقعات سماءً متحركة تتوافق مع الطقس ووقت اليوم. عند إيقافه، تستخدم التوقعات ألوان المظهر.</string>
+    <string name="sky_mode_short">تتغير مع الطقس</string>
+    <string name="sky_theme_tint">تلوين السماء بلون المظهر</string>
 </resources>

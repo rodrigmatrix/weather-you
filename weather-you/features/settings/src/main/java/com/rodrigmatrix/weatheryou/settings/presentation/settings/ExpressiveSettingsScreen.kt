@@ -48,9 +48,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,12 +139,12 @@ fun ExpressiveSettingsScreen(
     onNewTheme: (AppThemePreferenceOption) -> Unit,
     onNewColor: (AppColorPreferenceOption) -> Unit,
     onWeatherAnimationsChange: (Boolean) -> Unit,
-    onExpressiveUiChange: (Boolean) -> Unit = { },
     onDismissDialog: () -> Unit,
     onDialogStateChanged: (SettingsDialogState) -> Unit,
     requestBackgroundPermission: () -> Unit,
     requestLocationPermission: () -> Unit,
     onPermissionChanged: () -> Unit,
+    debugSection: (@Composable () -> Unit)? = null,
 ) {
     val colors = WeatherYouTheme.colorScheme
 
@@ -273,9 +273,10 @@ fun ExpressiveSettingsScreen(
                     onClick = onEditTheme,
                 )
                 ExpressiveSwitchRow(
-                    title = stringResource(R.string.enable_weather_animations),
+                    title = stringResource(R.string.sky_mode),
+                    subtitle = stringResource(R.string.sky_mode_description),
                     checked = viewState.appSettings.enableWeatherAnimations,
-                    position = SegmentedPosition.Middle,
+                    position = SegmentedPosition.Bottom,
                     iconContent = {
                         Icon(
                             painter = painterResource(SettingsR.drawable.ic_light_mode),
@@ -286,21 +287,6 @@ fun ExpressiveSettingsScreen(
                     iconContainerColor = colors.tertiaryContainer,
                     iconTint = colors.onTertiaryContainer,
                     onCheckedChange = onWeatherAnimationsChange,
-                )
-                ExpressiveSwitchRow(
-                    title = stringResource(R.string.enable_expressive_ui),
-                    checked = viewState.appSettings.enableExpressiveUi,
-                    position = SegmentedPosition.Bottom,
-                    iconContent = {
-                        Icon(
-                            imageVector = Icons.Rounded.Star,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    iconContainerColor = colors.secondaryContainer,
-                    iconTint = colors.onSecondaryContainer,
-                    onCheckedChange = onExpressiveUiChange,
                 )
             }
         }
@@ -413,6 +399,11 @@ fun ExpressiveSettingsScreen(
                     },
                 )
             }
+        }
+
+        if (debugSection != null) {
+            Spacer(Modifier.height(24.dp))
+            debugSection()
         }
 
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -628,6 +619,7 @@ private fun ExpressiveSwitchRow(
     iconContainerColor: Color,
     iconTint: Color,
     onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
 ) {
     val colors = WeatherYouTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -676,15 +668,25 @@ private fun ExpressiveSwitchRow(
                 }
             }
 
-            Text(
-                text = title,
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-                color = colors.onSurface,
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
+                    color = colors.onSurface,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
 
             Switch(
                 checked = checked,
@@ -1181,7 +1183,7 @@ private fun ExpressiveThemeAndColorDialog(
 }
 
 @Composable
-private fun AppColorPreferenceOption.previewColorScheme() = when (this) {
+fun AppColorPreferenceOption.previewColorScheme(): ColorScheme = when (this) {
     AppColorPreferenceOption.DYNAMIC -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (WeatherYouTheme.isDarkTheme) {
             dynamicDarkColorScheme(LocalContext.current)
@@ -1222,7 +1224,6 @@ private fun ExpressiveSettingsLightPreview() {
             onNewTheme = { },
             onNewColor = { },
             onWeatherAnimationsChange = { },
-            onExpressiveUiChange = { },
             onDismissDialog = { },
             onDialogStateChanged = { },
             requestBackgroundPermission = { },
@@ -1247,7 +1248,6 @@ private fun ExpressiveSettingsDarkPreview() {
             onNewTheme = { },
             onNewColor = { },
             onWeatherAnimationsChange = { },
-            onExpressiveUiChange = { },
             onDismissDialog = { },
             onDialogStateChanged = { },
             requestBackgroundPermission = { },
