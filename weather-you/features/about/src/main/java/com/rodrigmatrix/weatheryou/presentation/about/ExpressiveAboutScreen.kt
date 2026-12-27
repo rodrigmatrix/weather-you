@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.core.content.pm.PackageInfoCompat
 import com.rodrigmatrix.weatheryou.about.R
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
@@ -123,8 +124,8 @@ fun ExpressiveAboutScreen(
                 ?.substringBefore("_")
                 ?.trim()
                 ?.takeIf { it.isNotBlank() }
-                ?.let { "Version $it" }
-        }.getOrNull() ?: "Version 6.0.0"
+                ?.let { "Version $it (${PackageInfoCompat.getLongVersionCode(info)})" }
+        }.getOrNull().orEmpty()
     }
 
     val openUrl: (String) -> Unit = { url ->
