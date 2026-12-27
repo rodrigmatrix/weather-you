@@ -108,7 +108,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.context.loadKoinModules
 
-private const val REMOTE_CONFIG_PAYWALL_OFFER_VARIANT = "paywall_offer_variant"
+internal const val REMOTE_CONFIG_PAYWALL_OFFER_VARIANT = "paywall_offer_variant"
 
 private const val USER_PROP_PAYWALL_VARIANT = "paywall_variant"
 private const val USER_PROP_PLAN_TIER = "plan_tier"

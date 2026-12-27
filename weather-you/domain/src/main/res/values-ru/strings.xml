@@ -163,4 +163,12 @@
     <string name="moon_phase_waning_gibbous">Убывающая луна</string>
     <string name="moon_phase_third_quarter">Последняя четверть</string>
     <string name="moon_phase_waning_crescent">Убывающий серп</string>
+    <string name="plus_get">Подключить Plus</string>
+    <string name="plus_card_summary">Городов: до %1$d, без рекламы</string>
+    <string name="plus_see_plans">Тарифы</string>
+    <string name="about_developer">Разработчик</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_open_source">Открытый код</string>
+    <string name="about_open_source_description">Код на GitHub</string>
+    <string name="about_forecast_source">Источник прогнозов</string>
 </resources>

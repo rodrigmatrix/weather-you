@@ -170,4 +170,12 @@
     <string name="moon_phase_waning_gibbous">Gibbosa calante</string>
     <string name="moon_phase_third_quarter">Ultimo quarto</string>
     <string name="moon_phase_waning_crescent">Luna calante</string>
+    <string name="plus_get">Passa a Plus</string>
+    <string name="plus_card_summary">Fino a %1$d città, senza pubblicità</string>
+    <string name="plus_see_plans">Piani</string>
+    <string name="about_developer">Sviluppatore</string>
+    <string name="about_version">Versione %1$s</string>
+    <string name="about_open_source">Open source</string>
+    <string name="about_open_source_description">Guarda il codice su GitHub</string>
+    <string name="about_forecast_source">Da dove arrivano le previsioni</string>
 </resources>

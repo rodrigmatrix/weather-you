@@ -164,4 +164,12 @@
     <string name="moon_phase_waning_gibbous">Gibosa menguante</string>
     <string name="moon_phase_third_quarter">Cuarto menguante</string>
     <string name="moon_phase_waning_crescent">Luna menguante</string>
+    <string name="plus_get">Consigue Plus</string>
+    <string name="plus_card_summary">Hasta %1$d ciudades, sin anuncios</string>
+    <string name="plus_see_plans">Planes</string>
+    <string name="about_developer">Desarrollador</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_open_source">Código abierto</string>
+    <string name="about_open_source_description">Mira el código en GitHub</string>
+    <string name="about_forecast_source">De dónde vienen los pronósticos</string>
 </resources>

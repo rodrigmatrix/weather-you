@@ -164,4 +164,12 @@
     <string name="moon_phase_waning_gibbous">أحدب متناقص</string>
     <string name="moon_phase_third_quarter">تربيع أخير</string>
     <string name="moon_phase_waning_crescent">هلال متناقص</string>
+    <string name="plus_get">احصل على Plus</string>
+    <string name="plus_card_summary">عدد المدن: حتى %1$d، بلا إعلانات</string>
+    <string name="plus_see_plans">الخطط</string>
+    <string name="about_developer">المطوّر</string>
+    <string name="about_version">الإصدار %1$s</string>
+    <string name="about_open_source">مفتوح المصدر</string>
+    <string name="about_open_source_description">شاهد الشيفرة على GitHub</string>
+    <string name="about_forecast_source">مصدر التوقعات</string>
 </resources>

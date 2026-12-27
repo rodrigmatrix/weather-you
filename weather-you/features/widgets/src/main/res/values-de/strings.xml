@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">Stundenlang Regen</string>
     <string name="widget_look">Aussehen</string>
     <string name="widget_look_sky">Himmel</string>
-    <string name="widget_look_sky_description">Folgt dem Wetter und der Tageszeit</string>
     <string name="widget_look_wallpaper">Hintergrund</string>
-    <string name="widget_look_wallpaper_description">Nutzt die Farben deines Smartphones</string>
     <string name="widget_city">Stadt</string>
     <string name="widget_save">Speichern</string>
     <string name="widget_forecast_name">Vorhersage</string>

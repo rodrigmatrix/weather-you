@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">Pioggia per ore</string>
     <string name="widget_look">Aspetto</string>
     <string name="widget_look_sky">Cielo</string>
-    <string name="widget_look_sky_description">Segue il meteo e l\'ora del giorno</string>
     <string name="widget_look_wallpaper">Sfondo</string>
-    <string name="widget_look_wallpaper_description">Usa i colori del telefono</string>
     <string name="widget_city">Città</string>
     <string name="widget_save">Salva</string>
     <string name="widget_forecast_name">Previsioni</string>

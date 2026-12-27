@@ -358,4 +358,12 @@
     <string name="nav_all_locations">All locations</string>
     <string name="nav_change_location">Change location</string>
     <string name="nav_search_city">Search for a city</string>
+    <string name="plus_get">Get Plus</string>
+    <string name="plus_card_summary">Up to %1$d cities, no ads</string>
+    <string name="plus_see_plans">Plans</string>
+    <string name="about_developer">Developer</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_open_source">Open source</string>
+    <string name="about_open_source_description">See the code on GitHub</string>
+    <string name="about_forecast_source">Where the forecasts come from</string>
 </resources>

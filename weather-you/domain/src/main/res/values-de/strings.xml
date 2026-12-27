@@ -164,4 +164,12 @@
     <string name="moon_phase_waning_gibbous">Abnehmender Mond</string>
     <string name="moon_phase_third_quarter">Letztes Viertel</string>
     <string name="moon_phase_waning_crescent">Abnehmende Sichel</string>
+    <string name="plus_get">Plus holen</string>
+    <string name="plus_card_summary">Bis zu %1$d Städte, keine Werbung</string>
+    <string name="plus_see_plans">Angebote</string>
+    <string name="about_developer">Entwickler</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_open_source">Open Source</string>
+    <string name="about_open_source_description">Code auf GitHub ansehen</string>
+    <string name="about_forecast_source">Quelle der Vorhersagen</string>
 </resources>

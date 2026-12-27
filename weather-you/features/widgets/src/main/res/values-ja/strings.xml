@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">数時間雨</string>
     <string name="widget_look">デザイン</string>
     <string name="widget_look_sky">空</string>
-    <string name="widget_look_sky_description">天気と時間帯に合わせて変わります</string>
     <string name="widget_look_wallpaper">壁紙</string>
-    <string name="widget_look_wallpaper_description">スマートフォンの色を使います</string>
     <string name="widget_city">都市</string>
     <string name="widget_save">保存</string>
     <string name="widget_forecast_name">予報</string>

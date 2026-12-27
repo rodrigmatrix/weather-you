@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">Chuva por horas</string>
     <string name="widget_look">Aparência</string>
     <string name="widget_look_sky">Céu</string>
-    <string name="widget_look_sky_description">Acompanha o clima e a hora do dia</string>
     <string name="widget_look_wallpaper">Papel de parede</string>
-    <string name="widget_look_wallpaper_description">Usa as cores do seu celular</string>
     <string name="widget_city">Cidade</string>
     <string name="widget_save">Salvar</string>
     <string name="widget_forecast_name">Previsão</string>

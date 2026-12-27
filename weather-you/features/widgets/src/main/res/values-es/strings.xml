@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">Lluvia durante horas</string>
     <string name="widget_look">Aspecto</string>
     <string name="widget_look_sky">Cielo</string>
-    <string name="widget_look_sky_description">Sigue el tiempo y la hora del día</string>
     <string name="widget_look_wallpaper">Fondo de pantalla</string>
-    <string name="widget_look_wallpaper_description">Usa los colores de tu teléfono</string>
     <string name="widget_city">Ciudad</string>
     <string name="widget_save">Guardar</string>
     <string name="widget_forecast_name">Pronóstico</string>

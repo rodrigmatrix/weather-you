@@ -2,11 +2,12 @@ package com.rodrigmatrix.weatheryou.presentation.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +17,8 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
+import com.rodrigmatrix.weatheryou.presentation.app.colorMode
+import com.rodrigmatrix.weatheryou.presentation.app.themeMode
 import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,9 +28,9 @@ class CurrentWeatherWidgetConfigurationActivity : AppCompatActivity() {
 
     private val getAppSettingsUseCase by inject<GetAppSettingsUseCase>()
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // The top of the page is the wallpaper with a dark shade, so the icons on it are always white.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         setContent {
             val intent = intent
@@ -38,7 +41,7 @@ class CurrentWeatherWidgetConfigurationActivity : AppCompatActivity() {
             ) ?: AppWidgetManager.INVALID_APPWIDGET_ID)
             val settings by remember { getAppSettingsUseCase() }.collectAsState(AppSettings.DEFAULT)
             CompositionLocalProvider(LocalWeatherYouAppSettings provides settings) {
-                WeatherYouTheme {
+                WeatherYouTheme(themeMode = settings.themeMode(), colorMode = settings.colorMode()) {
                     CurrentWeatherWidgetConfigurationScreen(
                         widgetId = widgetId.toString(),
                         onConfigurationCancelled = {

@@ -6,8 +6,13 @@ import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,13 +22,14 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,12 +37,15 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
@@ -44,8 +53,10 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,13 +74,19 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices.PIXEL_C
 import androidx.compose.ui.tooling.preview.Devices.TV_1080p
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -191,61 +208,210 @@ fun ExpressiveAboutScreen(
         return
     }
 
-    Column(
+    val versionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                ?.substringBefore("_")
+                ?.trim()
+        }.getOrNull().orEmpty()
+    }
+    val bottomSpace = 120.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    BoxWithConstraints(
+        contentAlignment = Alignment.TopCenter,
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .statusBarsPadding(),
     ) {
-        Spacer(Modifier.height(16.dp))
+        if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                modifier = Modifier.widthIn(max = 1000.dp).padding(horizontal = 24.dp),
+            ) {
+                Box(Modifier.weight(0.8f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    AboutStaggeredSection(index = 0) { AboutHero(appDisplayName, versionName) }
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 24.dp),
+                ) { AboutCards(donationContent, openUrl) }
+            }
+        } else {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .widthIn(max = 600.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = bottomSpace),
+            ) {
+                AboutStaggeredSection(index = 0) {
+                    AboutHero(appDisplayName, versionName, Modifier.padding(bottom = 12.dp))
+                }
+                AboutCards(donationContent, openUrl)
+            }
+        }
+    }
+}
 
-        // Screen Title
-        AboutStaggeredSection(index = 0) {
-            Text(
-                text = stringResource(Strings.string.about),
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 34.sp,
-                lineHeight = 40.sp,
-                letterSpacing = (-0.8).sp,
-                color = colors.onBackground,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+private val LogoBackground = Color(0xFFDFE5FF)
+private const val LOGO_TURN_MILLIS = 40_000
+
+/** The logo, whose scalloped edge turns slowly around the still weather icon, with the name and version. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AboutHero(appName: String, versionName: String, modifier: Modifier = Modifier) {
+    val colors = WeatherYouTheme.colorScheme
+    val turn = rememberInfiniteTransition(label = "logo").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(LOGO_TURN_MILLIS, easing = LinearEasing)),
+        label = "logoTurn",
+    )
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Box(Modifier.size(176.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { rotationZ = turn.value }
+                    .background(LogoBackground, MaterialShapes.Cookie9Sided.toShape()),
+            )
+            Image(
+                painter = painterResource(R.drawable.ic_about_logo),
+                contentDescription = null,
+                modifier = Modifier.size(92.dp),
             )
         }
-
-        Spacer(Modifier.height(12.dp))
-
-        // Section 1: WeatherYou Plus Hero (Phone Paywall)
-        AboutStaggeredSection(index = 1) {
-            donationContent()
+        Text(
+            text = appName,
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Bold,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            letterSpacing = (-0.8).sp,
+            textAlign = TextAlign.Center,
+            color = colors.onBackground,
+            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
+        )
+        if (versionName.isNotEmpty()) {
+            Surface(shape = CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                Text(
+                    text = stringResource(Strings.string.about_version, versionName),
+                    style = WeatherYouTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
         }
+    }
+}
 
-        // Section 2: Compact Developer & App Info Card
-        AboutStaggeredSection(index = 2) {
-            DeveloperInfoCard(
-                appDisplayName = appDisplayName,
-                versionLabel = versionLabel,
+@Composable
+private fun AboutCards(donationContent: @Composable () -> Unit, openUrl: (String) -> Unit) {
+    val colors = WeatherYouTheme.colorScheme
+    AboutStaggeredSection(index = 1) { donationContent() }
+    AboutStaggeredSection(index = 2) { DeveloperRow() }
+    AboutStaggeredSection(index = 3) { SocialButtons(openUrl) }
+    AboutStaggeredSection(index = 4) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            AboutSegmentedVectorRow(
+                title = stringResource(Strings.string.about_open_source),
+                subtitle = stringResource(Strings.string.about_open_source_description),
+                iconContent = { Icon(Icons.Rounded.Code, null, Modifier.size(24.dp)) },
+                iconContainerColor = colors.secondaryContainer,
+                iconTint = colors.onSecondaryContainer,
+                position = AboutSegmentedPosition.Top,
+                onClick = { openUrl("https://github.com/rodrigmatrix/WeatherYou") },
+            )
+            AboutSegmentedVectorRow(
+                title = stringResource(Strings.string.apple_weather),
+                subtitle = stringResource(Strings.string.about_forecast_source),
+                iconContent = { Icon(Icons.Rounded.Cloud, null, Modifier.size(22.dp)) },
+                iconContainerColor = colors.secondaryContainer,
+                iconTint = colors.onSecondaryContainer,
+                position = AboutSegmentedPosition.Bottom,
+                onClick = { openUrl("https://weatherkit.apple.com/legal-attribution.html") },
             )
         }
+    }
+}
 
-        Spacer(Modifier.height(22.dp))
-
-        // Section 3: Segmented Action Group — Connect
-        AboutStaggeredSection(index = 3) {
-            AboutConnectGroup(openUrl = openUrl)
+@Composable
+private fun DeveloperRow() {
+    val colors = WeatherYouTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(32.dp),
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_about),
+                contentDescription = stringResource(Strings.string.image_of_developer),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(60.dp).clip(CircleShape),
+            )
+            Column {
+                Text(DEVELOPER_NAME, style = WeatherYouTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(Strings.string.about_developer),
+                    style = WeatherYouTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
+    }
+}
 
-        Spacer(Modifier.height(22.dp))
+private const val DEVELOPER_NAME = "Rodrigo Gomes"
 
-        // Section 4: Segmented Action Group — Project & Weather Attribution
-        AboutStaggeredSection(index = 4) {
-            AboutProjectAndDataGroup(openUrl = openUrl)
+/** A joined group. The pressed button gets rounder. */
+@Composable
+private fun SocialButtons(openUrl: (String) -> Unit) {
+    val colors = WeatherYouTheme.colorScheme
+    val socials = SocialNetwork.entries
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        socials.forEachIndexed { index, social ->
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            val inner by animateDpAsState(
+                targetValue = if (isPressed) 32.dp else 12.dp,
+                animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                label = "socialCorner",
+            )
+            val innerCorner = inner.coerceAtLeast(0.dp)
+            val start = if (index == 0) 32.dp else innerCorner
+            val end = if (index == socials.lastIndex) 32.dp else innerCorner
+            val label = when (social) {
+                SocialNetwork.GITHUB -> "GitHub"
+                SocialNetwork.TWITTER -> "X / Twitter"
+                SocialNetwork.LINKEDIN -> "LinkedIn"
+            }
+            Surface(
+                onClick = { openUrl(social.link) },
+                shape = RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start),
+                color = colors.surfaceContainerHigh,
+                contentColor = colors.onSurface,
+                interactionSource = interactionSource,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(68.dp)
+                    .semantics { role = Role.Button },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(social.icon), label, Modifier.size(30.dp))
+                }
+            }
         }
-
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Spacer(Modifier.height(120.dp + navBarBottom))
     }
 }
 

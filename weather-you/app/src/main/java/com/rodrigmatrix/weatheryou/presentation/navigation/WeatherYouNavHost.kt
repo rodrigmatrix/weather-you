@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -28,8 +27,9 @@ import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
 import com.rodrigmatrix.weatheryou.components.expressive.LocalWeatherMapCard
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
-import com.rodrigmatrix.weatheryou.presentation.donation.DonationFeatureContent
 import com.rodrigmatrix.weatheryou.presentation.donation.LocationLimitUpgradeScreen
+import com.rodrigmatrix.weatheryou.presentation.donation.PlusCard
+import com.rodrigmatrix.weatheryou.presentation.donation.PlusScreen
 import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeScreen
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeUiState
@@ -60,15 +60,6 @@ fun SharedTransitionScope.WeatherHomeNavHost(
         modifier = modifier,
     ) {
         composable(HomeEntry.Locations.route) {
-            val navigateToAbout = {
-                navController.navigate(HomeEntry.About.route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            }
             CompositionLocalProvider(LocalWeatherMapCard provides weatherMapCard) {
                 HomeScreen(
                     navController = navController,
@@ -91,14 +82,14 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                     homeNativeAdSlot = {
                         ExpressiveNativeAdCard(
                             placement = NativeAdPlacement.HOME,
-                            onRemoveAdsClick = navigateToAbout,
+                            onRemoveAdsClick = navController::openPlus,
                         )
                     },
                     detailsNativeAdSlot = {
                         ExpressiveNativeAdCard(
                             placement = NativeAdPlacement.DETAILS,
                             useGlassStyle = true,
-                            onRemoveAdsClick = navigateToAbout,
+                            onRemoveAdsClick = navController::openPlus,
                         )
                     },
                 )
@@ -113,7 +104,10 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             )
         }
         composable(HomeEntry.About.route) {
-            AboutScreen(donationContent = { DonationFeatureContent() })
+            AboutScreen(donationContent = { PlusCard(onClick = navController::openPlus) })
+        }
+        composable(NavigationEntries.PLUS_ROUTE) {
+            PlusScreen(onDismiss = { navController.popBackStack() })
         }
         composable(NavigationEntries.ADD_LOCATION_ROUTE) {
             AddLocationScreen(
@@ -144,4 +138,8 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             )
         }
     }
+}
+
+private fun NavHostController.openPlus() {
+    navigate(NavigationEntries.PLUS_ROUTE) { launchSingleTop = true }
 }

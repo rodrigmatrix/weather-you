@@ -163,4 +163,12 @@
     <string name="moon_phase_waning_gibbous">Спадаючий місяць</string>
     <string name="moon_phase_third_quarter">Остання чверть</string>
     <string name="moon_phase_waning_crescent">Старий місяць</string>
+    <string name="plus_get">Отримати Plus</string>
+    <string name="plus_card_summary">Міст: до %1$d, без реклами</string>
+    <string name="plus_see_plans">Тарифи</string>
+    <string name="about_developer">Розробник</string>
+    <string name="about_version">Версія %1$s</string>
+    <string name="about_open_source">Відкритий код</string>
+    <string name="about_open_source_description">Код на GitHub</string>
+    <string name="about_forecast_source">Джерело прогнозів</string>
 </resources>

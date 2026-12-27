@@ -53,8 +53,10 @@ private fun cookiePath(size: Float): Path {
 }
 
 /** Fills [size] as far as the shape allows and centers it. */
-private fun polygonPath(polygon: RoundedPolygon, size: Float): Path {
-    val path = polygon.toPath(Path())
+private fun polygonPath(polygon: RoundedPolygon, size: Float): Path = polygon.toPath(Path()).fitted(size)
+
+internal fun Path.fitted(size: Float): Path {
+    val path = this
     val bounds = RectF().also { path.computeBounds(it, true) }
     val scale = size / maxOf(bounds.width(), bounds.height())
     path.transform(

@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">Дождь несколько часов</string>
     <string name="widget_look">Вид</string>
     <string name="widget_look_sky">Небо</string>
-    <string name="widget_look_sky_description">Меняется с погодой и временем суток</string>
     <string name="widget_look_wallpaper">Обои</string>
-    <string name="widget_look_wallpaper_description">Использует цвета телефона</string>
     <string name="widget_city">Город</string>
     <string name="widget_save">Сохранить</string>
     <string name="widget_forecast_name">Прогноз</string>

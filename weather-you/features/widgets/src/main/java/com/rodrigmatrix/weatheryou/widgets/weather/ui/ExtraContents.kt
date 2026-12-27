@@ -126,7 +126,14 @@ internal fun RainContent(weather: WeatherLocation) {
 
 /** Icon, temperature and city in the chosen shape. */
 @Composable
-internal fun ShapeContent(weather: WeatherLocation, look: WidgetLook, shape: WidgetShape, onClick: Action) {
+internal fun ShapeContent(
+    weather: WeatherLocation,
+    look: WidgetLook,
+    shape: WidgetShape,
+    onClick: Action,
+    /** False in the widget settings, which draw the outline themselves to animate it. */
+    drawsShape: Boolean = true,
+) {
     val size = LocalSize.current
     val side = min(size.width, size.height)
     val scale = side / 153.dp * shape.contentScale
@@ -134,7 +141,9 @@ internal fun ShapeContent(weather: WeatherLocation, look: WidgetLook, shape: Wid
     val colors = LocalWidgetColors.current
     Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(GlanceModifier.size(side).clickable(onClick), contentAlignment = Alignment.Center) {
-            if (look == WidgetLook.Sky) {
+            if (!drawsShape) {
+                Spacer(GlanceModifier.fillMaxSize())
+            } else if (look == WidgetLook.Sky) {
                 Image(ImageProvider(shapeBitmap(shape, pixels, weather.getGradientList())), null, GlanceModifier.fillMaxSize())
             } else {
                 Image(

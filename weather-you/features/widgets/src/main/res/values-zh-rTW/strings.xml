@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">持續數小時有雨</string>
     <string name="widget_look">外觀</string>
     <string name="widget_look_sky">天空</string>
-    <string name="widget_look_sky_description">隨天氣與時間變化</string>
     <string name="widget_look_wallpaper">桌布</string>
-    <string name="widget_look_wallpaper_description">使用手機的配色</string>
     <string name="widget_city">城市</string>
     <string name="widget_save">儲存</string>
     <string name="widget_forecast_name">天氣預報</string>

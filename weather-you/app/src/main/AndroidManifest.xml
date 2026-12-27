@@ -40,6 +40,7 @@
 
         <activity
             android:name=".presentation.widget.CurrentWeatherWidgetConfigurationActivity"
+            android:theme="@style/Theme.WeatherYou.WidgetSettings"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>

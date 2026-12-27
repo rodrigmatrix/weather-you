@@ -164,4 +164,12 @@
     <string name="moon_phase_waning_gibbous">寝待月</string>
     <string name="moon_phase_third_quarter">下弦の月</string>
     <string name="moon_phase_waning_crescent">有明月</string>
+    <string name="plus_get">Plusを利用</string>
+    <string name="plus_card_summary">最大%1$d都市、広告なし</string>
+    <string name="plus_see_plans">プラン</string>
+    <string name="about_developer">開発者</string>
+    <string name="about_version">バージョン %1$s</string>
+    <string name="about_open_source">オープンソース</string>
+    <string name="about_open_source_description">GitHubでコードを見る</string>
+    <string name="about_forecast_source">天気予報の提供元</string>
 </resources>

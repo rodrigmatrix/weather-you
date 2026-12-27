@@ -60,6 +60,20 @@ abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky)
     @Composable
     protected abstract fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action)
 
+    /** The widget as the home screen shows it, for the settings page. */
+    @Composable
+    internal fun Preview(weather: WeatherLocation, look: WidgetLook, onClick: Action) {
+        CompositionLocalProvider(LocalWidgetColors provides WidgetColors.of(look, weather.isDaylight)) {
+            GlanceTheme {
+                if (hasOwnBackground) {
+                    Content(weather, look, onClick)
+                } else {
+                    WidgetBackground(look, weather, onClick) { Content(weather, look, onClick) }
+                }
+            }
+        }
+    }
+
     private sealed interface State {
         data object Loading : State
         data class Loaded(val weather: WeatherLocation?) : State

@@ -160,6 +160,19 @@ object WeatherWidgets {
         updateAppWidgetState(context, id) { it[WidgetLook.Key] = look.name }
     }
 
+    /** The kind of widget behind [appWidgetId], or the forecast when Android does not know it. */
+    internal fun find(context: Context, appWidgetId: Int): WeatherGlanceWidget =
+        when (android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className) {
+            RainWidgetReceiver::class.java.name -> RainWidget()
+            ShapeWidgetReceiver::class.java.name -> ShapeWidget()
+            TomorrowWidgetReceiver::class.java.name -> TomorrowWidget()
+            SunWidgetReceiver::class.java.name -> SunWidget()
+            WindWidgetReceiver::class.java.name -> WindWidget()
+            UvWidgetReceiver::class.java.name -> UvWidget()
+            MoonWidgetReceiver::class.java.name -> MoonWidget()
+            else -> CurrentAnimatedWeatherWidget()
+        }
+
     /** Null for widgets that have no shape to choose. */
     suspend fun getShape(context: Context, appWidgetId: Int): WidgetShape? {
         val provider = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider

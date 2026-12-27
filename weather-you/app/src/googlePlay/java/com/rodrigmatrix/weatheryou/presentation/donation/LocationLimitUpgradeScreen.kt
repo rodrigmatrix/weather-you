@@ -93,7 +93,7 @@ fun LocationLimitUpgradeScreen(
             .background(colors.background)
             .statusBarsPadding(),
     ) {
-        LocationLimitUpgradeTopBar(onClose = onDismiss)
+        PlusTopBar(onClose = onDismiss)
 
         Box(
             modifier = Modifier
@@ -187,7 +187,7 @@ fun LocationLimitUpgradeScreen(
 }
 
 @Composable
-private fun LocationLimitUpgradeTopBar(onClose: () -> Unit) {
+internal fun PlusTopBar(onClose: () -> Unit) {
     val colors = WeatherYouTheme.colorScheme
     Row(
         modifier = Modifier

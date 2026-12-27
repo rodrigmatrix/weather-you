@@ -164,4 +164,12 @@
     <string name="moon_phase_waning_gibbous">虧凸月</string>
     <string name="moon_phase_third_quarter">下弦月</string>
     <string name="moon_phase_waning_crescent">殘月</string>
+    <string name="plus_get">取得 Plus</string>
+    <string name="plus_card_summary">最多 %1$d 個城市，無廣告</string>
+    <string name="plus_see_plans">方案</string>
+    <string name="about_developer">開發者</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_open_source">開放原始碼</string>
+    <string name="about_open_source_description">在 GitHub 查看程式碼</string>
+    <string name="about_forecast_source">天氣預報來源</string>
 </resources>

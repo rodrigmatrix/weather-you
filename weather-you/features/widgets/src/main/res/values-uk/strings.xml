@@ -25,9 +25,7 @@
     <string name="widget_rain_all_day">Дощ кілька годин</string>
     <string name="widget_look">Вигляд</string>
     <string name="widget_look_sky">Небо</string>
-    <string name="widget_look_sky_description">Змінюється з погодою та часом доби</string>
     <string name="widget_look_wallpaper">Шпалери</string>
-    <string name="widget_look_wallpaper_description">Використовує кольори телефона</string>
     <string name="widget_city">Місто</string>
     <string name="widget_save">Зберегти</string>
     <string name="widget_forecast_name">Прогноз</string>

@@ -164,4 +164,12 @@
     <string name="moon_phase_waning_gibbous">Gibbeuse décroissante</string>
     <string name="moon_phase_third_quarter">Dernier quartier</string>
     <string name="moon_phase_waning_crescent">Dernier croissant</string>
+    <string name="plus_get">Passer à Plus</string>
+    <string name="plus_card_summary">Jusqu’à %1$d villes, sans pub</string>
+    <string name="plus_see_plans">Offres</string>
+    <string name="about_developer">Développeur</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_open_source">Open source</string>
+    <string name="about_open_source_description">Voir le code sur GitHub</string>
+    <string name="about_forecast_source">La source des prévisions</string>
 </resources>
