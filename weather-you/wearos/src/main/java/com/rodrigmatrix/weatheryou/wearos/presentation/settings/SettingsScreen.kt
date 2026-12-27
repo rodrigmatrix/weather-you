@@ -166,7 +166,7 @@ fun SettingsScreen(
                     secondaryLabel = {
                         Text(
                             text = stringResource(Strings.string.sky_mode_short),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
