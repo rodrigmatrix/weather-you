@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Material-Farben</string>
     <string name="onboarding_look_sky_text">Hinter deiner Vorhersage bewegt sich ein Himmel, passend zu Wetter und Tageszeit.</string>
     <string name="onboarding_look_material_text">Deine Vorhersage nutzt deine Designfarben und einen ruhigen Hintergrund.</string>
-    <string name="onboarding_look_change_later">Du kannst das später in den Einstellungen ändern.</string>
+    <string name="onboarding_look_tap">Tippe auf eine Stunde, um ihr Wetter zu sehen. Du kannst das später in den Einstellungen ändern.</string>
     <string name="onboarding_colors_title">Wähle deine Farben</string>
     <string name="onboarding_colors_text">Diese Farben werden in der ganzen App verwendet.</string>
     <string name="onboarding_colors_sky_text">Deine Vorhersage zeigt den Himmel. Diese Farben gelten überall sonst, etwa in Einstellungen und Suche.</string>

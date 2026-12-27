@@ -136,6 +136,8 @@
   <string name="knots">вузли</string>
   <string name="temperature_unit">Температура</string>
   <string name="wind_speed_unit">Швидкість вітру</string>
+  <string name="conditions">Умови</string>
+  <string name="open_chart">Графік</string>
   <string name="precipitation_unit">Опади</string>
   <string name="distance_unit">Відстань</string>
   <string name="weather_trend_up">Тепліше завтра, з максимумом %s</string>

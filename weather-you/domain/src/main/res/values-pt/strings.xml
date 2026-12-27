@@ -147,6 +147,8 @@
 
   <string name="temperature_unit">Temperatura</string>
   <string name="wind_speed_unit">Velocidade do Vento</string>
+  <string name="conditions">Condições</string>
+  <string name="open_chart">Gráfico</string>
   <string name="precipitation_unit">Precipitação</string>
   <string name="distance_unit">Distância</string>
 

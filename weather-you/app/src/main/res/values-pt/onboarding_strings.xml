@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Cores Material</string>
     <string name="onboarding_look_sky_text">Um céu em movimento fica atrás da previsão e acompanha o tempo e a hora do dia.</string>
     <string name="onboarding_look_material_text">A previsão usa as cores do seu tema, com um fundo parado.</string>
-    <string name="onboarding_look_change_later">Você pode mudar isso depois nas configurações.</string>
+    <string name="onboarding_look_tap">Toque em uma hora para ver o clima dela. Você pode mudar isso depois nas configurações.</string>
     <string name="onboarding_colors_title">Escolha suas cores</string>
     <string name="onboarding_colors_text">Estas cores são usadas em todo o app.</string>
     <string name="onboarding_colors_sky_text">A previsão mostra o céu. Estas cores são usadas no restante, como nas configurações e na busca.</string>

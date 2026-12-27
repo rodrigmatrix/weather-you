@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Colores Material</string>
     <string name="onboarding_look_sky_text">Detrás del pronóstico hay un cielo en movimiento que sigue el tiempo y la hora del día.</string>
     <string name="onboarding_look_material_text">El pronóstico usa los colores de tu tema, con un fondo fijo.</string>
-    <string name="onboarding_look_change_later">Puedes cambiarlo más tarde en Ajustes.</string>
+    <string name="onboarding_look_tap">Toca una hora para ver su tiempo. Puedes cambiarlo más tarde en Ajustes.</string>
     <string name="onboarding_colors_title">Elige tus colores</string>
     <string name="onboarding_colors_text">Estos colores se usan en toda la aplicación.</string>
     <string name="onboarding_colors_sky_text">El pronóstico muestra el cielo. Estos colores se usan en el resto, como en Ajustes y la búsqueda.</string>

@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Material 配色</string>
     <string name="onboarding_look_sky_text">預報後方的動態天空會隨天氣與時段變化。</string>
     <string name="onboarding_look_material_text">預報會使用你的主題顏色與靜態背景。</string>
-    <string name="onboarding_look_change_later">之後可以在設定中變更。</string>
+    <string name="onboarding_look_tap">點一下某個小時即可查看當時的天氣。之後可以在設定中變更。</string>
     <string name="onboarding_colors_title">選擇顏色</string>
     <string name="onboarding_colors_text">這些顏色會用於整個應用程式。</string>
     <string name="onboarding_colors_sky_text">預報會顯示天空。這些顏色用於其他地方，例如設定與搜尋。</string>

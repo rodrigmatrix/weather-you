@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">ألوان Material</string>
     <string name="onboarding_look_sky_text">سماء متحركة خلف التوقعات تتبع الطقس ووقت اليوم.</string>
     <string name="onboarding_look_material_text">تستخدم التوقعات ألوان المظهر مع خلفية ثابتة.</string>
-    <string name="onboarding_look_change_later">يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
+    <string name="onboarding_look_tap">اضغط على ساعة لرؤية طقسها. يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
     <string name="onboarding_colors_title">اختر الألوان</string>
     <string name="onboarding_colors_text">تُستخدم هذه الألوان في التطبيق بأكمله.</string>
     <string name="onboarding_colors_sky_text">تعرض التوقعات السماء. تُستخدم هذه الألوان في بقية التطبيق، مثل الإعدادات والبحث.</string>

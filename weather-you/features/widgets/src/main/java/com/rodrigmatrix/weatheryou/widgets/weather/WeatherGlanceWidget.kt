@@ -97,11 +97,14 @@ abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky)
             LaunchedEffect(latestAttempt) { attempt.value = latestAttempt }
             val weather = (current as? State.Loaded)?.weather
             val onClick = openMainActivity(context, weather)
+            val previewHour = weather?.previewHour(preferences)
+            val shownWeather = weather?.at(previewHour)
             // Without weather there is no sky to draw, so messages use the wallpaper colours.
             val shownLook = if (weather == null) WidgetLook.Wallpaper else look
             CompositionLocalProvider(
                 LocalWeatherYouAppSettings provides appSettings,
-                LocalWidgetColors provides WidgetColors.of(shownLook, weather?.isDaylight ?: true),
+                LocalWidgetColors provides WidgetColors.of(shownLook, shownWeather?.isDaylight ?: true),
+                LocalPreviewHour provides previewHour,
             ) {
                 GlanceTheme {
                     when {
@@ -110,7 +113,7 @@ abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky)
                             Message(context.getString(text))
                         }
                         hasOwnBackground -> Content(weather, look, onClick)
-                        else -> WidgetBackground(look, weather, onClick) { Content(weather, look, onClick) }
+                        else -> WidgetBackground(look, shownWeather, onClick) { Content(weather, look, onClick) }
                     }
                 }
             }

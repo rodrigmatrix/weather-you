@@ -216,8 +216,22 @@ fun ExpressiveWeatherDetailsContent(
         ExpressiveForecastLens.Precipitation -> ConditionType.Precipitation
         ExpressiveForecastLens.Wind -> ConditionType.Wind
     }
+    // The first tile is called "Now", so it shows the same measured weather as the big number above it.
+    val hours = remember(viewState.todayWeatherHoursList, weatherLocation) {
+        viewState.todayWeatherHoursList.mapIndexed { index, hour ->
+            if (index == 0) {
+                hour.copy(
+                    temperature = weatherLocation.currentWeather,
+                    weatherCondition = weatherLocation.currentCondition,
+                    isDaylight = weatherLocation.isDaylight,
+                )
+            } else {
+                hour
+            }
+        }
+    }
     val selectedHour = if (selectedHourIndex > 0) {
-        viewState.todayWeatherHoursList.getOrNull(selectedHourIndex)
+        hours.getOrNull(selectedHourIndex)
     } else {
         null
     }
@@ -484,11 +498,11 @@ fun ExpressiveWeatherDetailsContent(
         }
 
         // 4. Hourly Forecast (Synchronized 3-mode Forecast Lens: Conditions / Precipitation / Wind)
-        if (viewState.todayWeatherHoursList.isNotEmpty()) {
+        if (hours.isNotEmpty()) {
             item(span = { GridItemSpan(2) }, key = "expressive_hourly") {
                 ExpressiveStaggeredEntrance(index = 2, animationKey = weatherLocation.id) {
                     ExpressiveHourlyForecastCard(
-                        hoursList = viewState.todayWeatherHoursList,
+                        hoursList = hours,
                         selectedIndex = selectedHourIndex,
                         onHourSelected = { idx ->
                             selectedHourIndex = idx

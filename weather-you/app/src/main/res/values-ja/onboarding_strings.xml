@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Material カラー</string>
     <string name="onboarding_look_sky_text">予報の背景で、天気と時間帯に合わせて空が動きます。</string>
     <string name="onboarding_look_material_text">予報にはテーマの色と動かない背景が使われます。</string>
-    <string name="onboarding_look_change_later">後から設定で変更できます。</string>
+    <string name="onboarding_look_tap">時間をタップすると、その時の天気が見られます。後から設定で変更できます。</string>
     <string name="onboarding_colors_title">色を選ぶ</string>
     <string name="onboarding_colors_text">これらの色はアプリ全体で使われます。</string>
     <string name="onboarding_colors_sky_text">予報には空が表示されます。これらの色は設定や検索など、ほかの画面で使われます。</string>

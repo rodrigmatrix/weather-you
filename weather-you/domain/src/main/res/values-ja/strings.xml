@@ -137,6 +137,8 @@
   <string name="knots">ノット</string>
   <string name="temperature_unit">温度</string>
   <string name="wind_speed_unit">風速</string>
+  <string name="conditions">天気</string>
+  <string name="open_chart">グラフ</string>
   <string name="precipitation_unit">降水</string>
   <string name="distance_unit">距離</string>
   <string name="weather_trend_up">明日は暖かくなり、最高気温は%sです</string>

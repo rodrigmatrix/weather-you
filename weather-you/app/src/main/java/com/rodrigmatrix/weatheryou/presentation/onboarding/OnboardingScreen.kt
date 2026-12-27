@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
 
 package com.rodrigmatrix.weatheryou.presentation.onboarding
 
@@ -8,10 +8,24 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -19,11 +33,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,7 +50,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -51,15 +67,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -67,34 +83,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.rodrigmatrix.weatheryou.R
-import com.rodrigmatrix.weatheryou.components.WeatherIcon
-import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
+import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
+import com.rodrigmatrix.weatheryou.components.expressive.isExpressiveMotionEnabled
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
-import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
-import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.model.AppColorPreferenceOption
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.model.AppThemePreferenceOption
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.previewColorScheme
+import kotlinx.coroutines.delay
 
 private val LocationPermissions = listOf(
     Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -132,7 +150,6 @@ internal fun OnboardingScreen(
     val steps = stepNames.map(OnboardingStep::valueOf)
     var index by rememberSaveable(scenario) { mutableIntStateOf(0) }
     val step = steps[index]
-    val goNext: () -> Unit = { if (index == steps.lastIndex) onFinish() else index++ }
 
     BackHandler(enabled = index > 0 || onExit != null) {
         if (index > 0) index-- else onExit?.invoke()
@@ -143,82 +160,237 @@ internal fun OnboardingScreen(
         OnboardingStep.Notifications -> notifications.takeIf { !it.isGranted }
         else -> null
     }
-    val configuration = LocalConfiguration.current
-    val isWide = configuration.screenWidthDp >= 600 && configuration.screenWidthDp > configuration.screenHeightDp
+    val isSky = settings.enableWeatherAnimations
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
+    // The sample weather moves on by itself until an hour is picked, to show that every hour has its own sky.
+    var selectedHour by rememberSaveable { mutableIntStateOf(0) }
+    var hasPickedHour by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(step, hasPickedHour) {
+        val cycles = step == OnboardingStep.Welcome || step == OnboardingStep.Look
+        if (hasPickedHour || !cycles || !isExpressiveMotionEnabled()) return@LaunchedEffect
+        while (true) {
+            delay(HOUR_MILLIS)
+            selectedHour = (selectedHour + 1) % OnboardingForecast.hours.size
+        }
+    }
+
+    var isLeaving by remember { mutableStateOf(false) }
+    val leave = remember { Animatable(0f) }
+    LaunchedEffect(isLeaving) {
+        if (isLeaving) {
+            leave.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
+            onFinish()
+        }
+    }
+    val goNext: () -> Unit = { if (index == steps.lastIndex) isLeaving = true else index++ }
+
+    BoxWithConstraints(
+        modifier
             .fillMaxSize()
             .background(colors.background)
+            .graphicsLayer {
+                alpha = 1f - leave.value
+                scaleX = 1f + 0.08f * leave.value
+                scaleY = 1f + 0.08f * leave.value
+            }
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {
-        StepProgress(current = index, count = steps.size, modifier = Modifier.padding(vertical = 16.dp))
-        val spatial = WeatherYouExpressiveTokens.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-        val effects = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>()
-        AnimatedContent(
-            targetState = index,
-            transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(spatial) { it / 4 * direction } + fadeIn(effects)) togetherWith
-                    (slideOutHorizontally(spatial) { -it / 4 * direction } + fadeOut(effects))
-            },
-            label = "onboardingStep",
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { shownIndex ->
-            StepContent(
-                step = steps[shownIndex],
-                scenario = scenario,
-                settings = settings,
-                onSettingsChange = onSettingsChange,
-                location = location,
-                background = background.takeIf { asksBackground },
-                notifications = notifications,
-                isWide = isWide,
-            )
+        val isWide = maxWidth >= 600.dp && maxWidth > maxHeight
+        val isLow = maxHeight < 480.dp
+        // Tall enough to keep the picture in place while the choices under it scroll.
+        val keepsStage = maxHeight / LocalDensity.current.fontScale >= 700.dp
+        val stageWidth = if (isWide) {
+            ((maxWidth.coerceAtMost(WideWidth) - 32.dp) / 2).coerceAtMost(460.dp)
+        } else {
+            maxWidth.coerceAtMost(NarrowWidth)
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .widthIn(max = if (isWide) 1040.dp else 560.dp)
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-        ) {
-            if (index > 0) {
-                TextButton(onClick = { index-- }) { Text(stringResource(R.string.onboarding_back)) }
-                Spacer(Modifier.weight(1f))
+        val logoHeight = if (isLow) 220.dp else 320.dp
+
+        SharedTransitionLayout(Modifier.fillMaxSize()) {
+            val stage: @Composable () -> Unit = {
+                OnboardingStage(
+                    scene = when (step) {
+                        OnboardingStep.Welcome -> StageScene.Logo
+                        OnboardingStep.Look -> if (isLow) StageScene.Hours else StageScene.Forecast
+                        OnboardingStep.Colors -> StageScene.Hours
+                        OnboardingStep.Location -> StageScene.Location
+                        OnboardingStep.Notifications -> StageScene.Notifications
+                    },
+                    isSky = isSky,
+                    isDone = when (step) {
+                        OnboardingStep.Location -> location.isGranted
+                        OnboardingStep.Notifications -> notifications.isGranted
+                        else -> false
+                    },
+                    selectedHour = selectedHour,
+                    onHourSelected = {
+                        hasPickedHour = true
+                        selectedHour = it
+                    },
+                    width = stageWidth,
+                    logoHeight = logoHeight,
+                    bounceKey = Triple(isSky, settings.appColorPreference, settings.appThemePreference),
+                )
             }
-            val allowLabel = if (step == OnboardingStep.Location) {
-                R.string.onboarding_location_allow
-            } else {
-                R.string.onboarding_notifications_allow
-            }
-            val asks = pending != null && !pending.isDenied
-            if (pending != null) {
-                TextButton(onClick = if (asks) goNext else pending.request) {
-                    Text(stringResource(if (asks) R.string.onboarding_not_now else allowLabel))
+            val content: @Composable (Modifier, Modifier) -> Unit = { outer, inner ->
+                StepPager(index, outer) { shownIndex ->
+                    Column(inner, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        StepBody(
+                            step = steps[shownIndex],
+                            scenario = scenario,
+                            settings = settings,
+                            onSettingsChange = onSettingsChange,
+                            location = location,
+                            background = background.takeIf { asksBackground },
+                            notifications = notifications,
+                            pane = this@StepPager,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
                 }
             }
-            Button(
-                onClick = if (pending != null && asks) pending.request else goNext,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier
-                    .heightIn(min = 56.dp)
-                    .widthIn(min = 112.dp)
-                    .then(if (index == 0 && !isWide) Modifier.weight(1f) else Modifier),
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+                StepProgress(current = index, count = steps.size, modifier = Modifier.padding(vertical = 16.dp))
+                when {
+                    isWide -> Row(
+                        horizontalArrangement = Arrangement.spacedBy(32.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f).widthIn(max = WideWidth).fillMaxWidth(),
+                    ) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { stage() }
+                        content(Modifier.weight(1f), Modifier.verticalScroll(rememberScrollState()))
+                    }
+                    keepsStage -> Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f).widthIn(max = NarrowWidth).fillMaxWidth(),
+                    ) {
+                        stage()
+                        Spacer(Modifier.height(20.dp))
+                        content(Modifier.weight(1f), Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
+                    }
+                    else -> {
+                        val scroll = rememberScrollState()
+                        LaunchedEffect(index) { scroll.animateScrollTo(0) }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f).widthIn(max = NarrowWidth).fillMaxWidth().verticalScroll(scroll),
+                        ) {
+                            stage()
+                            Spacer(Modifier.height(20.dp))
+                            content(Modifier, Modifier)
+                        }
+                    }
+                }
+                StepButtons(
+                    step = step,
+                    isFirst = index == 0,
+                    isLast = index == steps.lastIndex,
+                    isWide = isWide,
+                    pending = pending,
+                    onBack = { index-- },
+                    onNext = goNext,
+                )
+            }
+        }
+    }
+}
+
+private const val HOUR_MILLIS = 2_800L
+private val NarrowWidth = 560.dp
+private val WideWidth = 1040.dp
+
+/** Moves between steps. Everything marked as shared travels on its own instead of moving with the page. */
+@Composable
+private fun StepPager(index: Int, modifier: Modifier, content: @Composable AnimatedVisibilityScope.(Int) -> Unit) {
+    val spatial = WeatherYouExpressiveTokens.defaultSpatialSpec<IntOffset>()
+    AnimatedContent(
+        targetState = index,
+        transitionSpec = {
+            val direction = if (targetState > initialState) 1 else -1
+            (slideInHorizontally(spatial) { it / 5 * direction } + fadeIn(tween(280, delayMillis = 20))) togetherWith
+                (slideOutHorizontally(spatial) { -it / 5 * direction } + fadeOut(tween(220))) using SizeTransform(clip = false)
+        },
+        label = "onboardingStep",
+        modifier = modifier.fillMaxWidth(),
+    ) { content(it) }
+}
+
+@Composable
+private fun StepButtons(
+    step: OnboardingStep,
+    isFirst: Boolean,
+    isLast: Boolean,
+    isWide: Boolean,
+    pending: OnboardingPermission?,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val allowLabel = if (step == OnboardingStep.Location) {
+        R.string.onboarding_location_allow
+    } else {
+        R.string.onboarding_notifications_allow
+    }
+    val asks = pending != null && !pending.isDenied
+    val fill = animateFloatAsState(
+        if (isFirst && !isWide) 1f else 0f,
+        spring(dampingRatio = 0.62f, stiffness = 300f),
+        label = "buttonFill",
+    )
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .widthIn(max = if (isWide) WideWidth else NarrowWidth)
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+    ) {
+        if (!isFirst) {
+            TextButton(onClick = onBack) { Text(stringResource(R.string.onboarding_back)) }
+            Spacer(Modifier.weight(1f))
+        }
+        if (pending != null) {
+            TextButton(onClick = if (asks) onNext else pending.request) {
+                Text(stringResource(if (asks) R.string.onboarding_not_now else allowLabel))
+            }
+        }
+        val label = when {
+            asks && pending?.isBlocked == true -> R.string.onboarding_open_settings
+            asks -> allowLabel
+            isFirst -> R.string.onboarding_start
+            isLast -> R.string.onboarding_finish
+            else -> R.string.onboarding_next
+        }
+        Button(
+            onClick = if (pending != null && asks) pending.request else onNext,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier
+                .layout { measurable, constraints ->
+                    // Gives up its full width while the other buttons come in, without passing the screen edge.
+                    val fraction = fill.value.coerceAtLeast(0f)
+                    val placeable = if (fraction == 0f) {
+                        measurable.measure(constraints)
+                    } else {
+                        val natural = measurable.maxIntrinsicWidth(constraints.maxHeight).coerceAtMost(constraints.maxWidth)
+                        val width = lerp(natural, constraints.maxWidth, fraction).coerceIn(natural, constraints.maxWidth)
+                        measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                    }
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }
+                .heightIn(min = 56.dp)
+                .widthIn(min = 112.dp),
+        ) {
+            AnimatedContent(
+                targetState = label,
+                transitionSpec = {
+                    fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(120)) using
+                        SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 0.7f, stiffness = 380f) }
+                },
+                contentAlignment = Alignment.Center,
+                label = "buttonLabel",
             ) {
                 Text(
-                    text = stringResource(
-                        when {
-                            asks && pending?.isBlocked == true -> R.string.onboarding_open_settings
-                            asks -> allowLabel
-                            index == 0 -> R.string.onboarding_start
-                            index == steps.lastIndex -> R.string.onboarding_finish
-                            else -> R.string.onboarding_next
-                        },
-                    ),
+                    text = stringResource(it),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,
                     textAlign = TextAlign.Center,
@@ -254,7 +426,7 @@ private fun StepProgress(current: Int, count: Int, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun StepContent(
+private fun SharedTransitionScope.StepBody(
     step: OnboardingStep,
     scenario: OnboardingScenario,
     settings: AppSettings,
@@ -262,86 +434,69 @@ private fun StepContent(
     location: OnboardingPermission,
     background: OnboardingPermission?,
     notifications: OnboardingPermission,
-    isWide: Boolean,
+    pane: AnimatedVisibilityScope,
 ) {
     val isSky = settings.enableWeatherAnimations
-    val hero: @Composable (Modifier) -> Unit = { heroModifier ->
-        when (step) {
-            OnboardingStep.Welcome -> WelcomeHero(heroModifier)
-            OnboardingStep.Look, OnboardingStep.Colors -> ForecastPreview(
-                isSky = isSky && step == OnboardingStep.Look,
-                settings = settings,
-                modifier = heroModifier,
+    val onLookChange: (Boolean) -> Unit = { onSettingsChange(settings.copy(enableWeatherAnimations = it)) }
+    when (step) {
+        OnboardingStep.Welcome -> {
+            StepText(
+                title = if (scenario.isReturningUser) R.string.onboarding_welcome_update_title else R.string.onboarding_welcome_new_title,
+                text = if (scenario.isReturningUser) R.string.onboarding_welcome_update_text else R.string.onboarding_welcome_new_text,
+                pane = pane,
             )
-            OnboardingStep.Location -> IconHero(Icons.Rounded.LocationOn, location.isGranted, heroModifier)
-            OnboardingStep.Notifications -> IconHero(Icons.Rounded.Notifications, notifications.isGranted, heroModifier)
+            WelcomePoint(1, Icons.Rounded.Palette, R.string.onboarding_point_look)
+            WelcomePoint(2, Icons.Rounded.Widgets, R.string.onboarding_point_widgets)
+            WelcomePoint(3, Icons.Rounded.LocationOn, R.string.onboarding_point_local)
         }
-    }
-    val body: @Composable () -> Unit = {
-        when (step) {
-            OnboardingStep.Welcome -> {
-                StepText(
-                    title = if (scenario.isReturningUser) R.string.onboarding_welcome_update_title else R.string.onboarding_welcome_new_title,
-                    text = if (scenario.isReturningUser) R.string.onboarding_welcome_update_text else R.string.onboarding_welcome_new_text,
-                )
-                WelcomePoint(Icons.Rounded.Palette, R.string.onboarding_point_look)
-                WelcomePoint(Icons.Rounded.Widgets, R.string.onboarding_point_widgets)
-                WelcomePoint(Icons.Rounded.LocationOn, R.string.onboarding_point_local)
+        OnboardingStep.Look -> {
+            StepText(R.string.onboarding_look_title, R.string.onboarding_look_tap, pane)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+                LookOption(true, isSky, isCompact = false, pane, Modifier.fillMaxWidth()) { onLookChange(true) }
+                LookOption(false, !isSky, isCompact = false, pane, Modifier.fillMaxWidth()) { onLookChange(false) }
             }
-            OnboardingStep.Look -> {
-                StepText(R.string.onboarding_look_title, R.string.onboarding_look_change_later)
-                LookPicker(isSky) { onSettingsChange(settings.copy(enableWeatherAnimations = it)) }
+        }
+        OnboardingStep.Colors -> {
+            StepText(
+                title = R.string.onboarding_colors_title,
+                text = if (isSky) R.string.onboarding_colors_sky_text else R.string.onboarding_colors_text,
+                pane = pane,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.height(IntrinsicSize.Min).selectableGroup(),
+            ) {
+                LookOption(true, isSky, isCompact = true, pane, Modifier.weight(1f).fillMaxHeight()) { onLookChange(true) }
+                LookOption(false, !isSky, isCompact = true, pane, Modifier.weight(1f).fillMaxHeight()) { onLookChange(false) }
             }
-            OnboardingStep.Colors -> {
-                StepText(
-                    title = R.string.onboarding_colors_title,
-                    text = if (isSky) R.string.onboarding_colors_sky_text else R.string.onboarding_colors_text,
-                )
-                ThemePicker(settings, onSettingsChange)
+            Box(Modifier.expressiveSectionMotion(index = 2, animationKey = Unit)) { ThemePicker(settings, onSettingsChange) }
+            Box(Modifier.expressiveSectionMotion(index = 4, animationKey = Unit)) {
                 ColorPicker(settings, scenario.supportsDynamicColors, onSettingsChange)
             }
-            OnboardingStep.Location -> {
-                StepText(R.string.onboarding_location_title, R.string.onboarding_location_text)
-                PermissionStatus(location)
-                if (location.isGranted && background != null) BackgroundLocationCard(background)
-            }
-            OnboardingStep.Notifications -> {
-                StepText(R.string.onboarding_notifications_title, R.string.onboarding_notifications_text)
-                PermissionStatus(notifications)
-            }
         }
-    }
-    if (isWide) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(32.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 1040.dp),
-        ) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                hero(Modifier.widthIn(max = 460.dp).fillMaxWidth())
-            }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.weight(1f).widthIn(max = 520.dp).verticalScroll(rememberScrollState()),
-            ) { body() }
-        }
-    } else {
-        Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.widthIn(max = 560.dp).verticalScroll(rememberScrollState()),
+        OnboardingStep.Location -> {
+            StepText(R.string.onboarding_location_title, R.string.onboarding_location_text, pane)
+            PermissionStatus(location)
+            AnimatedVisibility(
+                visible = location.isGranted && background != null,
+                enter = expandVertically(WeatherYouExpressiveTokens.defaultSpatialSpec()) + fadeIn() +
+                    scaleIn(WeatherYouExpressiveTokens.defaultSpatialSpec(), initialScale = 0.85f),
+                exit = shrinkVertically() + fadeOut(),
             ) {
-                hero(Modifier.fillMaxWidth())
-                body()
-                Spacer(Modifier.height(8.dp))
+                if (background != null) BackgroundLocationCard(background)
             }
+        }
+        OnboardingStep.Notifications -> {
+            StepText(R.string.onboarding_notifications_title, R.string.onboarding_notifications_text, pane)
+            PermissionStatus(notifications)
         }
     }
 }
 
+/** The title and the text of every step are the same two elements, so they travel with the picture above them. */
 @Composable
-private fun StepText(@StringRes title: Int, @StringRes text: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+private fun SharedTransitionScope.StepText(@StringRes title: Int, @StringRes text: Int, pane: AnimatedVisibilityScope) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(title),
             fontWeight = FontWeight.Bold,
@@ -349,40 +504,42 @@ private fun StepText(@StringRes title: Int, @StringRes text: Int) {
             lineHeight = 36.sp,
             letterSpacing = (-0.5).sp,
             color = WeatherYouTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
+            modifier = sharedText("title", pane, dampingRatio = 0.62f, stiffness = 300f).fillMaxWidth().semantics { heading() },
         )
+        // Slower than the title, so the two follow each other.
         Text(
             text = stringResource(text),
             fontSize = 16.sp,
             lineHeight = 24.sp,
             color = WeatherYouTheme.colorScheme.onSurfaceVariant,
+            modifier = sharedText("text", pane, dampingRatio = 0.66f, stiffness = 180f).fillMaxWidth(),
         )
     }
 }
 
 @Composable
-private fun WelcomeHero(modifier: Modifier) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.height(240.dp).clip(RoundedCornerShape(36.dp)),
-    ) {
-        ExpressiveWeatherSkyBackdrop(WeatherCondition.PartlyCloudy, isDaylight = true, modifier = Modifier.fillMaxSize())
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(148.dp)
-                .clip(MaterialShapes.Cookie9Sided.toShape())
-                .background(Color.White.copy(alpha = 0.24f)),
-        ) {
-            WeatherIcon(WeatherCondition.PartlyCloudy, isDaylight = true, modifier = Modifier.size(96.dp))
-        }
-    }
-}
+private fun SharedTransitionScope.sharedText(
+    key: String,
+    pane: AnimatedVisibilityScope,
+    dampingRatio: Float,
+    stiffness: Float,
+): Modifier = Modifier.sharedBounds(
+    sharedContentState = rememberSharedContentState(key),
+    animatedVisibilityScope = pane,
+    enter = fadeIn(tween(260, delayMillis = 30)),
+    exit = fadeOut(tween(230)),
+    boundsTransform = { _, _ -> spring(dampingRatio, stiffness) },
+    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+)
 
 @Composable
-private fun WelcomePoint(icon: ImageVector, @StringRes text: Int) {
+private fun WelcomePoint(position: Int, icon: ImageVector, @StringRes text: Int) {
     val colors = WeatherYouTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.expressiveSectionMotion(index = position + 2, animationKey = Unit),
+    ) {
         Surface(shape = CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
             Icon(icon, contentDescription = null, modifier = Modifier.padding(10.dp).size(20.dp))
         }
@@ -390,108 +547,16 @@ private fun WelcomePoint(icon: ImageVector, @StringRes text: Int) {
     }
 }
 
-/** A small forecast drawn the way the app will look. */
+/** A large card on the look step, which shrinks into a button on the colors step. */
 @Composable
-private fun ForecastPreview(isSky: Boolean, settings: AppSettings, modifier: Modifier) {
-    val colors = WeatherYouTheme.colorScheme
-    val temperatures = if (settings.temperaturePreference == TemperaturePreference.METRIC) {
-        listOf(24, 25, 26, 25, 23)
-    } else {
-        listOf(75, 77, 79, 77, 73)
-    }
-    Box(modifier.clip(RoundedCornerShape(36.dp)).clearAndSetSemantics { }) {
-        AnimatedContent(isSky, label = "previewLook", modifier = Modifier.matchParentSize()) { sky ->
-            if (sky) {
-                ExpressiveWeatherSkyBackdrop(WeatherCondition.PartlyCloudy, isDaylight = true, modifier = Modifier.fillMaxSize())
-            } else {
-                Box(Modifier.fillMaxSize().background(colors.primaryContainer))
-            }
-        }
-        val content = if (isSky) Color.White else colors.onPrimaryContainer
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${temperatures.first()}°",
-                    fontSize = 64.sp,
-                    lineHeight = 68.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = content,
-                    modifier = Modifier.weight(1f),
-                )
-                WeatherIcon(WeatherCondition.PartlyCloudy, isDaylight = true, modifier = Modifier.size(72.dp))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                temperatures.forEachIndexed { position, temperature ->
-                    val selected = position == 0
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(if (selected) 24.dp else 14.dp))
-                            .background(
-                                when {
-                                    isSky -> Color.White.copy(alpha = if (selected) 0.36f else 0.16f)
-                                    selected -> colors.primary
-                                    else -> colors.surface.copy(alpha = 0.55f)
-                                },
-                            )
-                            .padding(vertical = 10.dp),
-                    ) {
-                        WeatherIcon(WeatherCondition.PartlyCloudy, isDaylight = true, alwaysStatic = true, modifier = Modifier.size(24.dp))
-                        Text(
-                            "$temperature°",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = when {
-                                isSky -> Color.White
-                                selected -> colors.onPrimary
-                                else -> colors.onSurface
-                            },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun IconHero(icon: ImageVector, isDone: Boolean, modifier: Modifier) {
-    val colors = WeatherYouTheme.colorScheme
-    val container by animateColorAsState(
-        if (isDone) colors.primary else colors.primaryContainer,
-        WeatherYouExpressiveTokens.defaultEffectsSpec(),
-        label = "heroContainer",
-    )
-    Box(modifier.padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(168.dp)
-                .clip((if (isDone) MaterialShapes.Sunny else MaterialShapes.Cookie9Sided).toShape())
-                .background(container),
-        ) {
-            Icon(
-                imageVector = if (isDone) Icons.Rounded.Check else icon,
-                contentDescription = null,
-                tint = if (isDone) colors.onPrimary else colors.onPrimaryContainer,
-                modifier = Modifier.size(72.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun LookPicker(isSky: Boolean, onChange: (Boolean) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
-        LookOption(DomainR.string.sky_mode, R.string.onboarding_look_sky_text, isSky) { onChange(true) }
-        LookOption(R.string.onboarding_look_material, R.string.onboarding_look_material_text, !isSky) { onChange(false) }
-    }
-}
-
-@Composable
-private fun LookOption(@StringRes title: Int, @StringRes text: Int, selected: Boolean, onClick: () -> Unit) {
+private fun SharedTransitionScope.LookOption(
+    isSkyOption: Boolean,
+    selected: Boolean,
+    isCompact: Boolean,
+    pane: AnimatedVisibilityScope,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val colors = WeatherYouTheme.colorScheme
     val corner by animateDpAsState(
         if (selected) 28.dp else 16.dp,
@@ -503,27 +568,63 @@ private fun LookOption(@StringRes title: Int, @StringRes text: Int, selected: Bo
         WeatherYouExpressiveTokens.defaultEffectsSpec(),
         label = "lookContainer",
     )
+    val scale by animateFloatAsState(
+        if (selected) 1f else 0.965f,
+        spring(dampingRatio = 0.38f, stiffness = 420f),
+        label = "lookScale",
+    )
     val shape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
     Surface(
         shape = shape,
         color = container,
         contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
         border = if (selected) BorderStroke(2.dp, colors.primary) else null,
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
+            .sharedBounds(
+                sharedContentState = rememberSharedContentState("look$isSkyOption"),
+                animatedVisibilityScope = pane,
+                enter = fadeIn(tween(260)),
+                exit = fadeOut(tween(260)),
+                boundsTransform = { _, _ -> spring(dampingRatio = 0.7f, stiffness = 280f) },
+                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+            )
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 12.dp),
+            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = if (isCompact) 14.dp else 18.dp, vertical = if (isCompact) 10.dp else 14.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(title), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(stringResource(text), fontSize = 14.sp, lineHeight = 20.sp)
+                Text(
+                    stringResource(if (isSkyOption) DomainR.string.sky_mode else R.string.onboarding_look_material),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (isCompact) 15.sp else 18.sp,
+                    lineHeight = if (isCompact) 18.sp else 24.sp,
+                    modifier = Modifier.sharedBounds(
+                        sharedContentState = rememberSharedContentState("lookTitle$isSkyOption"),
+                        animatedVisibilityScope = pane,
+                        boundsTransform = { _, _ -> spring(dampingRatio = 0.7f, stiffness = 280f) },
+                    ),
+                )
+                if (!isCompact) {
+                    Text(
+                        stringResource(if (isSkyOption) R.string.onboarding_look_sky_text else R.string.onboarding_look_material_text),
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    )
+                }
             }
-            AnimatedVisibility(selected) { SelectedBadge() }
+            AnimatedVisibility(
+                visible = selected,
+                enter = scaleIn(spring(dampingRatio = 0.4f, stiffness = 420f)) + fadeIn(),
+                exit = scaleOut() + fadeOut(),
+            ) { SelectedBadge() }
         }
     }
 }
@@ -582,10 +683,11 @@ private fun ColorPicker(
     // Without wallpaper colors, the app falls back to its default colors.
     val current = settings.appColorPreference.takeIf { supportsDynamicColors || it != AppColorPreference.DYNAMIC }
         ?: AppColorPreference.DEFAULT
+    val perRow = if (LocalDensity.current.fontScale > 1.2f) 3 else 5
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = 3,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        maxItemsInEachRow = perRow,
         modifier = Modifier.fillMaxWidth().selectableGroup(),
     ) {
         options.forEach { option ->
@@ -596,7 +698,7 @@ private fun ColorPicker(
             ) { onSettingsChange(settings.copy(appColorPreference = option.option)) }
         }
         // Keeps the last row's items the same width as the others.
-        repeat((3 - options.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
+        repeat((perRow - options.size % perRow) % perRow) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -614,33 +716,54 @@ private fun ColorOption(
         WeatherYouExpressiveTokens.fastSpatialSpec(),
         label = "colorCorner",
     )
-    val shape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
+    val picked = animateFloatAsState(
+        if (selected) 1f else 0f,
+        spring(dampingRatio = 0.42f, stiffness = 300f),
+        label = "colorPicked",
+    )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
-            .clip(shape)
-            .background(if (selected) colors.secondaryContainer else colors.surfaceContainerLow)
+            .clip(RoundedCornerShape(corner.coerceAtLeast(0.dp)))
+            .background(if (selected) colors.secondaryContainer else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 12.dp),
+            .padding(horizontal = 2.dp, vertical = 8.dp),
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(scheme.primaryContainer),
+            modifier = Modifier
+                .size(48.dp)
+                .graphicsLayer {
+                    val scale = 0.86f + 0.14f * picked.value
+                    scaleX = scale
+                    scaleY = scale
+                    clip = true
+                    shape = SwatchShape(picked.value)
+                }
+                .background(scheme.primaryContainer),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(26.dp).clip(CircleShape).background(scheme.primary),
+                modifier = Modifier.size(28.dp).clip(CircleShape).background(scheme.primary),
             ) {
-                if (selected) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(18.dp))
-                }
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = scheme.onPrimary,
+                    modifier = Modifier.size(18.dp).graphicsLayer {
+                        alpha = picked.value.coerceIn(0f, 1f)
+                        scaleX = picked.value
+                        scaleY = picked.value
+                    },
+                )
             }
         }
         Text(
             text = stringResource(option.title),
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
+            minLines = 2,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             textAlign = TextAlign.Center,
             color = if (selected) colors.onSecondaryContainer else colors.onSurface,

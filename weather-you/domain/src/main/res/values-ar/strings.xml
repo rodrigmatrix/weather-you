@@ -137,6 +137,8 @@
   <string name="knots">عقدة</string>
   <string name="temperature_unit">درجة الحرارة</string>
   <string name="wind_speed_unit">سرعة الرياح</string>
+  <string name="conditions">الأحوال</string>
+  <string name="open_chart">الرسم البياني</string>
   <string name="precipitation_unit">الهطول</string>
   <string name="distance_unit">المسافة</string>
   <string name="weather_trend_up">أدفأ غداً، مع حد أقصى %s</string>

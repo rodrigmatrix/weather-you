@@ -19,6 +19,8 @@
     <string name="widget_high_less">Максимум на %1$s ниже, чем сегодня</string>
     <string name="widget_high_same">Максимум как сегодня</string>
     <string name="widget_chance_at">Вероятность %1$s в %2$s</string>
+    <string name="widget_rain_chance">Дождь %1$s</string>
+    <string name="widget_wind">Ветер %1$s</string>
     <string name="widget_no_rain">Дождя не ожидается</string>
     <string name="widget_rain_all_day">Дождь несколько часов</string>
     <string name="widget_look">Вид</string>

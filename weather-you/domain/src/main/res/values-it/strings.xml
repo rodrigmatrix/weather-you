@@ -143,6 +143,8 @@
   <string name="knots">nodi</string>
   <string name="temperature_unit">Temperatura</string>
   <string name="wind_speed_unit">Velocità del Vento</string>
+  <string name="conditions">Condizioni</string>
+  <string name="open_chart">Grafico</string>
   <string name="precipitation_unit">Precipitazioni</string>
   <string name="distance_unit">Distanza</string>
   <string name="weather_trend_up">Più caldo domani, con massima di %s</string>

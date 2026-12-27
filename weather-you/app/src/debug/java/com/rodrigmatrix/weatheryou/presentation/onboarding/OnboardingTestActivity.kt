@@ -6,11 +6,13 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.SetAppSettingsUseCase
@@ -33,18 +35,20 @@ class OnboardingTestActivity : AppCompatActivity() {
         setContent {
             val saved by settingsFlow.collectAsState(null as AppSettings?)
             val settings = saved ?: return@setContent
-            WeatherYouTheme(
-                themeMode = settings.themeMode(),
-                colorMode = settings.colorMode(),
-                themeSettings = ThemeSettings(showWeatherAnimations = settings.enableWeatherAnimations),
-            ) {
-                OnboardingScreen(
-                    scenario = scenario,
-                    settings = settings,
-                    onSettingsChange = { lifecycleScope.launch { setAppSettings(it).collect() } },
-                    onFinish = ::finish,
-                    onExit = ::finish,
-                )
+            CompositionLocalProvider(LocalWeatherYouAppSettings provides settings) {
+                WeatherYouTheme(
+                    themeMode = settings.themeMode(),
+                    colorMode = settings.colorMode(),
+                    themeSettings = ThemeSettings(showWeatherAnimations = settings.enableWeatherAnimations),
+                ) {
+                    OnboardingScreen(
+                        scenario = scenario,
+                        settings = settings,
+                        onSettingsChange = { lifecycleScope.launch { setAppSettings(it).collect() } },
+                        onFinish = ::finish,
+                        onExit = ::finish,
+                    )
+                }
             }
         }
     }

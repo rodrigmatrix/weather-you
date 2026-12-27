@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Цвета Material</string>
     <string name="onboarding_look_sky_text">За прогнозом движется небо, которое меняется с погодой и временем суток.</string>
     <string name="onboarding_look_material_text">Прогноз использует цвета темы и неподвижный фон.</string>
-    <string name="onboarding_look_change_later">Это можно изменить позже в настройках.</string>
+    <string name="onboarding_look_tap">Нажмите на час, чтобы увидеть погоду. Это можно изменить позже в настройках.</string>
     <string name="onboarding_colors_title">Выберите цвета</string>
     <string name="onboarding_colors_text">Эти цвета используются во всём приложении.</string>
     <string name="onboarding_colors_sky_text">В прогнозе показано небо. Эти цвета используются в остальных местах, например в настройках и поиске.</string>

@@ -43,7 +43,9 @@ import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.R
+import com.rodrigmatrix.weatheryou.widgets.weather.LocalPreviewHour
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
+import com.rodrigmatrix.weatheryou.widgets.weather.previewHourAction
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Headline
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.TomorrowTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Trend
@@ -168,29 +170,41 @@ internal fun DateTime.shortTime(context: Context): String {
     return toString(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h a", locale)
 }
 
-/** The next hours as one joined group. The outer corners are rounder and the first tile stands out. */
+/**
+ * The next hours as one joined group with rounder outer corners. Tapping one shows its weather on the widget,
+ * and tapping the picked one or the first one goes back to now.
+ */
 @Composable
 internal fun HourTiles(hours: List<WeatherHour>, height: Dp, compact: Boolean, modifier: GlanceModifier = GlanceModifier) {
     val context = LocalContext.current
     val colors = LocalWidgetColors.current
+    val preview = LocalPreviewHour.current
     Row(modifier.height(height)) {
         hours.forEachIndexed { index, hour ->
-            val isFirst = index == 0
-            val shape = when (index) {
-                0 -> R.drawable.widget_tile_first
-                hours.lastIndex -> if (colors.seeThrough) R.drawable.widget_tile_last_soft else R.drawable.widget_tile_last
+            val isPicked = if (preview == null) index == 0 else hour.dateTime.isEqual(preview.dateTime)
+            val shape = when {
+                isPicked && index > 0 -> R.drawable.widget_tile_round
+                isPicked -> R.drawable.widget_tile_first
+                index == 0 -> if (colors.seeThrough) R.drawable.widget_tile_first_soft else R.drawable.widget_tile_first
+                index == hours.lastIndex -> if (colors.seeThrough) R.drawable.widget_tile_last_soft else R.drawable.widget_tile_last
                 else -> if (colors.seeThrough) R.drawable.widget_tile_soft else R.drawable.widget_tile
             }
-            val content = if (isFirst) colors.onCurrent else colors.content
+            val content = if (isPicked) colors.onCurrent else colors.content
             val now = context.getString(DomainR.string.now)
-            val time = if (isFirst && now.length < LONG_LABEL) now else hour.dateTime.shortTime(context)
-            Box(GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = 1.5.dp)) {
+            val time = if (index == 0 && now.length < LONG_LABEL) now else hour.dateTime.shortTime(context)
+            Box(
+                GlanceModifier
+                    .defaultWeight()
+                    .fillMaxHeight()
+                    .padding(horizontal = 1.5.dp)
+                    .clickable(previewHourAction(hour.takeUnless { index == 0 || isPicked })),
+            ) {
                 Column(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .tinted(shape, if (isFirst) colors.current else colors.tile),
+                        .tinted(shape, if (isPicked) colors.current else colors.tile),
                 ) {
                     WidgetText(time, if (compact) 10f else 12f, color = content)
                     Image(

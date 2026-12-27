@@ -15,6 +15,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -24,6 +25,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
@@ -133,30 +136,33 @@ fun ExpressiveRollingNumber(
 ) {
     val label = "$value$suffix"
     val spatial = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.62f, stiffness = 420f)
-    Row(
-        modifier = modifier.clearAndSetSemantics { text = AnnotatedString(label) },
-    ) {
-        label.forEachIndexed { i, char ->
-            // Keyed from the right so units stay units when 9 becomes 10
-            key(label.length - i) {
-                AnimatedContent(
-                    targetState = RollingDigit(char, value),
-                    contentKey = { it.char },
-                    transitionSpec = {
-                        val direction = if (targetState.value >= initialState.value) 1 else -1
-                        (
-                            slideInVertically(spatial) { direction * it * 3 / 5 } +
-                                fadeIn(spring(stiffness = 900f)) +
-                                scaleIn(spring(dampingRatio = 0.6f, stiffness = 420f), initialScale = 0.7f)
-                            ) togetherWith (
-                            slideOutVertically(spatial) { -direction * it * 3 / 5 } +
-                                fadeOut(spring(stiffness = 1600f)) +
-                                scaleOut(targetScale = 0.7f)
-                            ) using SizeTransform(clip = false)
-                    },
-                    label = "rollingDigit",
-                ) { digit ->
-                    Text(text = digit.char.toString(), color = color, style = style, maxLines = 1)
+    // Digits read from left to right in every language, or 18 would show as 81 in Arabic.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = modifier.clearAndSetSemantics { text = AnnotatedString(label) },
+        ) {
+            label.forEachIndexed { i, char ->
+                // Keyed from the right so units stay units when 9 becomes 10
+                key(label.length - i) {
+                    AnimatedContent(
+                        targetState = RollingDigit(char, value),
+                        contentKey = { it.char },
+                        transitionSpec = {
+                            val direction = if (targetState.value >= initialState.value) 1 else -1
+                            (
+                                slideInVertically(spatial) { direction * it * 3 / 5 } +
+                                    fadeIn(spring(stiffness = 900f)) +
+                                    scaleIn(spring(dampingRatio = 0.6f, stiffness = 420f), initialScale = 0.7f)
+                                ) togetherWith (
+                                slideOutVertically(spatial) { -direction * it * 3 / 5 } +
+                                    fadeOut(spring(stiffness = 1600f)) +
+                                    scaleOut(targetScale = 0.7f)
+                                ) using SizeTransform(clip = false)
+                        },
+                        label = "rollingDigit",
+                    ) { digit ->
+                        Text(text = digit.char.toString(), color = color, style = style, maxLines = 1)
+                    }
                 }
             }
         }

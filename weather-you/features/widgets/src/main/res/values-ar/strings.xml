@@ -19,6 +19,8 @@
     <string name="widget_high_less">العظمى أقل من اليوم بـ %1$s</string>
     <string name="widget_high_same">نفس عظمى اليوم</string>
     <string name="widget_chance_at">احتمال %1$s عند %2$s</string>
+    <string name="widget_rain_chance">المطر %1$s</string>
+    <string name="widget_wind">الرياح %1$s</string>
     <string name="widget_no_rain">لا مطر متوقع</string>
     <string name="widget_rain_all_day">مطر لساعات</string>
     <string name="widget_look">المظهر</string>

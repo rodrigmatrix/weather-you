@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Couleurs Material</string>
     <string name="onboarding_look_sky_text">Un ciel animé derrière vos prévisions suit la météo et le moment de la journée.</string>
     <string name="onboarding_look_material_text">Vos prévisions utilisent les couleurs de votre thème, sur un fond fixe.</string>
-    <string name="onboarding_look_change_later">Vous pourrez changer cela dans les paramètres.</string>
+    <string name="onboarding_look_tap">Touchez une heure pour voir sa météo. Vous pourrez changer cela dans les paramètres.</string>
     <string name="onboarding_colors_title">Choisissez vos couleurs</string>
     <string name="onboarding_colors_text">Ces couleurs sont utilisées dans toute l\'application.</string>
     <string name="onboarding_colors_sky_text">Vos prévisions affichent le ciel. Ces couleurs servent partout ailleurs, comme dans les paramètres et la recherche.</string>

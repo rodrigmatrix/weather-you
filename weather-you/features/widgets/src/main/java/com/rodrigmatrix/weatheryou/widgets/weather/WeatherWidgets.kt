@@ -89,6 +89,16 @@ object WeatherWidgets {
         }
     }
 
+    internal fun appWidgetId(context: Context, id: GlanceId): Int = GlanceAppWidgetManager(context).getAppWidgetId(id)
+
+    internal suspend fun update(context: Context, appWidgetId: Int) =
+        update(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
+
+    internal suspend fun update(context: Context, id: GlanceId) {
+        val manager = GlanceAppWidgetManager(context)
+        all.find { id in manager.getGlanceIds(it.javaClass) }?.update(context, id)
+    }
+
     suspend fun updateAll(context: Context) = all.forEach { it.updateAll(context) }
 
     suspend fun getLook(context: Context, appWidgetId: Int): WidgetLook {

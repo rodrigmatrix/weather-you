@@ -19,6 +19,8 @@
     <string name="widget_high_less">High is %1$s less than today</string>
     <string name="widget_high_same">Same high as today</string>
     <string name="widget_chance_at">%1$s chance at %2$s</string>
+    <string name="widget_rain_chance">Rain %1$s</string>
+    <string name="widget_wind">Wind %1$s</string>
     <string name="widget_no_rain">No rain expected</string>
     <string name="widget_rain_all_day">Rain for hours</string>
     <string name="widget_look">Look</string>

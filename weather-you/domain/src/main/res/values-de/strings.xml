@@ -137,6 +137,8 @@
   <string name="knots">kn</string>
   <string name="temperature_unit">Temperatur</string>
   <string name="wind_speed_unit">Windgeschwindigkeit</string>
+  <string name="conditions">Bedingungen</string>
+  <string name="open_chart">Diagramm</string>
   <string name="precipitation_unit">Niederschlag</string>
   <string name="distance_unit">Entfernung</string>
   <string name="weather_trend_up">Wärmer morgen, mit einem Höchstwert von %s</string>

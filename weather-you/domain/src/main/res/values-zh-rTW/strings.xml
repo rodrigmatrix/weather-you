@@ -137,6 +137,8 @@
   <string name="knots">節</string>
   <string name="temperature_unit">溫度</string>
   <string name="wind_speed_unit">風速</string>
+  <string name="conditions">天氣狀況</string>
+  <string name="open_chart">圖表</string>
   <string name="precipitation_unit">降雨</string>
   <string name="distance_unit">距離</string>
   <string name="weather_trend_up">明天會更溫暖，最高溫度%s</string>

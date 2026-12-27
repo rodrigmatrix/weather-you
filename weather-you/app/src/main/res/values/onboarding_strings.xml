@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Material colors</string>
     <string name="onboarding_look_sky_text">A moving sky sits behind your forecast and follows the weather and time of day.</string>
     <string name="onboarding_look_material_text">Your forecast uses your theme colors, with a still background.</string>
-    <string name="onboarding_look_change_later">You can change this later in Settings.</string>
+    <string name="onboarding_look_tap">Tap an hour to see its weather. You can change this later in Settings.</string>
     <string name="onboarding_colors_title">Choose your colors</string>
     <string name="onboarding_colors_text">These colors are used across the whole app.</string>
     <string name="onboarding_colors_sky_text">Your forecast shows the sky. These colors are used everywhere else, like Settings and search.</string>

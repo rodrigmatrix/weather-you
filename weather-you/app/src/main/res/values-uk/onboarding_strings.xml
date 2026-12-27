@@ -11,7 +11,7 @@
     <string name="onboarding_look_material">Кольори Material</string>
     <string name="onboarding_look_sky_text">За прогнозом рухається небо, яке змінюється з погодою та часом доби.</string>
     <string name="onboarding_look_material_text">Прогноз використовує кольори теми та нерухомий фон.</string>
-    <string name="onboarding_look_change_later">Це можна змінити пізніше в налаштуваннях.</string>
+    <string name="onboarding_look_tap">Торкніться години, щоб побачити погоду. Це можна змінити пізніше в налаштуваннях.</string>
     <string name="onboarding_colors_title">Виберіть кольори</string>
     <string name="onboarding_colors_text">Ці кольори використовуються в усьому застосунку.</string>
     <string name="onboarding_colors_sky_text">У прогнозі показано небо. Ці кольори використовуються в інших місцях, як-от у налаштуваннях і пошуку.</string>

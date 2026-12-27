@@ -57,6 +57,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -251,6 +253,7 @@ fun ExpressiveHourlyForecastCard(
     lens: ExpressiveForecastLens = ExpressiveForecastLens.Conditions,
     onLensChange: (ExpressiveForecastLens) -> Unit = { },
 ) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     if (hoursList.isEmpty()) return
     val context = LocalContext.current
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
@@ -326,11 +329,11 @@ fun ExpressiveHourlyForecastCard(
                 ) { activeLens ->
                     val (title, subtitle) = when (activeLens) {
                         ExpressiveForecastLens.Conditions ->
-                            stringResource(DomainR.string.conditions) to "Temperature"
+                            stringResource(DomainR.string.conditions) to stringResource(DomainR.string.temperature_unit)
                         ExpressiveForecastLens.Precipitation ->
-                            stringResource(DomainR.string.precipitation) to "Rain chance"
+                            stringResource(DomainR.string.precipitation) to stringResource(DomainR.string.chance_of_precipitation_title)
                         ExpressiveForecastLens.Wind ->
-                            stringResource(DomainR.string.wind) to "Wind speed"
+                            stringResource(DomainR.string.wind) to stringResource(DomainR.string.wind_speed_unit)
                     }
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -359,9 +362,11 @@ fun ExpressiveHourlyForecastCard(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             Text(
-                                text = "Chart →",
+                                text = stringResource(DomainR.string.open_chart) + if (isRtl) " ←" else " →",
                                 color = accentColor,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -412,6 +417,8 @@ fun ExpressiveHourlyForecastCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(24.dp)
+                    // The curve is drawn from left to right, the hours follow the language.
+                    .scale(scaleX = if (isRtl) -1f else 1f, scaleY = 1f)
                     .clipToBounds(),
             ) {
                 val itemWidthPx = slotWidthDp.toPx()
@@ -559,7 +566,7 @@ fun ExpressiveHourlyForecastCard(
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                 ) {
                     Text(
-                        text = if (index == 0) "Now" else hour.dateTime.getHourString(context),
+                        text = if (index == 0) stringResource(DomainR.string.now) else hour.dateTime.getHourString(context),
                         color = if (isSelected) primaryColor else mutedColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                             fontSize = 12.sp,
@@ -786,9 +793,9 @@ private fun ExpressiveForecastLensSwitcher(
                 },
         ) {
             listOf(
-                Triple(ExpressiveForecastLens.Conditions, Icons.Rounded.WbSunny, "Conditions"),
-                Triple(ExpressiveForecastLens.Precipitation, Icons.Rounded.WaterDrop, "Precipitation"),
-                Triple(ExpressiveForecastLens.Wind, Icons.Rounded.Air, "Wind"),
+                Triple(ExpressiveForecastLens.Conditions, Icons.Rounded.WbSunny, stringResource(DomainR.string.conditions)),
+                Triple(ExpressiveForecastLens.Precipitation, Icons.Rounded.WaterDrop, stringResource(DomainR.string.precipitation)),
+                Triple(ExpressiveForecastLens.Wind, Icons.Rounded.Air, stringResource(DomainR.string.wind)),
             ).forEach { (lens, icon, desc) ->
                 val isSelected = selected == lens
                 val lensInteractionSource = remember { MutableInteractionSource() }

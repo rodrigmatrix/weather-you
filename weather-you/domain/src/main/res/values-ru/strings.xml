@@ -136,6 +136,8 @@
   <string name="knots">узлы</string>
   <string name="temperature_unit">Температура</string>
   <string name="wind_speed_unit">Скорость ветра</string>
+  <string name="conditions">Условия</string>
+  <string name="open_chart">График</string>
   <string name="precipitation_unit">Осадки</string>
   <string name="distance_unit">Расстояние</string>
   <string name="weather_trend_up">Теплее завтра, с максимумом %s</string>

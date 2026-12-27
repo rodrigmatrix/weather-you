@@ -84,6 +84,7 @@ fun ExpressiveHeroWeather(
     isUpdating: Boolean = false,
     pageCount: Int = 1,
     currentPage: Int = 0,
+    showHeader: Boolean = true,
 ) {
     val context = LocalContext.current
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
@@ -126,135 +127,137 @@ fun ExpressiveHeroWeather(
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = if (compact) 6.dp else 10.dp),
     ) {
-        // City + Region/Local time header + M3E Pager Indicator + Refresh button
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (weatherLocation.isCurrentLocation) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationOn,
-                            contentDescription = stringResource(DomainR.string.current_location),
-                            tint = primaryColor,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                    }
-                    Text(
-                        text = cityName,
-                        color = primaryColor,
-                        fontSize = if (compact) 20.sp else 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (timeSubtitle.isNotEmpty()) {
-                    Text(
-                        text = timeSubtitle,
-                        color = if (selectedHour != null) WeatherYouExpressiveTokens.accentColor() else mutedColor,
-                        style = WeatherYouExpressiveTokens.TelemetryMonoStyle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-
-            if (!compact && (pageCount > 1 || onRefreshClick != null)) {
-                Spacer(Modifier.width(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (pageCount > 1) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            repeat(pageCount) { index ->
-                                val isCurrent = index == currentPage
-                                val dotWidth by animateDpAsState(
-                                    targetValue = if (isCurrent) 18.dp else 5.dp,
-                                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                                    label = "heroPagerDotWidth_$index",
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .height(5.dp)
-                                        .width(dotWidth)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isCurrent) primaryColor else primaryColor.copy(alpha = 0.35f),
-                                        ),
-                                )
-                            }
+        if (showHeader) {
+            // City + Region/Local time header + M3E Pager Indicator + Refresh button
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (weatherLocation.isCurrentLocation) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = stringResource(DomainR.string.current_location),
+                                tint = primaryColor,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
                         }
+                        Text(
+                            text = cityName,
+                            color = primaryColor,
+                            fontSize = if (compact) 20.sp else 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
+                    if (timeSubtitle.isNotEmpty()) {
+                        Text(
+                            text = timeSubtitle,
+                            color = if (selectedHour != null) WeatherYouExpressiveTokens.accentColor() else mutedColor,
+                            style = WeatherYouExpressiveTokens.TelemetryMonoStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
 
-                    if (onRefreshClick != null) {
-                        // Spins while updating, then coasts to the next full turn instead of snapping back
-                        val refreshRotation = remember { Animatable(0f) }
-                        LaunchedEffect(isUpdating) {
-                            if (isUpdating) {
-                                while (isExpressiveMotionEnabled()) {
-                                    refreshRotation.animateTo(
-                                        targetValue = refreshRotation.value + 360f,
-                                        animationSpec = tween(durationMillis = 900, easing = LinearEasing),
+                if (!compact && (pageCount > 1 || onRefreshClick != null)) {
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (pageCount > 1) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                repeat(pageCount) { index ->
+                                    val isCurrent = index == currentPage
+                                    val dotWidth by animateDpAsState(
+                                        targetValue = if (isCurrent) 18.dp else 5.dp,
+                                        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                                        label = "heroPagerDotWidth_$index",
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .height(5.dp)
+                                            .width(dotWidth)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isCurrent) primaryColor else primaryColor.copy(alpha = 0.35f),
+                                            ),
                                     )
                                 }
-                            } else if (refreshRotation.value != 0f) {
-                                refreshRotation.animateTo(
-                                    targetValue = ceil(refreshRotation.value / 360f) * 360f,
-                                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 140f),
-                                )
-                                refreshRotation.snapTo(0f)
                             }
                         }
-                        val refreshInteractionSource = remember { MutableInteractionSource() }
-                        val isRefreshFocused by refreshInteractionSource.collectIsFocusedAsState()
-                        val refreshScale by animateFloatAsState(
-                            targetValue = if (isRefreshFocused) 1.08f else 1f,
-                            animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                            label = "heroRefreshFocusScale",
-                        )
-                        val refreshBorder = if (isRefreshFocused) {
-                            BorderStroke(2.dp, WeatherYouExpressiveTokens.accentColor().copy(alpha = 0.92f))
-                        } else {
-                            BorderStroke(1.dp, WeatherYouExpressiveTokens.cardBorderColor())
-                        }
 
-                        Surface(
-                            onClick = onRefreshClick,
-                            interactionSource = refreshInteractionSource,
-                            shape = CircleShape,
-                            color = WeatherYouExpressiveTokens.cardContainerColor(),
-                            border = refreshBorder,
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = refreshScale
-                                scaleY = refreshScale
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Refresh",
-                                tint = primaryColor,
-                                modifier = Modifier
-                                    .padding(8.dp)
-                                    .size(18.dp)
-                                    .graphicsLayer { rotationZ = refreshRotation.value },
+                        if (onRefreshClick != null) {
+                            // Spins while updating, then coasts to the next full turn instead of snapping back
+                            val refreshRotation = remember { Animatable(0f) }
+                            LaunchedEffect(isUpdating) {
+                                if (isUpdating) {
+                                    while (isExpressiveMotionEnabled()) {
+                                        refreshRotation.animateTo(
+                                            targetValue = refreshRotation.value + 360f,
+                                            animationSpec = tween(durationMillis = 900, easing = LinearEasing),
+                                        )
+                                    }
+                                } else if (refreshRotation.value != 0f) {
+                                    refreshRotation.animateTo(
+                                        targetValue = ceil(refreshRotation.value / 360f) * 360f,
+                                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 140f),
+                                    )
+                                    refreshRotation.snapTo(0f)
+                                }
+                            }
+                            val refreshInteractionSource = remember { MutableInteractionSource() }
+                            val isRefreshFocused by refreshInteractionSource.collectIsFocusedAsState()
+                            val refreshScale by animateFloatAsState(
+                                targetValue = if (isRefreshFocused) 1.08f else 1f,
+                                animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+                                label = "heroRefreshFocusScale",
                             )
+                            val refreshBorder = if (isRefreshFocused) {
+                                BorderStroke(2.dp, WeatherYouExpressiveTokens.accentColor().copy(alpha = 0.92f))
+                            } else {
+                                BorderStroke(1.dp, WeatherYouExpressiveTokens.cardBorderColor())
+                            }
+
+                            Surface(
+                                onClick = onRefreshClick,
+                                interactionSource = refreshInteractionSource,
+                                shape = CircleShape,
+                                color = WeatherYouExpressiveTokens.cardContainerColor(),
+                                border = refreshBorder,
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = refreshScale
+                                    scaleY = refreshScale
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = "Refresh",
+                                    tint = primaryColor,
+                                    modifier = Modifier
+                                        .padding(8.dp)
+                                        .size(18.dp)
+                                        .graphicsLayer { rotationZ = refreshRotation.value },
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
+            Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
+        }
 
         // Focal Hero Stage: Rolling Emphasized Temp + Spring-Popping Live Lottie Icon
         Row(

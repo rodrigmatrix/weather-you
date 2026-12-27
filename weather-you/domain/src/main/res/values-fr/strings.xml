@@ -137,6 +137,8 @@
   <string name="knots">nœuds</string>
   <string name="temperature_unit">Température</string>
   <string name="wind_speed_unit">Vitesse du Vent</string>
+  <string name="conditions">Conditions</string>
+  <string name="open_chart">Graphique</string>
   <string name="precipitation_unit">Précipitations</string>
   <string name="distance_unit">Distance</string>
   <string name="weather_trend_up">Plus chaud demain, avec un maximum de %s</string>

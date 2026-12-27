@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.runtime)
     implementation(libs.glanceAppWidget)
+    implementation(libs.workManager)
     implementation(libs.glanceAppWidget.material3)
     implementation(libs.glance.preview)
     implementation(libs.glanceAppWidget.preview)

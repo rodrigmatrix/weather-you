@@ -19,6 +19,8 @@
     <string name="widget_high_less">Máxima %1$s menor que hoje</string>
     <string name="widget_high_same">Mesma máxima de hoje</string>
     <string name="widget_chance_at">%1$s de chance às %2$s</string>
+    <string name="widget_rain_chance">Chuva %1$s</string>
+    <string name="widget_wind">Vento %1$s</string>
     <string name="widget_no_rain">Sem previsão de chuva</string>
     <string name="widget_rain_all_day">Chuva por horas</string>
     <string name="widget_look">Aparência</string>

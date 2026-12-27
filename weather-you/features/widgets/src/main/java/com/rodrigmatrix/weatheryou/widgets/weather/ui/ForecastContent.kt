@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.widgets.weather.ui
 
 import android.view.View
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,11 +27,16 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import com.rodrigmatrix.weatheryou.components.extensions.getStaticIcon
 import com.rodrigmatrix.weatheryou.components.extensions.getString
+import com.rodrigmatrix.weatheryou.core.extensions.convertSpeed
+import com.rodrigmatrix.weatheryou.core.extensions.percentageString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
+import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.R
+import com.rodrigmatrix.weatheryou.widgets.weather.LocalPreviewHour
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
+import com.rodrigmatrix.weatheryou.widgets.weather.at
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.TomorrowTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.eveningTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.headline
@@ -96,6 +102,7 @@ private fun Pill(weather: WeatherLocation) {
 private fun Strip(weather: WeatherLocation, now: DateTime) {
     val size = LocalSize.current
     val height = (size.height - 12.dp).coerceAtMost(72.dp)
+    val preview = LocalPreviewHour.current
     val trend = weather.singleTrend(now)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -110,7 +117,7 @@ private fun Strip(weather: WeatherLocation, now: DateTime) {
             Spacer(GlanceModifier.defaultWeight())
             TrendTile(trend, height, trendTileSize())
         } else {
-            WidgetText(weather.currentWeather.temperatureString(), 36f)
+            WidgetText(weather.at(preview).currentWeather.temperatureString(), 36f)
             Spacer(GlanceModifier.width(12.dp))
             val count = ((size.width - 104.dp) / 46.dp).toInt().coerceIn(2, MAX_TILES)
             HourTiles(weather.nextHours(now).take(count), height, compact = true, GlanceModifier.defaultWeight())
@@ -166,7 +173,7 @@ private fun Full(weather: WeatherLocation, now: DateTime, look: WidgetLook) {
     val days = weather.days.upcomingDays(now).take((forDays / DayHeight).toInt().coerceIn(0, MAX_DAYS))
 
     Column(GlanceModifier.fillMaxSize().padding(Padding)) {
-        Header(weather, now, headerHeight, trend = if (ownLine == null) weather.singleTrend(now) else null)
+        Header(weather, now, headerHeight, trend = if (ownLine == null && LocalPreviewHour.current == null) weather.singleTrend(now) else null)
         if (days.isEmpty()) Spacer(GlanceModifier.defaultWeight()) else Spacer(GlanceModifier.height(Gap))
         HourTiles(weather.nextHours(now).take(tiles), tilesHeight, compact = tilesHeight < 72.dp, GlanceModifier.fillMaxWidth())
         if (ownLine != null) {
@@ -183,15 +190,27 @@ private fun Full(weather: WeatherLocation, now: DateTime, look: WidgetLook) {
 @Composable
 private fun Header(weather: WeatherLocation, now: DateTime, height: Dp, trend: TomorrowTrend?) {
     val colors = LocalWidgetColors.current
+    val preview = LocalPreviewHour.current
+    val shown = weather.at(preview)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = GlanceModifier.fillMaxWidth().height(height).padding(horizontal = 4.dp),
     ) {
-        WidgetText(weather.currentWeather.temperatureString(), if (height < HeaderHeight) 34f else 44f)
+        WidgetText(shown.currentWeather.temperatureString(), if (height < HeaderHeight) 34f else 44f)
         Spacer(GlanceModifier.width(12.dp))
         if (trend != null) {
             Spacer(GlanceModifier.defaultWeight())
             TrendTile(trend, height.coerceAtMost(50.dp), trendTileSize())
+        } else if (preview != null) {
+            val context = LocalContext.current
+            Column(GlanceModifier.defaultWeight()) {
+                val condition = context.getString(preview.weatherCondition.getString(preview.isDaylight))
+                WidgetText("${preview.dateTime.shortTime(context)} · $condition", 16f)
+                val rain = context.getString(R.string.widget_rain_chance, preview.precipitationProbability.percentageString())
+                val wind = context.getString(R.string.widget_wind, preview.windSpeed.windString(context))
+                WidgetText("$rain · $wind", 13f, color = colors.muted, weight = FontWeight.Medium)
+            }
+            if (LocalSize.current.width >= 320.dp) ConditionIcon(shown, 48.dp)
         } else {
             Column(GlanceModifier.defaultWeight()) {
                 WidgetText(headlineText(weather.headline(now), weather), 16f)
@@ -256,4 +275,11 @@ private fun Days(days: List<WeatherDay>, look: WidgetLook, width: Dp, modifier: 
             }
         }
     }
+}
+
+/** Widgets can't use the app's version, which reads its unit with stringResource. */
+@Composable
+private fun Double.windString(context: Context): String {
+    val unit = WeatherYouAppState.appSettings.windUnitPreference
+    return "${convertSpeed(unit)} ${context.getString(unit.title)}"
 }
