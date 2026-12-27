@@ -37,14 +37,15 @@ fun Double.percentageString(): String {
     }
 }
 
+/** Converts a speed in km/h, the unit used by the weather data. */
 fun Double.convertSpeed(
     preference: WindUnitPreference,
 ): String {
     return when (preference) {
         WindUnitPreference.KPH -> this.roundToInt().toString()
         WindUnitPreference.MPH -> (this * 0.621371).roundToInt().toString()
-        WindUnitPreference.MS -> (this * 3.6).roundToInt().toString()
-        WindUnitPreference.KN -> (this * 1.852).roundToInt().toString()
+        WindUnitPreference.MS -> (this / 3.6).roundToInt().toString()
+        WindUnitPreference.KN -> (this / 1.852).roundToInt().toString()
     }
 }
 
