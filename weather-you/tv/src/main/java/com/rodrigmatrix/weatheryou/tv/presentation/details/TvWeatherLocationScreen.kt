@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,6 +115,7 @@ import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.Expressiv
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.hasUpcomingPrecipitation
 import com.rodrigmatrix.weatheryou.tv.components.TvCard
 import com.rodrigmatrix.weatheryou.tv.presentation.theme.md_theme_dark_secondaryContainer
+import kotlinx.coroutines.launch
 
 private val TV_RAINING_CONDITIONS = setOf(
     WeatherCondition.Rain,
@@ -148,8 +151,15 @@ fun TvExpressiveWeatherDetailsPane(
     modifier: Modifier = Modifier,
 ) {
     val gridState = rememberLazyGridState()
+    val metricsState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    // The air quality card above the metrics is not focusable, so reveal it with the first row.
+    val revealMetricsTop = Modifier.onFocusChanged {
+        if (it.hasFocus) scope.launch { metricsState.animateScrollToItem(0) }
+    }
     LaunchedEffect(weatherLocation.id) {
         gridState.scrollToItem(0)
+        metricsState.scrollToItem(0)
     }
 
     val todayHours = remember(weatherLocation.hours) { weatherLocation.hours.take(24) }
@@ -182,13 +192,16 @@ fun TvExpressiveWeatherDetailsPane(
         LocalIsRaining provides (isRaining && showSkyBackdrop),
         LocalExpressiveEntranceRegistry provides entranceRegistry,
     ) {
+        Row(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = gridState,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
-            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 18.dp, end = 7.dp, top = 18.dp, bottom = 18.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         ) {
             // 1. Hero Weather Stage
             item(span = { GridItemSpan(2) }, key = "tv_expressive_hero") {
@@ -284,6 +297,19 @@ fun TvExpressiveWeatherDetailsPane(
                 }
             }
 
+        }
+
+        // Metrics sit beside the forecast so the full TV width is used.
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            state = metricsState,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 7.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        ) {
             // 6. Optional Air Quality
             val airQuality = weatherLocation.airQuality
             if (airQuality != null) {
@@ -305,6 +331,7 @@ fun TvExpressiveWeatherDetailsPane(
                     },
                     modifier = Modifier
                         .expressiveSectionMotion(0, weatherLocation.id, entranceKey = "metric_1")
+                        .then(revealMetricsTop)
                         .tvExpressiveFocusRing(),
                 )
             }
@@ -321,6 +348,7 @@ fun TvExpressiveWeatherDetailsPane(
                     },
                     modifier = Modifier
                         .expressiveSectionMotion(1, weatherLocation.id, entranceKey = "metric_2")
+                        .then(revealMetricsTop)
                         .tvExpressiveFocusRing(),
                 )
             }
@@ -455,6 +483,7 @@ fun TvExpressiveWeatherDetailsPane(
                 Spacer(Modifier.height(4.dp))
                 AppleWeatherAttribution()
             }
+        }
         }
     }
 }

@@ -719,7 +719,7 @@ fun ExpressiveFeelsLikeCard(
             text = note,
             color = mutedColor,
             fontSize = 12.sp,
-            maxLines = 1,
+            maxLines = 2,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -990,7 +990,7 @@ fun ExpressiveMoonCard(
                     text = "${stringResource(DomainR.string.moonrise)} $riseText  ·  ${stringResource(DomainR.string.moonset)} $setText",
                     color = mutedColor,
                     style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 13.sp),
-                    maxLines = 1,
+                    maxLines = 2,
                 )
             }
             ExpressiveMoonSphere(

@@ -84,6 +84,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.LocalActivity
@@ -434,14 +435,19 @@ fun HomeScreen(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
+    // Very wide windows give the details pane room for its own second column.
+    val listPaneProportion = if (LocalConfiguration.current.screenWidthDp >= 1200) 0.28f else 0.35f
     val paneExpansionState = rememberPaneExpansionState(
         keyProvider = navigator.scaffoldValue,
         anchors = listOf(
-            PaneExpansionAnchor.Proportion(0.35f),
+            PaneExpansionAnchor.Proportion(listPaneProportion),
             PaneExpansionAnchor.Proportion(0.55f),
         ),
     )
     var showDragHandle by remember { mutableStateOf(true) }
+    LaunchedEffect(listPaneProportion) {
+        if (showDragHandle) paneExpansionState.setFirstPaneProportion(listPaneProportion)
+    }
     val paneInteractionSource = remember { MutableInteractionSource() }
     val isPaneDragging by paneInteractionSource.collectIsDraggedAsState()
     val navSuiteType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
@@ -566,7 +572,7 @@ fun HomeScreen(
                                             if (fullScreen) {
                                                 paneExpansionState.setFirstPaneProportion(0f)
                                             } else {
-                                                paneExpansionState.setFirstPaneProportion(0.35f)
+                                                paneExpansionState.setFirstPaneProportion(listPaneProportion)
                                             }
                                         },
                                         animatedVisibilityScope = animatedVisibilityScope,

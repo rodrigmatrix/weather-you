@@ -10,7 +10,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -23,6 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -94,6 +98,27 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 
+/** Narrowest details pane that fits the forecast and the metrics side by side. */
+private val MetricsColumnMinPaneWidth = 680.dp
+
+@Composable
+private fun DetailsGrid(
+    state: LazyGridState,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    content: LazyGridScope.() -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        state = state,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = contentPadding,
+        modifier = modifier,
+        content = content,
+    )
+}
+
 /**
  * Material 3 Expressive Weather Details layout for Mobile & Tablet/Foldable.
  * Section order: Hero -> Alert -> Next-Hour Rain -> Hourly -> 10-Day -> Reorderable Metric Grid -> Attribution.
@@ -144,30 +169,8 @@ fun ExpressiveWeatherDetailsContent(
     }
 
     val listState = rememberLazyGridState()
+    val metricsColumnState = rememberLazyGridState()
     var showWeatherAlertsSheet by remember { mutableStateOf(false) }
-
-    val reorderableLazyListState = rememberReorderableLazyGridState(
-        lazyGridState = listState,
-        scrollThresholdPadding = WindowInsets.statusBars.asPaddingValues(),
-    ) { from, to ->
-        metricCards = metricCards.toMutableList().apply {
-            val fromIndex = indexOfFirst { it.name == from.key }
-            val toIndex = indexOfFirst { it.name == to.key }
-            if (fromIndex != -1 && toIndex != -1) {
-                add(toIndex, removeAt(fromIndex))
-            }
-        }
-        onWeatherCardListOrderChange(
-            listOf(WeatherCard.Hours, WeatherCard.FutureDays) + metricCards,
-        )
-        view.performHapticFeedback(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
-            } else {
-                HapticFeedbackConstants.VIRTUAL_KEY
-            },
-        )
-    }
 
     val firstDay = weatherLocation.days.firstOrNull()
     var selectedHourIndex by remember(weatherLocation.id) { mutableIntStateOf(0) }
@@ -334,23 +337,45 @@ fun ExpressiveWeatherDetailsContent(
             },
             modifier = Modifier.fillMaxSize(),
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                state = listState,
-                contentPadding = PaddingValues(
-                    top = 8.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp,
-                ),
-                modifier = modifier
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Wide panes show the metrics beside the forecast instead of below it.
+            val showMetricsColumn = maxWidth >= MetricsColumnMinPaneWidth
+            val gridContentPadding = PaddingValues(
+                top = 8.dp,
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp,
+            )
+            val reorderableLazyListState = rememberReorderableLazyGridState(
+                lazyGridState = if (showMetricsColumn) metricsColumnState else listState,
+                scrollThresholdPadding = WindowInsets.statusBars.asPaddingValues(),
+            ) { from, to ->
+                metricCards = metricCards.toMutableList().apply {
+                    val fromIndex = indexOfFirst { it.name == from.key }
+                    val toIndex = indexOfFirst { it.name == to.key }
+                    if (fromIndex != -1 && toIndex != -1) {
+                        add(toIndex, removeAt(fromIndex))
+                    }
+                }
+                onWeatherCardListOrderChange(
+                    listOf(WeatherCard.Hours, WeatherCard.FutureDays) + metricCards,
+                )
+                view.performHapticFeedback(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                    } else {
+                        HapticFeedbackConstants.VIRTUAL_KEY
+                    },
+                )
+            }
+
+            val contentModifier = modifier
                     .padding(top = statusBarHeight)
                     .clipToBounds()
                     .graphicsLayer {
                         translationY = pullReveal() * 58.dp.toPx()
                     }
-                    .padding(horizontal = horizontalPadding),
-            ) {
+                    .padding(horizontal = horizontalPadding)
+
+            val forecastSections: LazyGridScope.() -> Unit = {
         // 1. Unboxed Hero Weather Stage (preserves live Lottie WeatherIcon + rolling temp)
         item(span = { GridItemSpan(2) }, key = "expressive_hero") {
             ExpressiveStaggeredEntrance(
@@ -471,6 +496,9 @@ fun ExpressiveWeatherDetailsContent(
             }
         }
 
+            }
+
+            val metricSections: LazyGridScope.() -> Unit = {
         // 5b. Optional Air Quality Card (WeatherAPI enrichment, only shown when available)
         val airQuality = weatherLocation.airQuality
         if (airQuality != null) {
@@ -658,6 +686,22 @@ fun ExpressiveWeatherDetailsContent(
             AppleWeatherAttribution()
         }
             }
+
+            if (showMetricsColumn) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = contentModifier,
+                ) {
+                    DetailsGrid(listState, gridContentPadding, Modifier.weight(1f), forecastSections)
+                    DetailsGrid(metricsColumnState, gridContentPadding, Modifier.weight(1f), metricSections)
+                }
+            } else {
+                DetailsGrid(listState, gridContentPadding, contentModifier) {
+                    forecastSections()
+                    metricSections()
+                }
+            }
+            }
         }
 
         // Seamless edge-to-edge top status-bar gradient (no hard seam below status bar!)
@@ -669,7 +713,7 @@ fun ExpressiveWeatherDetailsContent(
         // Over a shared sky the scrim would show where the pane starts, so add it only once
         // content scrolls under the status bar.
         val topScrimAlpha by animateFloatAsState(
-            targetValue = if (drawsOwnSky || listState.canScrollBackward) 1f else 0f,
+            targetValue = if (drawsOwnSky || listState.canScrollBackward || metricsColumnState.canScrollBackward) 1f else 0f,
             label = "topScrimAlpha",
         )
         Box(

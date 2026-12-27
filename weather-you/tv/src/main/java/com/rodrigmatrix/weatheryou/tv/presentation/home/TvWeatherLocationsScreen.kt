@@ -483,7 +483,7 @@ private fun TvExpressiveSplitViewContent(
     }
 
     Row(modifier = modifier.fillMaxSize()) {
-        // Left Locations Rail (~35% / ~308dp on 1080p TV)
+        // Left Locations Rail (~26% / ~229dp on 1080p TV)
         TvExpressiveLocationsRail(
             locationsList = locationsList,
             selectedLocation = selectedLocation,
@@ -493,7 +493,7 @@ private fun TvExpressiveSplitViewContent(
             onAddLocationClick = onAddLocationClick,
             onUpgradeClick = onUpgradeClick,
             modifier = Modifier
-                .weight(0.35f)
+                .weight(0.26f)
                 .fillMaxHeight()
                 .background(railBackground),
         )
@@ -506,10 +506,10 @@ private fun TvExpressiveSplitViewContent(
                 .background(dividerColor),
         )
 
-        // Right Weather Details Observatory (~65% / ~572dp on 1080p TV)
+        // Forecast and metrics columns (~74% / ~651dp on 1080p TV)
         Box(
             modifier = Modifier
-                .weight(0.65f)
+                .weight(0.74f)
                 .fillMaxHeight(),
         ) {
             selectedLocation?.let { location ->
@@ -770,80 +770,43 @@ private fun TvExpressiveLocationCard(
 
                 Spacer(Modifier.width(9.dp))
 
+                // City and temperature first, so names stay readable in the narrow rail
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                if (weatherLocation.isCurrentLocation) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.LocationOn,
-                                        contentDescription = stringResource(R.string.current_location),
-                                        tint = accentColor,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
-                                Text(
-                                    text = cityName,
-                                    color = Color.White,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = (-0.2).sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (subtitleText.isNotEmpty()) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = subtitleText,
-                                    color = Color(0xCCEBF4FF),
-                                    style = TvLocationMetaStyle,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.width(8.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            WeatherIcon(
-                                weatherCondition = weatherLocation.currentCondition,
-                                isDaylight = weatherLocation.isDaylight,
-                                contentDescription = conditionText,
-                                modifier = Modifier.size(40.dp),
-                            )
-                            Text(
-                                text = weatherLocation.currentWeather.temperatureString(),
-                                color = Color.White,
-                                style = TvLocationTempStyle,
-                                maxLines = 1,
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (weatherLocation.isCurrentLocation) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = stringResource(R.string.current_location),
+                                tint = accentColor,
+                                modifier = Modifier
+                                    .padding(end = 4.dp)
+                                    .size(14.dp),
                             )
                         }
+                        Text(
+                            text = cityName,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.2).sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = weatherLocation.currentWeather.temperatureString(),
+                            color = Color.White,
+                            style = TvLocationTempStyle,
+                            maxLines = 1,
+                        )
                     }
 
-                    Spacer(Modifier.height(8.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = conditionText,
-                            color = Color(0xDCEBF4FF),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
+                            text = subtitleText,
+                            color = Color(0xCCEBF4FF),
+                            style = TvLocationMetaStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -854,6 +817,28 @@ private fun TvExpressiveLocationCard(
                             color = Color(0xCCEBF4FF),
                             style = TvLocationMetaStyle.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
+                        )
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        WeatherIcon(
+                            weatherCondition = weatherLocation.currentCondition,
+                            isDaylight = weatherLocation.isDaylight,
+                            contentDescription = conditionText,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Text(
+                            text = conditionText,
+                            color = Color(0xDCEBF4FF),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
