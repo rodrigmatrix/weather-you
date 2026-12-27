@@ -152,4 +152,5 @@
     <string name="nav_close">閉じる</string>
     <string name="nav_all_locations">すべての場所</string>
     <string name="nav_change_location">場所を切り替える</string>
+    <string name="nav_search_city">都市を検索</string>
 </resources>

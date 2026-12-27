@@ -94,7 +94,7 @@ import com.rodrigmatrix.weatheryou.domain.R as DomainR
 private val MaxPanelWidth = 420.dp
 
 /**
- * The open city's weather in a button the size of the search button. It grows into the list of
+ * The open city's weather in one small button. It grows into the list of
  * cities, and the button itself becomes the X that closes it.
  */
 @Composable
@@ -171,7 +171,7 @@ internal fun CityButton(
                                 },
                                 onAllLocationsClick = {
                                     isOpen = false
-                                    // Back to a button first, so it can turn into the search button.
+                                    // Back to a button first, so it can turn into the home bar.
                                     coroutineScope.launch {
                                         snapshotFlow { open.value }.first { it < 0.12f }
                                         onAllLocationsClick()

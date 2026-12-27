@@ -152,4 +152,5 @@
     <string name="nav_close">Fermer</string>
     <string name="nav_all_locations">Tous les lieux</string>
     <string name="nav_change_location">Changer de lieu</string>
+    <string name="nav_search_city">Rechercher une ville</string>
 </resources>

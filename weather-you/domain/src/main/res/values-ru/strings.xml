@@ -151,4 +151,5 @@
     <string name="nav_close">Закрыть</string>
     <string name="nav_all_locations">Все места</string>
     <string name="nav_change_location">Сменить место</string>
+    <string name="nav_search_city">Найти город</string>
 </resources>

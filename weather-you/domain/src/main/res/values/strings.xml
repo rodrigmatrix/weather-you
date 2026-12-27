@@ -357,4 +357,5 @@
     <string name="nav_close">Close</string>
     <string name="nav_all_locations">All locations</string>
     <string name="nav_change_location">Change location</string>
+    <string name="nav_search_city">Search for a city</string>
 </resources>

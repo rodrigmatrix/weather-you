@@ -658,12 +658,12 @@ fun HomeScreen(
             },
         )
         if (usesCityButton) {
-            // Takes over from the search button without moving: it is there at once when a city
-            // opens, and stays until the search button has faded back in on the way out.
+            // Takes over from the home bar without moving: it is there at once when a city
+            // opens, and stays until the home bar has grown back on the way out.
             AnimatedVisibility(
                 visible = navigator.currentDestination?.contentKey != null && showDragHandle,
                 enter = EnterTransition.None,
-                exit = fadeOut(tween(durationMillis = 120, delayMillis = 200)),
+                exit = fadeOut(tween(durationMillis = 100, delayMillis = 40)),
             ) {
                 CityButton(
                     locations = homeUiState.locationsList,

@@ -163,4 +163,5 @@
     <string name="nav_close">Fechar</string>
     <string name="nav_all_locations">Todas as localizações</string>
     <string name="nav_change_location">Trocar localização</string>
+    <string name="nav_search_city">Buscar uma cidade</string>
 </resources>

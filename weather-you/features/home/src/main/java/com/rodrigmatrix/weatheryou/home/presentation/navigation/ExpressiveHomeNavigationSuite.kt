@@ -3,15 +3,16 @@ package com.rodrigmatrix.weatheryou.home.presentation.navigation
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -27,21 +28,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,15 +50,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -68,7 +65,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.navigation.NavController
@@ -77,13 +73,13 @@ import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.home.R
 import kotlin.math.roundToInt
-import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
 /**
- * Phone navigation: a floating bar with the locations tab and the app options, next to the search
- * button. The logo at the end of the bar opens the options and the whole bar grows upwards.
+ * Phone navigation: a floating search bar. The logo at its end opens the app options and the whole
+ * bar grows upwards, while search stays where it is.
  * Wider windows use [HomeNavigationRail] instead.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -148,11 +144,26 @@ fun ExpressiveFloatingNavigationBar(
         animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
         label = "optionsPanel",
     )
-    val hasSearch = shownEntry == HomeEntry.Locations && !isOpen
-    val search by animateFloatAsState(
-        targetValue = if (hasSearch) 1f else 0f,
+    // 1 is the full bar. 0 is as small as the city button, which takes its place on the weather
+    // screen, so one shrinks or grows into the other.
+    val dock = animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
+        label = "barDock",
+    )
+    val container by animateColorAsState(
+        targetValue = if (visible) {
+            WeatherYouTheme.colorScheme.surfaceContainerHigh
+        } else {
+            WeatherYouTheme.colorScheme.primaryContainer
+        },
+        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
+        label = "barContainer",
+    )
+    val corner by animateDpAsState(
+        targetValue = if (visible) FloatingControlOpenCorner else FloatingControlCorner,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "searchSlot",
+        label = "barCorner",
     )
 
     Box(modifier.fillMaxSize()) {
@@ -172,216 +183,140 @@ fun ExpressiveFloatingNavigationBar(
             )
         }
         FloatingScrim(isOpen = isOpen, onDismiss = { isOpen = false })
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = FloatingControlEdge)
-                .padding(bottom = FloatingControlBottom)
-                .fillMaxWidth(),
-        ) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = slideInVertically(WeatherYouExpressiveTokens.defaultSpatialSpec()) { it * 2 } + fadeIn(),
-                exit = slideOutVertically(WeatherYouExpressiveTokens.defaultSpatialSpec()) { it * 2 } + fadeOut(),
+        if (visible || dock.value > 0.02f) {
+            Surface(
+                shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+                color = container,
+                contentColor = WeatherYouTheme.colorScheme.onSurface,
+                shadowElevation = FloatingControlElevation,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .layout { measurable, constraints ->
-                        val slot = (FloatingControlSize + FloatingControlGap).toPx() * search
-                        val width = (constraints.maxWidth - slot).roundToInt().coerceIn(0, constraints.maxWidth)
-                        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                    },
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(horizontal = FloatingControlEdge)
+                    .padding(bottom = FloatingControlBottom)
+                    .graphicsLayer { alpha = (dock.value * 4f).coerceIn(0f, 1f) },
             ) {
-                Surface(
-                    shape = RoundedCornerShape(FloatingControlOpenCorner),
-                    color = WeatherYouTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = WeatherYouTheme.colorScheme.onSurface,
-                    shadowElevation = FloatingControlElevation,
+                Column(
+                    // Measured once at full width and held at the end, so the logo never moves.
+                    Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth))
+                        val width = lerp(FloatingControlSize.toPx(), placeable.width.toFloat(), dock.value)
+                            .roundToInt().coerceIn(0, placeable.width)
+                        layout(width, placeable.height) { placeable.placeRelative(width - placeable.width, 0) }
+                    },
                 ) {
-                    Column {
-                        if (isOpen || open.value > 0.001f) {
-                            AppOptions(
-                                open = { open.value },
-                                currentEntry = shownEntry,
-                                isSkyModeEnabled = isSkyModeEnabled,
-                                onEntrySelected = {
-                                    isOpen = false
-                                    onEntrySelected(it)
-                                },
-                                onColorsClick = {
-                                    isOpen = false
-                                    onColorsClick()
-                                    onEntrySelected(HomeEntry.Settings)
-                                },
-                                onSkyModeChange = onSkyModeChange,
-                                modifier = Modifier.layout { measurable, constraints ->
-                                    val placeable = measurable.measure(constraints)
-                                    val height = (placeable.height * open.value).roundToInt().coerceAtLeast(0)
-                                    layout(placeable.width, height) { placeable.place(0, 0) }
-                                },
-                            )
+                    if (isOpen || open.value > 0.001f) {
+                        AppOptions(
+                            open = { open.value },
+                            currentEntry = shownEntry,
+                            isSkyModeEnabled = isSkyModeEnabled,
+                            onEntrySelected = {
+                                isOpen = false
+                                onEntrySelected(it)
+                            },
+                            onColorsClick = {
+                                isOpen = false
+                                onColorsClick()
+                                onEntrySelected(HomeEntry.Settings)
+                            },
+                            onSkyModeChange = onSkyModeChange,
+                            modifier = Modifier.layout { measurable, constraints ->
+                                val placeable = measurable.measure(constraints)
+                                val height = (placeable.height * open.value).roundToInt().coerceAtLeast(0)
+                                layout(placeable.width, height) { placeable.place(0, 0) }
+                            },
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(FloatingControlGap),
+                        modifier = Modifier
+                            .height(FloatingControlSize)
+                            .padding(horizontal = 8.dp),
+                    ) {
+                        AnimatedContent(
+                            targetState = shownEntry == HomeEntry.Locations,
+                            transitionSpec = {
+                                (fadeIn() + scaleIn(initialScale = 0.9f)) togetherWith
+                                    (fadeOut() + scaleOut(targetScale = 0.9f))
+                            },
+                            label = "barAction",
+                            modifier = Modifier.weight(1f),
+                        ) { isHome ->
+                            if (isHome) {
+                                BarAction(
+                                    icon = Icons.Rounded.Search,
+                                    label = stringResource(DomainR.string.nav_search_city),
+                                    iconTint = WeatherYouTheme.colorScheme.primary,
+                                    contentColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+                                    onClick = {
+                                        isOpen = false
+                                        onSearchClick()
+                                    },
+                                )
+                            } else {
+                                BarAction(
+                                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    label = stringResource(HomeEntry.Locations.stringRes),
+                                    container = WeatherYouTheme.colorScheme.secondaryContainer,
+                                    contentColor = WeatherYouTheme.colorScheme.onSecondaryContainer,
+                                    onClick = {
+                                        isOpen = false
+                                        onEntrySelected(HomeEntry.Locations)
+                                    },
+                                )
+                            }
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(FloatingControlGap),
-                            modifier = Modifier
-                                .height(FloatingControlSize)
-                                .padding(horizontal = 8.dp),
-                        ) {
-                            FloatingTabs(
-                                currentEntry = shownEntry,
-                                onEntrySelected = {
-                                    isOpen = false
-                                    onEntrySelected(it)
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                            AppOptionsButton(logo = logo, isOpen = isOpen, onClick = { isOpen = !isOpen })
-                        }
+                        AppOptionsButton(logo = logo, isOpen = isOpen, onClick = { isOpen = !isOpen })
                     }
                 }
             }
-            // Fades in place: the city button of the weather screen waits right behind it.
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(tween(200)),
-                exit = fadeOut(tween(200)),
-                modifier = Modifier.align(Alignment.BottomEnd),
-            ) {
-                if (search > 0.01f) {
-                    FloatingSearchButton(
-                        onClick = onSearchClick,
-                        enabled = hasSearch,
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = search.coerceAtLeast(0f)
-                            scaleY = scaleX
-                            alpha = search.coerceIn(0f, 1f)
-                        },
-                    )
-                }
-            }
         }
     }
 }
 
-/** Locations is always here. Settings or About joins it as the wide pill while it is open. */
+/** The wide part of the bar: search on the list of locations, the way back to it elsewhere. */
 @Composable
-private fun FloatingTabs(
-    currentEntry: HomeEntry,
-    onEntrySelected: (HomeEntry) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isHome = currentEntry == HomeEntry.Locations
-    var page by remember { mutableStateOf(if (isHome) HomeEntry.Settings else currentEntry) }
-    if (!isHome) page = currentEntry
-    val home = animateFloatAsState(
-        targetValue = if (isHome) 1f else 0f,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "homeTab",
-    )
-    Layout(
-        content = {
-            FloatingTab(
-                entry = HomeEntry.Locations,
-                isSelected = isHome,
-                expansion = { home.value },
-                onClick = { onEntrySelected(HomeEntry.Locations) },
-            )
-            if (!isHome || home.value < 0.99f) {
-                FloatingTab(
-                    entry = page,
-                    isSelected = !isHome,
-                    expansion = { 1f - home.value },
-                    onClick = { onEntrySelected(page) },
-                    modifier = Modifier.graphicsLayer { alpha = (1f - home.value).coerceIn(0f, 1f) },
-                )
-            }
-        },
-        modifier = modifier
-            .height(FloatingItemSize)
-            .selectableGroup(),
-    ) { measurables, constraints ->
-        val height = constraints.maxHeight
-        val gap = 4.dp.roundToPx()
-        val homeWidth = lerp(FloatingItemSize.toPx(), constraints.maxWidth.toFloat(), home.value)
-            .roundToInt().coerceIn(0, constraints.maxWidth)
-        val pageWidth = (constraints.maxWidth - homeWidth - gap).coerceAtLeast(0)
-        val homeTab = measurables[0].measure(Constraints.fixed(homeWidth, height))
-        val pageTab = measurables.getOrNull(1)?.measure(Constraints.fixed(pageWidth, height))
-        layout(constraints.maxWidth, height) {
-            homeTab.placeRelative(0, 0)
-            pageTab?.placeRelative(homeWidth + gap, 0)
-        }
-    }
-}
-
-@Composable
-private fun FloatingTab(
-    entry: HomeEntry,
-    isSelected: Boolean,
-    expansion: () -> Float,
+private fun BarAction(
+    icon: ImageVector,
+    label: String,
+    contentColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    iconTint: Color = contentColor,
+    container: Color = Color.Transparent,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val colors = WeatherYouTheme.colorScheme
-    val container by animateColorAsState(
-        targetValue = if (isSelected) colors.secondaryContainer else colors.secondaryContainer.copy(alpha = 0f),
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
-        label = "tabContainer",
-    )
-    val content by animateColorAsState(
-        targetValue = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
-        label = "tabContent",
-    )
     val corner by animateDpAsState(
         targetValue = if (isPressed) 14.dp else FloatingItemSize / 2,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "tabCorner",
+        label = "barActionCorner",
     )
-    val label = stringResource(entry.stringRes)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(corner.coerceAtLeast(0.dp)))
-            .background(container)
-            .selectable(
-                selected = isSelected,
-                interactionSource = interactionSource,
-                indication = ripple(),
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = label },
+    Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+        color = container,
+        contentColor = contentColor,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(FloatingItemSize)
+            .semantics { role = Role.Button },
     ) {
-        Icon(
-            imageVector = entry.expressiveIcon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(24.dp),
-        )
-        Text(
-            text = label,
-            color = content,
-            style = WeatherYouTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .clearAndSetSemantics { }
-                .graphicsLayer { alpha = (expansion() * 2f - 1f).coerceIn(0f, 1f) }
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    val width = (placeable.width * expansion().coerceIn(0f, 1f)).roundToInt()
-                    layout(width, placeable.height) { placeable.placeRelative(0, 0) }
-                }
-                .padding(start = 10.dp),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp),
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
+            Text(
+                text = label,
+                style = WeatherYouTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -494,13 +429,6 @@ private fun OptionTile(
         }
     }
 }
-
-private val HomeEntry.expressiveIcon: ImageVector
-    get() = when (this) {
-        HomeEntry.Locations -> Icons.Rounded.LocationOn
-        HomeEntry.Settings -> Icons.Rounded.Settings
-        HomeEntry.About -> Icons.Rounded.Info
-    }
 
 @Preview(name = "Home bar", heightDp = 160, widthDp = 380)
 @Preview(name = "Home bar, dark", heightDp = 160, widthDp = 380, uiMode = Configuration.UI_MODE_NIGHT_YES)

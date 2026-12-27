@@ -158,4 +158,5 @@
     <string name="nav_close">Chiudi</string>
     <string name="nav_all_locations">Tutte le località</string>
     <string name="nav_change_location">Cambia località</string>
+    <string name="nav_search_city">Cerca una città</string>
 </resources>

@@ -2,7 +2,6 @@ package com.rodrigmatrix.weatheryou.home.presentation.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,14 +12,11 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.Surface
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,8 +39,8 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
 /**
- * Shared measurements. The search button on the home screen and the city button on the weather
- * screen have the same size, corner, color and place, so one turns into the other.
+ * Shared measurements. The home bar shrinks to the size, corner, color and place of the city button
+ * on the weather screen, so one turns into the other.
  */
 internal val FloatingControlSize = 64.dp
 internal val FloatingControlCorner = 22.dp
@@ -56,50 +52,6 @@ internal val FloatingItemSize = 48.dp
 internal val FloatingControlElevation = 6.dp
 
 private val LogoBackground = Color(0xFFDFE5FF)
-
-@Composable
-internal fun FloatingSearchButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val corner by animateDpAsState(
-        targetValue = if (isPressed) FloatingControlSize / 2 else FloatingControlCorner,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "searchCorner",
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.92f else 1f,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "searchScale",
-    )
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
-        color = WeatherYouTheme.colorScheme.primaryContainer,
-        contentColor = WeatherYouTheme.colorScheme.onPrimaryContainer,
-        shadowElevation = FloatingControlElevation,
-        modifier = modifier
-            .size(FloatingControlSize)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .semantics { role = Role.Button },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = stringResource(DomainR.string.search_location),
-                modifier = Modifier.size(28.dp),
-            )
-        }
-    }
-}
 
 /** The app logo. It spins and turns into an X while the options are open. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
