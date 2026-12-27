@@ -252,6 +252,8 @@ fun ExpressiveHourlyForecastCard(
     alwaysStaticIcons: Boolean = false,
     lens: ExpressiveForecastLens = ExpressiveForecastLens.Conditions,
     onLensChange: (ExpressiveForecastLens) -> Unit = { },
+    /** The title that opens the chart, and the lens buttons. */
+    showHeader: Boolean = true,
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     if (hoursList.isEmpty()) return
@@ -291,101 +293,103 @@ fun ExpressiveHourlyForecastCard(
         )
         val headerShape = RoundedCornerShape(12.dp)
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .graphicsLayer {
-                        scaleX = headerScale
-                        scaleY = headerScale
-                    }
-                    .clip(headerShape)
-                    .then(
-                        if (isHeaderFocused) {
-                            Modifier
-                                .background(accentColor.copy(alpha = 0.12f))
-                                .border(2.dp, accentColor.copy(alpha = 0.92f), headerShape)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .clickable(
-                        interactionSource = headerInteractionSource,
-                        indication = LocalIndication.current,
-                        onClick = onDetailsClick,
-                    )
-                    .padding(vertical = 2.dp),
+        if (showHeader) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                AnimatedContent(
-                    targetState = lens,
-                    transitionSpec = {
-                        fadeIn(tween(220)) togetherWith fadeOut(tween(160))
-                    },
-                    label = "hourlyLensHeader",
-                ) { activeLens ->
-                    val (title, subtitle) = when (activeLens) {
-                        ExpressiveForecastLens.Conditions ->
-                            stringResource(DomainR.string.conditions) to stringResource(DomainR.string.temperature_unit)
-                        ExpressiveForecastLens.Precipitation ->
-                            stringResource(DomainR.string.precipitation) to stringResource(DomainR.string.chance_of_precipitation_title)
-                        ExpressiveForecastLens.Wind ->
-                            stringResource(DomainR.string.wind) to stringResource(DomainR.string.wind_speed_unit)
-                    }
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Schedule,
-                                contentDescription = null,
-                                tint = mutedColor,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = title,
-                                color = primaryColor,
-                                style = WeatherYouExpressiveTokens.SectionTitleStyle,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .graphicsLayer {
+                            scaleX = headerScale
+                            scaleY = headerScale
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 2.dp),
-                        ) {
-                            Text(
-                                text = "$subtitle · ",
-                                color = mutedColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            Text(
-                                text = stringResource(DomainR.string.open_chart) + if (isRtl) " ←" else " →",
-                                color = accentColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                            )
+                        .clip(headerShape)
+                        .then(
+                            if (isHeaderFocused) {
+                                Modifier
+                                    .background(accentColor.copy(alpha = 0.12f))
+                                    .border(2.dp, accentColor.copy(alpha = 0.92f), headerShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clickable(
+                            interactionSource = headerInteractionSource,
+                            indication = LocalIndication.current,
+                            onClick = onDetailsClick,
+                        )
+                        .padding(vertical = 2.dp),
+                ) {
+                    AnimatedContent(
+                        targetState = lens,
+                        transitionSpec = {
+                            fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+                        },
+                        label = "hourlyLensHeader",
+                    ) { activeLens ->
+                        val (title, subtitle) = when (activeLens) {
+                            ExpressiveForecastLens.Conditions ->
+                                stringResource(DomainR.string.conditions) to stringResource(DomainR.string.temperature_unit)
+                            ExpressiveForecastLens.Precipitation ->
+                                stringResource(DomainR.string.precipitation) to stringResource(DomainR.string.chance_of_precipitation_title)
+                            ExpressiveForecastLens.Wind ->
+                                stringResource(DomainR.string.wind) to stringResource(DomainR.string.wind_speed_unit)
+                        }
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Schedule,
+                                    contentDescription = null,
+                                    tint = mutedColor,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = title,
+                                    color = primaryColor,
+                                    style = WeatherYouExpressiveTokens.SectionTitleStyle,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = 2.dp),
+                            ) {
+                                Text(
+                                    text = "$subtitle · ",
+                                    color = mutedColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Text(
+                                    text = stringResource(DomainR.string.open_chart) + if (isRtl) " ←" else " →",
+                                    color = accentColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
+
+                Spacer(Modifier.width(8.dp))
+
+                ExpressiveForecastLensSwitcher(
+                    selected = lens,
+                    onSelect = onLensChange,
+                )
             }
 
-            Spacer(Modifier.width(8.dp))
-
-            ExpressiveForecastLensSwitcher(
-                selected = lens,
-                onSelect = onLensChange,
-            )
+            Spacer(Modifier.height(10.dp))
         }
-
-        Spacer(Modifier.height(10.dp))
 
         // Connected trend curve aligned 1:1 with the visible hourly column centers
         val slotWidthDp = 62.dp

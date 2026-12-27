@@ -79,7 +79,6 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
 import com.rodrigmatrix.weatheryou.R
-import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveForecastLens
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHeroWeather
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHourlyForecastCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
@@ -303,7 +302,6 @@ private fun ForecastScene(
     modifier: Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
-    var lens by remember { mutableStateOf(ExpressiveForecastLens.Conditions) }
     val hours = OnboardingForecast.hours
     Column(modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
         AnimatedVisibility(
@@ -328,17 +326,12 @@ private fun ForecastScene(
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 onHourSelected(it)
             },
-            // There is no chart to open here, so the title steps through the three views instead.
-            onDetailsClick = { lens = lens.next() },
-            lens = lens,
-            onLensChange = { lens = it },
+            onDetailsClick = { },
+            showHeader = false,
             modifier = Modifier.expressiveSectionMotion(index = 3, animationKey = Unit),
         )
     }
 }
-
-private fun ExpressiveForecastLens.next() =
-    ExpressiveForecastLens.entries[(ordinal + 1) % ExpressiveForecastLens.entries.size]
 
 @Composable
 private fun IconScene(scene: StageScene, isDone: Boolean) {
