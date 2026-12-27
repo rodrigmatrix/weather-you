@@ -35,6 +35,7 @@ import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewEffect
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewModel
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeEntry
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntries
+import com.rodrigmatrix.weatheryou.presentation.map.WeatherMapEntry
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -88,6 +89,7 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                     )
                 },
                 detailsNativeAdSlot = {
+                    WeatherMapEntry()
                     ExpressiveNativeAdCard(
                         placement = NativeAdPlacement.DETAILS,
                         useGlassStyle = true,
