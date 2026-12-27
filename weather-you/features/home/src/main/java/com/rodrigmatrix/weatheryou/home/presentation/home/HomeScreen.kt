@@ -93,7 +93,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -119,7 +118,6 @@ import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.location.RequestBackgroundLocationDialog
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
-import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
@@ -558,8 +556,6 @@ fun HomeScreen(
                                     }
                                 }
                             }
-                            val activeToolbarLocation = homeUiState.locationsList.getOrNull(pagerState.currentPage)
-                                ?: homeUiState.selectedWeatherLocation
                             val navBarBottomPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
                             val extraHiddenOffsetPx = with(density) { (navBarBottomPadding + 28.dp).toPx() }
                             AnimatedVisibility(
@@ -603,8 +599,6 @@ fun HomeScreen(
                                             pagerState.animateScrollToPage(pagerState.currentPage + 1)
                                         }
                                     },
-                                    activeCondition = activeToolbarLocation?.currentCondition ?: WeatherCondition.Clear,
-                                    isDaylight = activeToolbarLocation?.isDaylight ?: true,
                                 )
                             }
                         }
@@ -666,13 +660,9 @@ fun LocationBottomToolbar(
     onPreviousLocationClicked: () -> Unit,
     onNextLocationClicked: () -> Unit,
     modifier: Modifier = Modifier,
-    activeCondition: WeatherCondition = WeatherCondition.Clear,
-    isDaylight: Boolean = true,
 ) {
-    val palette = remember(activeCondition, isDaylight) {
-        expressiveConditionPalette(activeCondition, isDaylight)
-    }
-    val toolbarContentColor = Color.White
+    val colors = WeatherYouTheme.colorScheme
+    val toolbarContentColor = colors.onSurface
     HorizontalFloatingToolbar(
         expanded = true,
         leadingContent = {
@@ -681,13 +671,13 @@ fun LocationBottomToolbar(
                     onClick = onNavigateBack,
                     shapes = IconButtonDefaults.shapes(),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = palette.accent,
-                        contentColor = palette.onAccent,
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
                     ),
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.List,
-                        tint = palette.onAccent,
+                        tint = colors.onPrimary,
                         contentDescription = "Locations",
                     )
                 }
@@ -708,7 +698,7 @@ fun LocationBottomToolbar(
             }
         },
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = palette.toolbarGlass,
+            toolbarContainerColor = colors.surfaceContainerHigh,
             toolbarContentColor = toolbarContentColor,
         ),
         expandedShadowElevation = 15.dp,
