@@ -10,6 +10,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationScreen
 import com.rodrigmatrix.weatheryou.ads.ui.ExpressiveNativeAdCard
 import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
+import com.rodrigmatrix.weatheryou.components.expressive.LocalWeatherMapCard
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
 import com.rodrigmatrix.weatheryou.presentation.donation.DonationFeatureContent
@@ -35,7 +37,7 @@ import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewEffect
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewModel
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeEntry
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntries
-import com.rodrigmatrix.weatheryou.presentation.map.WeatherMapEntry
+import com.rodrigmatrix.weatheryou.presentation.map.weatherMapCard
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -64,39 +66,40 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                     restoreState = true
                 }
             }
-            HomeScreen(
-                navController = navController,
-                homeUiState = homeViewState,
-                homeViewEffect = homeViewModel.viewEffect,
-                navigator = homeScreenNavigator,
-                onAddLocation = {
-                    navController.navigate(NavigationEntries.ADD_LOCATION_ROUTE)
-                },
-                onPermissionGranted = homeViewModel::onLocationPermissionGranted,
-                onDialogStateChanged = homeViewModel::onDialogStateChanged,
-                onSwipeRefresh = homeViewModel::loadLocations,
-                onLocationSelected = homeViewModel::selectLocation,
-                onDeleteLocation = homeViewModel::deleteLocation,
-                onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
-                onOrderChanged = homeViewModel::orderLocations,
-                onUpdateWidgets = onUpdateWidgets,
-                animatedVisibilityScope = this@composable,
-                sharedTransitionScope = this@WeatherHomeNavHost,
-                homeNativeAdSlot = {
-                    ExpressiveNativeAdCard(
-                        placement = NativeAdPlacement.HOME,
-                        onRemoveAdsClick = navigateToAbout,
-                    )
-                },
-                detailsNativeAdSlot = {
-                    WeatherMapEntry()
-                    ExpressiveNativeAdCard(
-                        placement = NativeAdPlacement.DETAILS,
-                        useGlassStyle = true,
-                        onRemoveAdsClick = navigateToAbout,
-                    )
-                },
-            )
+            CompositionLocalProvider(LocalWeatherMapCard provides weatherMapCard) {
+                HomeScreen(
+                    navController = navController,
+                    homeUiState = homeViewState,
+                    homeViewEffect = homeViewModel.viewEffect,
+                    navigator = homeScreenNavigator,
+                    onAddLocation = {
+                        navController.navigate(NavigationEntries.ADD_LOCATION_ROUTE)
+                    },
+                    onPermissionGranted = homeViewModel::onLocationPermissionGranted,
+                    onDialogStateChanged = homeViewModel::onDialogStateChanged,
+                    onSwipeRefresh = homeViewModel::loadLocations,
+                    onLocationSelected = homeViewModel::selectLocation,
+                    onDeleteLocation = homeViewModel::deleteLocation,
+                    onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
+                    onOrderChanged = homeViewModel::orderLocations,
+                    onUpdateWidgets = onUpdateWidgets,
+                    animatedVisibilityScope = this@composable,
+                    sharedTransitionScope = this@WeatherHomeNavHost,
+                    homeNativeAdSlot = {
+                        ExpressiveNativeAdCard(
+                            placement = NativeAdPlacement.HOME,
+                            onRemoveAdsClick = navigateToAbout,
+                        )
+                    },
+                    detailsNativeAdSlot = {
+                        ExpressiveNativeAdCard(
+                            placement = NativeAdPlacement.DETAILS,
+                            useGlassStyle = true,
+                            onRemoveAdsClick = navigateToAbout,
+                        )
+                    },
+                )
+            }
         }
         composable(HomeEntry.Settings.route) {
             SettingsScreen(onFetchLocations = { })

@@ -82,6 +82,7 @@ import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBac
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWindCard
 import com.rodrigmatrix.weatheryou.components.expressive.LocalExpressiveEntranceRegistry
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
+import com.rodrigmatrix.weatheryou.components.expressive.LocalWeatherMapCard
 import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
 import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
@@ -533,7 +534,16 @@ fun ExpressiveWeatherDetailsContent(
 
             }
 
+            val weatherMapCard = LocalWeatherMapCard.current
             val metricSections: LazyGridScope.() -> Unit = {
+        // 5a. Optional weather map preview
+        if (weatherMapCard != null) {
+            item(span = { GridItemSpan(2) }, key = "expressive_weather_map") {
+                ExpressiveStaggeredEntrance(index = 4, animationKey = weatherLocation.id) {
+                    weatherMapCard(weatherLocation)
+                }
+            }
+        }
         // 5b. Optional Air Quality Card (WeatherAPI enrichment, only shown when available)
         val airQuality = weatherLocation.airQuality
         if (airQuality != null) {
