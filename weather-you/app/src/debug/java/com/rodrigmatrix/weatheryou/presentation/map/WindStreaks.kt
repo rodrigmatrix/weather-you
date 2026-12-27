@@ -1,9 +1,6 @@
 package com.rodrigmatrix.weatheryou.presentation.map
 
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.Region
-import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,33 +45,27 @@ internal fun WindStreaks(
         val count = (size.width.toDp().value * size.height.toDp().value / dpPerStreak).toInt()
         streaks.advance(now, visible, size.width, density, position(), count, animate)
         drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            native.save()
-            places.forEach { native.keepOutOf(it, visible, size.width, size.height, density) }
-            streaks.draw(native, visible, size.width, size.height, 1.3.dp.toPx())
-            native.restore()
+            val bubbles = places.map { it.bubbleCircle(visible, size.width, size.height, density) }
+            streaks.draw(canvas.nativeCanvas, visible, size.width, size.height, 1.3.dp.toPx(), bubbles)
         }
     }
 }
 
-/** The streaks are drawn above the map, so leave a hole where a city bubble is. */
-@Suppress("DEPRECATION")
-private fun android.graphics.Canvas.keepOutOf(
-    place: MapPlace,
-    area: MapArea,
-    width: Float,
-    height: Float,
-    density: Float,
-) {
-    val radius = place.bubbleSizeDp() / 2f * density
-    val x = ((MapArea.x(place.longitude) - area.left) / area.width * width).toFloat()
-    val y = ((MapArea.y(place.latitude) - area.top) / area.height * height).toFloat()
-    val hole = Path().apply {
-        addCircle(x, y - BUBBLE_POINTER_DP * density - radius, radius, Path.Direction.CW)
+private class BubbleCircle(val x: Float, val y: Float, val radius: Float) {
+    fun contains(pointX: Float, pointY: Float): Boolean {
+        val dx = pointX - x
+        val dy = pointY - y
+        return dx * dx + dy * dy < radius * radius
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) clipOutPath(hole) else clipPath(hole, Region.Op.DIFFERENCE)
 }
 
+/** The streaks are drawn above the map, so they stay out of the city bubbles. */
+private fun MapPlace.bubbleCircle(area: MapArea, width: Float, height: Float, density: Float): BubbleCircle {
+    val radius = bubbleSizeDp() / 2f * density
+    val x = ((MapArea.x(longitude) - area.left) / area.width * width).toFloat()
+    val y = ((MapArea.y(latitude) - area.top) / area.height * height).toFloat()
+    return BubbleCircle(x, y - BUBBLE_POINTER_DP * density - radius, radius)
+}
 private class WindStreakState(private val field: WeatherField) {
     private var count = 0
     private var head = 0
@@ -89,7 +80,7 @@ private class WindStreakState(private val field: WeatherField) {
     private val random = Random(7)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt()
-        strokeCap = Paint.Cap.ROUND
+        strokeCap = Paint.Cap.BUTT
     }
 
     fun advance(
@@ -155,21 +146,34 @@ private class WindStreakState(private val field: WeatherField) {
         remaining[index] = 0.6f + random.nextFloat() * 2.4f
     }
 
-    fun draw(canvas: android.graphics.Canvas, area: MapArea, width: Float, height: Float, stroke: Float) {
+    fun draw(
+        canvas: android.graphics.Canvas,
+        area: MapArea,
+        width: Float,
+        height: Float,
+        stroke: Float,
+        bubbles: List<BubbleCircle>,
+    ) {
         paint.strokeWidth = stroke
         val scaleX = width / area.width
         val scaleY = height / area.height
         for (age in 1 until TRAIL) {
             val from = (head + age) % TRAIL
             val to = (head + age + 1) % TRAIL
+            var used = 0
             for (i in 0 until count) {
-                lines[i * 4] = ((trailX[i * TRAIL + from] - area.left) * scaleX).toFloat()
-                lines[i * 4 + 1] = ((trailY[i * TRAIL + from] - area.top) * scaleY).toFloat()
-                lines[i * 4 + 2] = ((trailX[i * TRAIL + to] - area.left) * scaleX).toFloat()
-                lines[i * 4 + 3] = ((trailY[i * TRAIL + to] - area.top) * scaleY).toFloat()
+                val startX = ((trailX[i * TRAIL + from] - area.left) * scaleX).toFloat()
+                val startY = ((trailY[i * TRAIL + from] - area.top) * scaleY).toFloat()
+                val endX = ((trailX[i * TRAIL + to] - area.left) * scaleX).toFloat()
+                val endY = ((trailY[i * TRAIL + to] - area.top) * scaleY).toFloat()
+                if (bubbles.any { it.contains(endX, endY) }) continue
+                lines[used++] = startX
+                lines[used++] = startY
+                lines[used++] = endX
+                lines[used++] = endY
             }
             paint.alpha = 200 * age / TRAIL
-            canvas.drawLines(lines, 0, count * 4, paint)
+            canvas.drawLines(lines, 0, used, paint)
         }
     }
 
