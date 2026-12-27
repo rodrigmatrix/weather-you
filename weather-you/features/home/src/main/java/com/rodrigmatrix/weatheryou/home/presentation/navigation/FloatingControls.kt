@@ -3,6 +3,7 @@ package com.rodrigmatrix.weatheryou.home.presentation.navigation
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +21,10 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -38,18 +42,26 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
-/**
- * Shared measurements. The home bar shrinks to the size, corner, color and place of the city button
- * on the weather screen, so one turns into the other.
- */
+/** Shared measurements of the home bar and the city pill, which turn into each other. */
 internal val FloatingControlSize = 64.dp
-internal val FloatingControlCorner = 22.dp
 internal val FloatingControlOpenCorner = 32.dp
 internal val FloatingControlEdge = 16.dp
 internal val FloatingControlBottom = 12.dp
 internal val FloatingControlGap = 8.dp
 internal val FloatingItemSize = 48.dp
 internal val FloatingControlElevation = 6.dp
+internal val CityPillHeight = 48.dp
+
+/** Lets the home bar shrink to the exact width of the city pill, which follows the city's name. */
+internal class CityPillSize {
+    var width by mutableIntStateOf(0)
+}
+
+internal val LocalCityPillSize = staticCompositionLocalOf { CityPillSize() }
+
+/** Keeps the bar and the pill apart from cards of nearly the same color. */
+@Composable
+internal fun floatingBorder() = BorderStroke(1.dp, WeatherYouTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
 private val LogoBackground = Color(0xFFDFE5FF)
 

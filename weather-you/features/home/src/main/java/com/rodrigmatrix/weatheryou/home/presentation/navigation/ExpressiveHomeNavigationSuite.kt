@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -48,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -76,6 +78,7 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.home.R
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * Phone navigation: a floating search bar. The logo at its end opens the app options and the whole
@@ -144,27 +147,26 @@ fun ExpressiveFloatingNavigationBar(
         animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
         label = "optionsPanel",
     )
-    // 1 is the full bar. 0 is as small as the city button, which takes its place on the weather
-    // screen, so one shrinks or grows into the other.
-    val dock = animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = WeatherYouExpressiveTokens.defaultSpatialSpec(),
-        label = "barDock",
-    )
-    val container by animateColorAsState(
-        targetValue = if (visible) {
-            WeatherYouTheme.colorScheme.surfaceContainerHigh
+    // 1 is the full bar. 0 is the size of the city pill, which takes its place on the weather screen,
+    // so one shrinks or grows into the other.
+    val dock = remember { Animatable(if (visible) 1f else 0f) }
+    val dockSpec = WeatherYouExpressiveTokens.defaultSpatialSpec<Float>()
+    var isSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            dock.animateTo(1f, dockSpec)
+            delay(400)
+            isSettled = true
+        } else if (isSettled) {
+            // Building the weather screen takes a few frames. Wait, or the change is over unseen.
+            repeat(3) { withFrameNanos { } }
+            dock.animateTo(0f, dockSpec)
         } else {
-            WeatherYouTheme.colorScheme.primaryContainer
-        },
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
-        label = "barContainer",
-    )
-    val corner by animateDpAsState(
-        targetValue = if (visible) FloatingControlOpenCorner else FloatingControlCorner,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "barCorner",
-    )
+            // The app opens straight into the weather, so there is no bar to shrink.
+            dock.snapTo(0f)
+        }
+    }
+    val pill = LocalCityPillSize.current
 
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(
@@ -185,25 +187,33 @@ fun ExpressiveFloatingNavigationBar(
         FloatingScrim(isOpen = isOpen, onDismiss = { isOpen = false })
         if (visible || dock.value > 0.02f) {
             Surface(
-                shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
-                color = container,
+                shape = RoundedCornerShape(FloatingControlOpenCorner),
+                color = WeatherYouTheme.colorScheme.surfaceContainerHigh,
                 contentColor = WeatherYouTheme.colorScheme.onSurface,
                 shadowElevation = FloatingControlElevation,
+                border = floatingBorder(),
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(horizontal = FloatingControlEdge)
                     .padding(bottom = FloatingControlBottom)
-                    .graphicsLayer { alpha = (dock.value * 4f).coerceIn(0f, 1f) },
+                    .graphicsLayer { alpha = (dock.value * 3f).coerceIn(0f, 1f) },
             ) {
                 Column(
-                    // Measured once at full width and held at the end, so the logo never moves.
-                    Modifier.layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth))
-                        val width = lerp(FloatingControlSize.toPx(), placeable.width.toFloat(), dock.value)
-                            .roundToInt().coerceIn(0, placeable.width)
-                        layout(width, placeable.height) { placeable.placeRelative(width - placeable.width, 0) }
-                    },
+                    // Measured once at full width and kept centered while the bar changes size.
+                    Modifier
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth))
+                            val pillWidth = if (pill.width > 0) pill.width.toFloat() else 200.dp.toPx()
+                            val width = lerp(pillWidth, placeable.width.toFloat(), dock.value)
+                                .roundToInt().coerceIn(0, placeable.width)
+                            val cut = (FloatingControlSize - CityPillHeight).toPx() * (1f - dock.value)
+                            val height = (placeable.height - cut).roundToInt().coerceIn(0, placeable.height)
+                            layout(width, height) {
+                                placeable.place((width - placeable.width) / 2, (height - placeable.height) / 2)
+                            }
+                        }
+                        .graphicsLayer { alpha = (dock.value * 2f - 1f).coerceIn(0f, 1f) },
                 ) {
                     if (isOpen || open.value > 0.001f) {
                         AppOptions(

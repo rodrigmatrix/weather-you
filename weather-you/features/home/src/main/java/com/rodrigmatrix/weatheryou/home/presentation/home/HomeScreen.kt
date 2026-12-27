@@ -658,7 +658,7 @@ fun HomeScreen(
             },
         )
         if (usesCityButton) {
-            // Takes over from the home bar without moving: it is there at once when a city
+            // The home bar shrinks into it: it is there at once when a city
             // opens, and stays until the home bar has grown back on the way out.
             AnimatedVisibility(
                 visible = navigator.currentDestination?.contentKey != null && showDragHandle,

@@ -2,7 +2,7 @@ package com.rodrigmatrix.weatheryou.home.presentation.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -33,12 +33,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,18 +54,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.rodrigmatrix.weatheryou.components.extensions.getStaticIcon
 import com.rodrigmatrix.weatheryou.components.extensions.getString
@@ -74,28 +75,28 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.components.theme.formatExpressiveLocationName
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
+import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
-import com.rodrigmatrix.weatheryou.home.presentation.navigation.CloseIcon
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.CityPillHeight
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlBottom
-import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlCorner
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlEdge
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlElevation
-import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlGap
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlOpenCorner
-import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlSize
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingItemSize
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingScrim
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.LocalCityPillSize
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.floatingBorder
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.growIn
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
 private val MaxPanelWidth = 420.dp
+private val MaxPillWidth = 300.dp
 
 /**
- * The open city's weather in one small button. It grows into the list of
- * cities, and the button itself becomes the X that closes it.
+ * The open city's weather in a small pill. It grows into the list of
+ * cities, and the arrow turns around to close it.
  */
 @Composable
 internal fun CityButton(
@@ -122,17 +123,8 @@ internal fun CityButton(
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
         label = "cityShown",
     )
-    val container by animateColorAsState(
-        targetValue = if (isOpen) {
-            WeatherYouTheme.colorScheme.surfaceContainerHigh
-        } else {
-            WeatherYouTheme.colorScheme.primaryContainer
-        },
-        animationSpec = WeatherYouExpressiveTokens.defaultEffectsSpec(),
-        label = "cityContainer",
-    )
     val corner by animateDpAsState(
-        targetValue = if (isOpen) FloatingControlOpenCorner else FloatingControlCorner,
+        targetValue = if (isOpen) FloatingControlOpenCorner else CityPillHeight / 2,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
         label = "cityCorner",
     )
@@ -143,17 +135,17 @@ internal fun CityButton(
         if (shown > 0.01f) {
             Surface(
                 shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
-                color = container,
+                color = WeatherYouTheme.colorScheme.surfaceContainerHigh,
                 contentColor = WeatherYouTheme.colorScheme.onSurface,
                 shadowElevation = FloatingControlElevation,
+                border = floatingBorder(),
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(horizontal = FloatingControlEdge)
                     .padding(bottom = FloatingControlBottom)
                     .graphicsLayer {
-                        scaleX = shown.coerceAtLeast(0f)
-                        scaleY = scaleX
+                        translationY = (1f - shown) * 96.dp.toPx()
                         alpha = shown.coerceIn(0f, 1f)
                     },
             ) {
@@ -177,7 +169,7 @@ internal fun CityButton(
                                         onAllLocationsClick()
                                     }
                                 },
-                                modifier = Modifier.heightIn(max = maxListHeight + FloatingControlSize),
+                                modifier = Modifier.heightIn(max = maxListHeight + 112.dp),
                             )
                         }
                     },
@@ -195,29 +187,36 @@ internal fun CityButton(
     }
 }
 
-/** Grows from the button in the bottom end corner. The panel is measured once, at its full size. */
+/** Grows up and to both sides from the pill. The panel is measured once, at its full size. */
 @Composable
 private fun GrowingPanel(
     open: () -> Float,
     panel: @Composable () -> Unit,
     button: @Composable () -> Unit,
 ) {
+    val pill = LocalCityPillSize.current
     Layout(contents = listOf(panel, button)) { (panels, buttons), constraints ->
-        val size = FloatingControlSize.roundToPx()
+        val pillHeight = CityPillHeight.roundToPx()
         val panelWidth = minOf(constraints.maxWidth, MaxPanelWidth.roundToPx())
+        val face = buttons.first().measure(
+            Constraints(
+                maxWidth = minOf(constraints.maxWidth, MaxPillWidth.roundToPx()),
+                minHeight = pillHeight,
+                maxHeight = pillHeight,
+            ),
+        )
+        pill.width = face.width
         val content = panels.firstOrNull()?.measure(
             Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = constraints.maxHeight),
         )
-        val face = buttons.first().measure(Constraints.fixed(size, size))
-        val progress = open()
-        val smallest = size * 0.94f
-        val width = lerp(size.toFloat(), panelWidth.toFloat(), if (content == null) 0f else progress)
-            .coerceIn(smallest, constraints.maxWidth.toFloat()).roundToInt()
-        val height = lerp(size.toFloat(), (content?.height ?: size).toFloat(), progress)
-            .coerceIn(smallest, constraints.maxHeight.toFloat()).roundToInt()
+        val progress = if (content == null) 0f else open()
+        val width = lerp(face.width.toFloat(), panelWidth.toFloat(), progress)
+            .coerceIn(face.width * 0.94f, constraints.maxWidth.toFloat()).roundToInt()
+        val height = lerp(pillHeight.toFloat(), (content?.height ?: pillHeight).toFloat(), progress)
+            .coerceIn(pillHeight * 0.94f, constraints.maxHeight.toFloat()).roundToInt()
         layout(width, height) {
-            content?.placeRelative(width - content.width, height - content.height)
-            face.placeRelative(width - size, height - size)
+            content?.place((width - content.width) / 2, height - content.height)
+            face.place((width - face.width) / 2, height - pillHeight)
         }
     }
 }
@@ -232,7 +231,7 @@ private fun CityFace(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val press by animateFloatAsState(
-        targetValue = if (isPressed) 0.88f else 1f,
+        targetValue = if (isPressed) 0.94f else 1f,
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
         label = "cityPress",
     )
@@ -248,71 +247,99 @@ private fun CityFace(
         onClick = onClick,
         interactionSource = interactionSource,
         color = Color.Transparent,
-        contentColor = WeatherYouTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(FloatingControlCorner),
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        contentColor = WeatherYouTheme.colorScheme.onSurface,
+        shape = CircleShape,
+        modifier = Modifier.semantics {
+            contentDescription = label
+            role = Role.Button
+        },
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.graphicsLayer {
-                scaleX = press
-                scaleY = press
-            },
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .clearAndSetSemantics { }
+                .graphicsLayer {
+                    scaleX = press
+                    scaleY = press
+                }
+                .padding(start = 14.dp, end = 14.dp),
         ) {
-            val closeColor = WeatherYouTheme.colorScheme.primary
-            Surface(
-                shape = CircleShape,
-                color = closeColor,
-                modifier = Modifier
-                    .size(FloatingItemSize)
-                    .graphicsLayer {
-                        scaleX = open().coerceAtLeast(0f)
-                        scaleY = scaleX
-                        alpha = open().coerceIn(0f, 1f)
-                    },
-            ) { }
-            CloseIcon(open = open, tint = WeatherYouTheme.colorScheme.onPrimary)
             AnimatedContent(
                 targetState = location,
                 contentKey = { it.id },
                 transitionSpec = {
-                    (fadeIn() + scaleIn(initialScale = 0.6f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.6f))
+                    (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
+                        (fadeOut() + scaleOut(targetScale = 0.8f)) using SizeTransform(clip = false)
                 },
                 contentAlignment = Alignment.Center,
                 label = "cityFace",
-                modifier = Modifier.graphicsLayer {
-                    val visible = (1f - open() * 1.8f).coerceIn(0f, 1f)
-                    alpha = visible
-                    scaleX = 0.5f + 0.5f * visible
-                    scaleY = scaleX
-                },
+                modifier = Modifier.weight(1f, fill = false),
             ) { city ->
-                // The button keeps its size, so its text can only follow the font size so far.
-                val density = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f)),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.size(FloatingControlSize),
-                    ) {
-                        Image(
-                            painter = painterResource(city.currentCondition.getStaticIcon(city.isDaylight)),
-                            contentDescription = null,
-                            modifier = Modifier.size(30.dp),
-                        )
-                        Text(
-                            text = city.currentWeather.temperatureString(),
-                            fontSize = 15.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
-                    }
+                    CityWeatherIcon(
+                        location = city,
+                        size = 30.dp,
+                        // White clouds need their sky behind them on a light pill.
+                        showSky = !WeatherYouTheme.isDarkTheme,
+                        modifier = Modifier.padding(end = 4.dp),
+                    )
+                    Text(
+                        text = formatExpressiveLocationName(city.name).first,
+                        style = WeatherYouTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(
+                        text = city.currentWeather.temperatureString(),
+                        style = WeatherYouTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
                 }
             }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowUp,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer { rotationZ = open() * 180f },
+            )
         }
+    }
+}
+
+@Composable
+private fun CityWeatherIcon(
+    location: WeatherLocation,
+    size: Dp,
+    showSky: Boolean,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(size)
+            .then(
+                if (showSky) {
+                    Modifier.background(
+                        Brush.verticalGradient(expressiveSkyPalette(location.currentCondition, location.isDaylight)),
+                        CircleShape,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        Image(
+            painter = painterResource(location.currentCondition.getStaticIcon(location.isDaylight)),
+            contentDescription = contentDescription,
+            modifier = Modifier.size(if (showSky) size * 0.7f else size * 0.9f),
+        )
     }
 }
 
@@ -348,8 +375,8 @@ private fun CityPanel(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(FloatingControlSize)
-                .padding(start = 8.dp, end = 8.dp + FloatingItemSize + FloatingControlGap),
+                // The pill itself stays below this row.
+                .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = CityPillHeight + 4.dp),
         ) {
             Surface(
                 onClick = onAllLocationsClick,
@@ -416,22 +443,12 @@ private fun CityRow(
                 .heightIn(min = 56.dp)
                 .padding(start = 10.dp, top = 8.dp, end = 18.dp, bottom = 8.dp),
         ) {
-            // The city's own sky, so white clouds stay visible on light rows.
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        Brush.verticalGradient(expressiveSkyPalette(location.currentCondition, location.isDaylight)),
-                        CircleShape,
-                    ),
-            ) {
-                Image(
-                    painter = painterResource(location.currentCondition.getStaticIcon(location.isDaylight)),
-                    contentDescription = stringResource(location.currentCondition.getString(location.isDaylight)),
-                    modifier = Modifier.size(28.dp),
-                )
-            }
+            CityWeatherIcon(
+                location = location,
+                size = 40.dp,
+                showSky = true,
+                contentDescription = stringResource(location.currentCondition.getString(location.isDaylight)),
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
