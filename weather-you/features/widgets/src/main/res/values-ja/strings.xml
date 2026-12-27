@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">天気を読み込み中…</string>
+    <string name="widget_no_data">タップして WeatherYou を開く</string>
+    <string name="widget_rain_from">%1$sから雨</string>
+    <string name="widget_rain_until">%1$sまで雨</string>
+    <string name="widget_snow_from">%1$sから雪</string>
+    <string name="widget_snow_until">%1$sまで雪</string>
+    <string name="widget_until">%2$sまで%1$s</string>
+    <string name="widget_warmer_tomorrow">明日は暖かい</string>
+    <string name="widget_cooler_tomorrow">明日は涼しい</string>
+    <string name="widget_similar_tomorrow">明日は同じくらい</string>
+    <string name="widget_warmer">暖かい</string>
+    <string name="widget_cooler">涼しい</string>
+    <string name="widget_similar">同じくらい</string>
+    <string name="widget_high_of">最高 %1$s</string>
+    <string name="widget_high_tomorrow">明日 %1$s</string>
+    <string name="widget_high_more">最高気温は今日より%1$s高い</string>
+    <string name="widget_high_less">最高気温は今日より%1$s低い</string>
+    <string name="widget_high_same">最高気温は今日と同じ</string>
+    <string name="widget_chance_at">%2$sに%1$s</string>
+    <string name="widget_no_rain">雨の予報なし</string>
+    <string name="widget_rain_all_day">数時間雨</string>
+    <string name="widget_look">デザイン</string>
+    <string name="widget_look_sky">空</string>
+    <string name="widget_look_sky_description">天気と時間帯に合わせて変わります</string>
+    <string name="widget_look_wallpaper">壁紙</string>
+    <string name="widget_look_wallpaper_description">スマートフォンの色を使います</string>
+    <string name="widget_city">都市</string>
+    <string name="widget_save">保存</string>
+    <string name="widget_forecast_name">予報</string>
+    <string name="widget_forecast_description">現在、数時間後、数日後の天気。大きくすると表示が増えます</string>
+    <string name="widget_rain_name">雨</string>
+    <string name="widget_rain_description">今後12時間の降水確率</string>
+    <string name="widget_shape_name">シェイプ</string>
+    <string name="widget_shape_description">個性的な形で気温を表示</string>
+    <string name="widget_tomorrow_name">明日</string>
+    <string name="widget_tomorrow_description">明日は今日より暖かい？涼しい？</string>
+</resources>

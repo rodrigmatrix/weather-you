@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">Завантаження погоди…</string>
+    <string name="widget_no_data">Торкніться, щоб відкрити WeatherYou</string>
+    <string name="widget_rain_from">Дощ з %1$s</string>
+    <string name="widget_rain_until">Дощ до %1$s</string>
+    <string name="widget_snow_from">Сніг з %1$s</string>
+    <string name="widget_snow_until">Сніг до %1$s</string>
+    <string name="widget_until">%1$s до %2$s</string>
+    <string name="widget_warmer_tomorrow">Завтра тепліше</string>
+    <string name="widget_cooler_tomorrow">Завтра прохолодніше</string>
+    <string name="widget_similar_tomorrow">Завтра так само</string>
+    <string name="widget_warmer">Тепліше</string>
+    <string name="widget_cooler">Прохолодніше</string>
+    <string name="widget_similar">Так само</string>
+    <string name="widget_high_of">Максимум %1$s</string>
+    <string name="widget_high_tomorrow">Завтра %1$s</string>
+    <string name="widget_high_more">Максимум на %1$s вищий, ніж сьогодні</string>
+    <string name="widget_high_less">Максимум на %1$s нижчий, ніж сьогодні</string>
+    <string name="widget_high_same">Максимум як сьогодні</string>
+    <string name="widget_chance_at">Імовірність %1$s о %2$s</string>
+    <string name="widget_no_rain">Дощу не очікується</string>
+    <string name="widget_rain_all_day">Дощ кілька годин</string>
+    <string name="widget_look">Вигляд</string>
+    <string name="widget_look_sky">Небо</string>
+    <string name="widget_look_sky_description">Змінюється з погодою та часом доби</string>
+    <string name="widget_look_wallpaper">Шпалери</string>
+    <string name="widget_look_wallpaper_description">Використовує кольори телефона</string>
+    <string name="widget_city">Місто</string>
+    <string name="widget_save">Зберегти</string>
+    <string name="widget_forecast_name">Прогноз</string>
+    <string name="widget_forecast_description">Погода зараз, у найближчі години та дні. Що більший віджет, то більше даних</string>
+    <string name="widget_rain_name">Дощ</string>
+    <string name="widget_rain_description">Імовірність дощу на найближчі 12 годин</string>
+    <string name="widget_shape_name">Фігура</string>
+    <string name="widget_shape_description">Температура у виразній формі</string>
+    <string name="widget_tomorrow_name">Завтра</string>
+    <string name="widget_tomorrow_description">Завтра буде тепліше чи прохолодніше?</string>
+</resources>

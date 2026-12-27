@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">Carregando o clima…</string>
+    <string name="widget_no_data">Toque para abrir o WeatherYou</string>
+    <string name="widget_rain_from">Chuva a partir de %1$s</string>
+    <string name="widget_rain_until">Chuva até %1$s</string>
+    <string name="widget_snow_from">Neve a partir de %1$s</string>
+    <string name="widget_snow_until">Neve até %1$s</string>
+    <string name="widget_until">%1$s até %2$s</string>
+    <string name="widget_warmer_tomorrow">Mais quente amanhã</string>
+    <string name="widget_cooler_tomorrow">Mais frio amanhã</string>
+    <string name="widget_similar_tomorrow">Parecido amanhã</string>
+    <string name="widget_warmer">Mais quente</string>
+    <string name="widget_cooler">Mais frio</string>
+    <string name="widget_similar">Parecido</string>
+    <string name="widget_high_of">Máxima de %1$s</string>
+    <string name="widget_high_tomorrow">%1$s amanhã</string>
+    <string name="widget_high_more">Máxima %1$s maior que hoje</string>
+    <string name="widget_high_less">Máxima %1$s menor que hoje</string>
+    <string name="widget_high_same">Mesma máxima de hoje</string>
+    <string name="widget_chance_at">%1$s de chance às %2$s</string>
+    <string name="widget_no_rain">Sem previsão de chuva</string>
+    <string name="widget_rain_all_day">Chuva por horas</string>
+    <string name="widget_look">Aparência</string>
+    <string name="widget_look_sky">Céu</string>
+    <string name="widget_look_sky_description">Acompanha o clima e a hora do dia</string>
+    <string name="widget_look_wallpaper">Papel de parede</string>
+    <string name="widget_look_wallpaper_description">Usa as cores do seu celular</string>
+    <string name="widget_city">Cidade</string>
+    <string name="widget_save">Salvar</string>
+    <string name="widget_forecast_name">Previsão</string>
+    <string name="widget_forecast_description">O clima agora, nas próximas horas e nos próximos dias. Mostra mais quando você aumenta</string>
+    <string name="widget_rain_name">Chuva</string>
+    <string name="widget_rain_description">Chance de chuva nas próximas 12 horas</string>
+    <string name="widget_shape_name">Forma</string>
+    <string name="widget_shape_description">A temperatura em uma forma expressiva</string>
+    <string name="widget_tomorrow_name">Amanhã</string>
+    <string name="widget_tomorrow_description">Amanhã vai ser mais quente ou mais frio que hoje?</string>
+</resources>

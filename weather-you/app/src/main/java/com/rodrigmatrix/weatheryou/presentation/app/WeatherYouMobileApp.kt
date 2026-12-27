@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.updateAll
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
@@ -70,8 +69,7 @@ import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntrie
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.homeNavigationSuiteType
 import com.rodrigmatrix.weatheryou.presentation.navigation.WeatherHomeNavHost
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
-import com.rodrigmatrix.weatheryou.widgets.weather.CurrentWeatherWidget
-import com.rodrigmatrix.weatheryou.widgets.weather.animated.CurrentAnimatedWeatherWidget
+import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -279,8 +277,7 @@ fun WeatherYouMobileApp(
                                 navController = navController,
                                 onUpdateWidgets = {
                                     coroutineScope.launch {
-                                        CurrentWeatherWidget().updateAll(context)
-                                        CurrentAnimatedWeatherWidget().updateAll(context)
+                                        WeatherWidgets.updateAll(context)
                                     }
                                 },
                                 homeScreenNavigator = homeScreenNavigator,

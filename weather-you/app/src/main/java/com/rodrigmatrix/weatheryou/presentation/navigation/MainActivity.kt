@@ -7,6 +7,10 @@ import android.view.ViewTreeObserver
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.rodrigmatrix.weatheryou.presentation.app.WeatherYouMobileApp
 
 private const val MAX_SPLASH_HOLD_MILLIS = 2_000L
@@ -23,6 +27,15 @@ class MainActivity : AppCompatActivity() {
         }
         if (savedInstanceState == null) {
             holdSplashUntilContentReady()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Outlives this screen on purpose: the user is on the way to the home screen.
+        val context = applicationContext
+        CoroutineScope(Dispatchers.Default).launch {
+            runCatching { WeatherWidgets.retryEmpty(context) }
         }
     }
 

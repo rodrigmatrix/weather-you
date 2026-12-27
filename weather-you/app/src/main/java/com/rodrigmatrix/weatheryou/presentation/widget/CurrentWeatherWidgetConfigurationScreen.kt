@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,10 +25,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,12 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.updateAll
 import com.rodrigmatrix.weatheryou.domain.R
+import com.rodrigmatrix.weatheryou.widgets.R as WidgetsR
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
@@ -50,8 +60,8 @@ import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.SmallScreenTopAppBar
 import com.rodrigmatrix.weatheryou.presentation.widget.CurrentWeatherWidgetConfigurationUiAction.OnConfigurationCompleted
-import com.rodrigmatrix.weatheryou.widgets.weather.CurrentWeatherWidget
-import com.rodrigmatrix.weatheryou.widgets.weather.animated.CurrentAnimatedWeatherWidget
+import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
+import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
 import org.koin.androidx.compose.koinViewModel
 
 @ExperimentalMaterial3Api
@@ -61,14 +71,16 @@ fun CurrentWeatherWidgetConfigurationScreen(
     modifier: Modifier = Modifier,
     viewModel: CurrentWeatherWidgetConfigurationViewModel = koinViewModel(),
     onConfigurationCancelled: () -> Unit,
-    onConfigurationComplete: () -> Unit,
+    onConfigurationComplete: (WidgetLook) -> Unit,
 ) {
     val uiState by viewModel.viewState.collectAsState()
     val context = LocalContext.current
 
     CurrentWeatherWidgetConfigurationScreen(
         uiState = uiState,
-        onLocationClicked = { viewModel.setLocation(it, widgetId) },
+        onLocationClicked = viewModel::selectLocation,
+        onLookClicked = viewModel::selectLook,
+        onSaveClick = { viewModel.save(widgetId) },
         onCloseClick = onConfigurationCancelled,
         modifier = modifier,
     )
@@ -77,12 +89,13 @@ fun CurrentWeatherWidgetConfigurationScreen(
     }
     LaunchedEffect(Unit) {
         viewModel.getLocations(widgetId)
+        runCatching { WeatherWidgets.getLook(context, widgetId.toInt()) }.onSuccess(viewModel::selectLook)
     }
     LaunchedEffect(viewModel) {
         viewModel.viewEffect.collect { uiAction ->
             when (uiAction) {
                 OnConfigurationCompleted -> {
-                    onConfigurationComplete()
+                    onConfigurationComplete(viewModel.viewState.value.look)
                 }
             }
         }
@@ -94,6 +107,8 @@ fun CurrentWeatherWidgetConfigurationScreen(
 private fun CurrentWeatherWidgetConfigurationScreen(
     uiState: CurrentWeatherWidgetConfigurationUiState,
     onLocationClicked : (WeatherLocation) -> Unit,
+    onLookClicked: (WidgetLook) -> Unit,
+    onSaveClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -112,8 +127,21 @@ private fun CurrentWeatherWidgetConfigurationScreen(
             CurrentWeatherWidgetConfigurationContent(
                 locationsList = uiState.locationsList,
                 selectedLocation = uiState.selectedLocation,
+                look = uiState.look,
                 onLocationClicked = onLocationClicked,
+                onLookClicked = onLookClicked,
+                modifier = Modifier.weight(1f),
             )
+            Button(
+                onClick = onSaveClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(WidgetsR.string.widget_save), style = WeatherYouTheme.typography.titleMedium)
+            }
         }
     }
 }
@@ -132,30 +160,86 @@ private fun Loading() {
 private fun CurrentWeatherWidgetConfigurationContent(
     locationsList: List<WeatherLocation>,
     selectedLocation: WeatherLocation?,
+    look: WidgetLook,
     onLocationClicked : (WeatherLocation) -> Unit,
+    onLookClicked: (WidgetLook) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.weather_widget_disclaimer),
-            style = WeatherYouTheme.typography.bodyLarge,
-            color = WeatherYouTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 24.dp),
-        )
-        Spacer(modifier = Modifier.height(16.dp))
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = modifier
+            contentPadding = PaddingValues(vertical = 16.dp),
         ) {
+            item { LookPicker(look, onLookClicked) }
+            item {
+                Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionTitle(stringResource(WidgetsR.string.widget_city))
+                    Text(
+                        text = stringResource(R.string.weather_widget_disclaimer),
+                        style = WeatherYouTheme.typography.bodyMedium,
+                        color = WeatherYouTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             items(locationsList) { weatherLocation ->
                 LocationRow(
                     weatherLocation = weatherLocation,
-                    isSelectedLocation = weatherLocation == selectedLocation,
+                    isSelectedLocation = weatherLocation.isSamePlace(selectedLocation),
                     onLocationClicked = onLocationClicked,
                 )
             }
         }
+    }
+}
+
+private fun WeatherLocation.isSamePlace(other: WeatherLocation?) =
+    latitude == other?.latitude && longitude == other.longitude && isCurrentLocation == other.isCurrentLocation
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, style = WeatherYouTheme.typography.titleLarge, color = WeatherYouTheme.colorScheme.onSurface)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LookPicker(look: WidgetLook, onLookClicked: (WidgetLook) -> Unit) {
+    Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(WidgetsR.string.widget_look))
+        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            WidgetLook.entries.forEach { option ->
+                ToggleButton(
+                    checked = option == look,
+                    onCheckedChange = { onLookClicked(option) },
+                    shapes = when (option) {
+                        WidgetLook.entries.first() -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .semantics { role = Role.RadioButton },
+                ) {
+                    Text(
+                        stringResource(
+                            when (option) {
+                                WidgetLook.Sky -> WidgetsR.string.widget_look_sky
+                                WidgetLook.Wallpaper -> WidgetsR.string.widget_look_wallpaper
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(
+                when (look) {
+                    WidgetLook.Sky -> WidgetsR.string.widget_look_sky_description
+                    WidgetLook.Wallpaper -> WidgetsR.string.widget_look_wallpaper_description
+                },
+            ),
+            style = WeatherYouTheme.typography.bodyMedium,
+            color = WeatherYouTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -263,6 +347,8 @@ private fun CurrentWeatherWidgetConfigurationPreview() {
                 selectedLocation = PreviewWeatherList.first(),
             ),
             onLocationClicked = { },
+            onLookClicked = { },
+            onSaveClick = { },
             onCloseClick = { },
             modifier = Modifier.fillMaxSize()
         )

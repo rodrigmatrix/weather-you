@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">Loading weather…</string>
+    <string name="widget_no_data">Tap to open WeatherYou</string>
+    <string name="widget_rain_from">Rain from %1$s</string>
+    <string name="widget_rain_until">Rain until %1$s</string>
+    <string name="widget_snow_from">Snow from %1$s</string>
+    <string name="widget_snow_until">Snow until %1$s</string>
+    <string name="widget_until">%1$s until %2$s</string>
+    <string name="widget_warmer_tomorrow">Warmer tomorrow</string>
+    <string name="widget_cooler_tomorrow">Cooler tomorrow</string>
+    <string name="widget_similar_tomorrow">Similar tomorrow</string>
+    <string name="widget_warmer">Warmer</string>
+    <string name="widget_cooler">Cooler</string>
+    <string name="widget_similar">Similar</string>
+    <string name="widget_high_of">High of %1$s</string>
+    <string name="widget_high_tomorrow">%1$s tomorrow</string>
+    <string name="widget_high_more">High is %1$s more than today</string>
+    <string name="widget_high_less">High is %1$s less than today</string>
+    <string name="widget_high_same">Same high as today</string>
+    <string name="widget_chance_at">%1$s chance at %2$s</string>
+    <string name="widget_no_rain">No rain expected</string>
+    <string name="widget_rain_all_day">Rain for hours</string>
+    <string name="widget_look">Look</string>
+    <string name="widget_look_sky">Sky</string>
+    <string name="widget_look_sky_description">Follows the weather and the time of day</string>
+    <string name="widget_look_wallpaper">Wallpaper</string>
+    <string name="widget_look_wallpaper_description">Uses your phone\'s colors</string>
+    <string name="widget_city">City</string>
+    <string name="widget_save">Save</string>
+    <string name="widget_forecast_name">Forecast</string>
+    <string name="widget_forecast_description">Weather now, the next hours and days. Shows more as you make it bigger</string>
+    <string name="widget_rain_name">Rain</string>
+    <string name="widget_rain_description">Chance of rain for the next 12 hours</string>
+    <string name="widget_shape_name">Shape</string>
+    <string name="widget_shape_description">Temperature in an expressive shape</string>
+    <string name="widget_tomorrow_name">Tomorrow</string>
+    <string name="widget_tomorrow_description">Is tomorrow warmer or cooler than today?</string>
+</resources>

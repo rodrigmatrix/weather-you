@@ -222,34 +222,43 @@ class WeatherRepositoryImpl(
                             name = weatherWidget.name,
                         )
                     }
-                } ?: if (hasLocationPermission()) {
-                    getWidgetCurrentLocation(
-                        widgetId = widgetId,
-                        forceUpdate = true,
-                    )?.also {
-                        setSavedLocation(it, widgetId)
-                            .firstOrNull()
-                    }
-                } else {
-                    getLocationsList().firstOrNull()?.firstOrNull()?.let { location ->
-                        getOrUpdateLocation(
-                            name = location.name,
-                            latitude = location.latitude,
-                            longitude = location.longitude,
-                            countryCode = location.countryCode,
-                            timeZone = location.timeZone,
-                            forceUpdate = true,
-                            widgetId = widgetId,
-                        )?.copy(
-                            widgetId = widgetId,
-                            name = location.name,
-                        )?.also {
-                            setSavedLocation(it, widgetId)
-                                .firstOrNull()
-                        }
-                    }
-                }
+                } ?: getDefaultWidgetWeather(widgetId)
         }
+    }
+
+    /**
+     * The weather of a widget nobody chose a city for: the current location, or else the first saved
+     * city. The city is only remembered for the widget when the current location cannot be used at
+     * all, so a widget that is just waiting for a position still finds it later.
+     */
+    private suspend fun getDefaultWidgetWeather(widgetId: String): WeatherLocation? {
+        val canLocate = hasLocationPermission()
+        if (canLocate) {
+            getWidgetCurrentLocation(
+                widgetId = widgetId,
+                forceUpdate = true,
+            )?.let { weather ->
+                setSavedLocation(weather, widgetId).firstOrNull()
+                return weather
+            }
+        }
+        val location = getLocationsList().firstOrNull()?.firstOrNull() ?: return null
+        val weather = getOrUpdateLocation(
+            name = location.name,
+            latitude = location.latitude,
+            longitude = location.longitude,
+            countryCode = location.countryCode,
+            timeZone = location.timeZone,
+            forceUpdate = true,
+            widgetId = widgetId,
+        )?.copy(
+            widgetId = widgetId,
+            name = location.name,
+        )
+        if (weather != null && !canLocate) {
+            setSavedLocation(weather, widgetId).firstOrNull()
+        }
+        return weather
     }
 
     override fun getLocationsList(): Flow<List<WeatherLocation>> {

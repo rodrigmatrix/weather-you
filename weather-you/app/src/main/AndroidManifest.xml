@@ -47,6 +47,7 @@
         </activity>
 
         <receiver android:name=".widgets.weather.CurrentWeatherWidgetReceiver"
+            android:label="@string/widget_forecast_name"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -58,6 +59,7 @@
         </receiver>
 
         <receiver android:name=".widgets.weather.animated.CurrentWeatherAnimatedWidgetReceiver"
+            android:label="@string/widget_forecast_name"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -66,6 +68,36 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/current_weather_animated_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.RainWidgetReceiver"
+            android:label="@string/widget_rain_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/rain_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.ShapeWidgetReceiver"
+            android:label="@string/widget_shape_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/shape_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.TomorrowWidgetReceiver"
+            android:label="@string/widget_tomorrow_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/tomorrow_widget" />
         </receiver>
     </application>
 
