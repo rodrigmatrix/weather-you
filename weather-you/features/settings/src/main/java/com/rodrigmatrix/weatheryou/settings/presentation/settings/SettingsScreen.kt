@@ -28,6 +28,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
     onFetchLocations: () -> Unit,
     debugSection: (@Composable () -> Unit)? = null,
+    openColors: Boolean = false,
+    onColorsOpened: () -> Unit = { },
     backgroundLocationPermissionState: PermissionState = rememberPermissionState(
         permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
@@ -74,6 +76,12 @@ fun SettingsScreen(
         onPermissionChanged = viewModel::onPermissionChanged,
     )
 
+    LaunchedEffect(openColors) {
+        if (openColors) {
+            viewModel.onEditTheme()
+            onColorsOpened()
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.viewEffect.collect { viewEffect ->
             when (viewEffect) {

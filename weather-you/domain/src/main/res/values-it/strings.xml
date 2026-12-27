@@ -153,4 +153,9 @@
     <string name="sky_mode_description">Mostra dietro le previsioni un cielo in movimento che segue il meteo e l\'ora del giorno. Se è disattivata, le previsioni usano i colori del tema.</string>
     <string name="sky_mode_short">Segue il meteo</string>
     <string name="sky_theme_tint">Colora il cielo con il tema</string>
+    <string name="nav_colors">Colori</string>
+    <string name="nav_app_options">Opzioni dell\'app</string>
+    <string name="nav_close">Chiudi</string>
+    <string name="nav_all_locations">Tutte le località</string>
+    <string name="nav_change_location">Cambia località</string>
 </resources>

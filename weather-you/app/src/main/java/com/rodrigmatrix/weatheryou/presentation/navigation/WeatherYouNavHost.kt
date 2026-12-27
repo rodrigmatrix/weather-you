@@ -51,6 +51,8 @@ fun SharedTransitionScope.WeatherHomeNavHost(
     onUpdateWidgets: () -> Unit,
     homeScreenNavigator: ThreePaneScaffoldNavigator<Int>,
     modifier: Modifier = Modifier,
+    openColors: Boolean = false,
+    onColorsOpened: () -> Unit = { },
 ) {
     NavHost(
         navController = navController,
@@ -103,7 +105,12 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             }
         }
         composable(HomeEntry.Settings.route) {
-            SettingsScreen(onFetchLocations = { }, debugSection = onboardingTestSection)
+            SettingsScreen(
+                onFetchLocations = { },
+                debugSection = onboardingTestSection,
+                openColors = openColors,
+                onColorsOpened = onColorsOpened,
+            )
         }
         composable(HomeEntry.About.route) {
             AboutScreen(donationContent = { DonationFeatureContent() })

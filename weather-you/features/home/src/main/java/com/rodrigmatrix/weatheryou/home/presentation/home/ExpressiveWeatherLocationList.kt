@@ -284,7 +284,7 @@ fun ExpressiveWeatherLocationList(
         item(key = "bottom_spacer") {
             if (adaptiveInfo.windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.COMPACT) {
                 val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                Spacer(Modifier.height(176.dp + navBarBottom))
+                Spacer(Modifier.height(100.dp + navBarBottom))
             } else {
                 Spacer(
                     Modifier.windowInsetsBottomHeight(

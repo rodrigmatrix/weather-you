@@ -1,15 +1,19 @@
 package com.rodrigmatrix.weatheryou.home.presentation.home
 
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.view.RoundedCorner
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -93,6 +97,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -433,7 +440,9 @@ fun HomeScreen(
     val navSuiteType = homeNavigationSuiteType(adaptiveInfo)
     // In a short window the toolbar would cover a third of the weather. With the city list beside
     // it, tapping and swiping a city already do the same things.
-    val showToolbar = !(adaptiveInfo.isShortWindow() && navigator.scaffoldDirective.maxHorizontalPartitions > 1)
+    val usesCityButton = navSuiteType != NavigationSuiteType.NavigationRail &&
+        navigator.scaffoldDirective.maxHorizontalPartitions == 1
+    val showToolbar = !usesCityButton && !(adaptiveInfo.isShortWindow() && navigator.scaffoldDirective.maxHorizontalPartitions > 1)
 
     BackHandler(navigator.canNavigateBack()) {
         coroutineScope.launch {
@@ -441,6 +450,10 @@ fun HomeScreen(
             onLocationSelected(null)
         }
     }
+
+    val context = LocalContext.current
+    val cityButtonScroll = remember { CityButtonScrollConnection(context) }
+    LaunchedEffect(pagerState.currentPage) { cityButtonScroll.isShown = true }
 
     val exitAlwaysScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom,
@@ -488,7 +501,7 @@ fun HomeScreen(
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .nestedScroll(exitAlwaysScrollBehavior),
+                                .nestedScroll(if (usesCityButton) cityButtonScroll else exitAlwaysScrollBehavior),
                         ) {
                             val view = LocalView.current
                             val density = LocalDensity.current
@@ -644,6 +657,47 @@ fun HomeScreen(
                 Modifier.background(WeatherYouTheme.colorScheme.background)
             },
         )
+        if (usesCityButton) {
+            // Takes over from the search button without moving: it is there at once when a city
+            // opens, and stays until the search button has faded back in on the way out.
+            AnimatedVisibility(
+                visible = navigator.currentDestination?.contentKey != null && showDragHandle,
+                enter = EnterTransition.None,
+                exit = fadeOut(tween(durationMillis = 120, delayMillis = 200)),
+            ) {
+                CityButton(
+                    locations = homeUiState.locationsList,
+                    selectedIndex = pagerState.currentPage,
+                    isShown = cityButtonScroll.isShown,
+                    onLocationClick = { index ->
+                        coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                    },
+                    onAllLocationsClick = {
+                        coroutineScope.launch {
+                            navigator.navigateBack()
+                            onLocationSelected(null)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Moves the city button out of the way while reading down and brings it back on the way up. */
+private class CityButtonScrollConnection(context: Context) : NestedScrollConnection {
+    var isShown by mutableStateOf(true)
+    private val accessibility = context.getSystemService(AccessibilityManager::class.java)
+    private val threshold = 12 * context.resources.displayMetrics.density
+    private var travelled = 0f
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        val delta = consumed.y
+        if (delta == 0f) return Offset.Zero
+        travelled = if (travelled * delta < 0f) delta else travelled + delta
+        if (travelled > threshold) isShown = true
+        if (travelled < -threshold && accessibility?.isTouchExplorationEnabled != true) isShown = false
+        return Offset.Zero
     }
 }
 

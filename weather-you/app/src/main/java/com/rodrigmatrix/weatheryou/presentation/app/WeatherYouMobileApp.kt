@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.rodrigmatrix.weatheryou.R
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.expressive.SharedSkyState
@@ -127,6 +128,7 @@ fun WeatherYouMobileApp(
     navController.addOnDestinationChangedListener { _, destination, _ ->
         currentDestination = destination.route.orEmpty()
     }
+    var openColors by rememberSaveable { mutableStateOf(false) }
     val homeScreenNavigator = rememberListDetailPaneScaffoldNavigator<Int>(
         calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfo())
     )
@@ -256,6 +258,8 @@ fun WeatherYouMobileApp(
                                     }
                                 },
                                 homeScreenNavigator = homeScreenNavigator,
+                                openColors = openColors,
+                                onColorsOpened = { openColors = false },
                             )
                             if (navSuiteType != NavigationSuiteType.NavigationRail) {
                                 HomeNavigationSuite(
@@ -265,7 +269,16 @@ fun WeatherYouMobileApp(
                                     onSearchClick = {
                                         navController.navigate(NavigationEntries.ADD_LOCATION_ROUTE)
                                     },
-                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                    logo = R.drawable.ic_launcher_foreground,
+                                    isSkyModeEnabled = appSettings.enableWeatherAnimations,
+                                    onSkyModeChange = { enabled ->
+                                        coroutineScope.launch {
+                                            setAppSettingsUseCase(
+                                                appSettings.copy(enableWeatherAnimations = enabled),
+                                            ).collect()
+                                        }
+                                    },
+                                    onColorsClick = { openColors = true },
                                 )
                             }
                         }

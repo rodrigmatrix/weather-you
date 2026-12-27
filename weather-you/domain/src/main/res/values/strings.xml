@@ -352,4 +352,9 @@
     <string name="sky_mode_description">Shows a moving sky behind your forecast that matches the weather and time of day. When it\'s off, the forecast uses your theme colors.</string>
     <string name="sky_mode_short">Moves with the weather</string>
     <string name="sky_theme_tint">Tint the sky with your theme color</string>
+    <string name="nav_colors">Colors</string>
+    <string name="nav_app_options">App options</string>
+    <string name="nav_close">Close</string>
+    <string name="nav_all_locations">All locations</string>
+    <string name="nav_change_location">Change location</string>
 </resources>

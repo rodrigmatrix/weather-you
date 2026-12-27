@@ -147,4 +147,9 @@
     <string name="sky_mode_description">يعرض خلف التوقعات سماءً متحركة تتوافق مع الطقس ووقت اليوم. عند إيقافه، تستخدم التوقعات ألوان المظهر.</string>
     <string name="sky_mode_short">تتغير مع الطقس</string>
     <string name="sky_theme_tint">تلوين السماء بلون المظهر</string>
+    <string name="nav_colors">الألوان</string>
+    <string name="nav_app_options">خيارات التطبيق</string>
+    <string name="nav_close">إغلاق</string>
+    <string name="nav_all_locations">كل المواقع</string>
+    <string name="nav_change_location">تغيير الموقع</string>
 </resources>

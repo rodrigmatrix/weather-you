@@ -147,4 +147,9 @@
     <string name="sky_mode_description">Affiche derrière vos prévisions un ciel animé selon la météo et le moment de la journée. Désactivé, les prévisions utilisent les couleurs de votre thème.</string>
     <string name="sky_mode_short">Suit la météo</string>
     <string name="sky_theme_tint">Teinter le ciel avec la couleur du thème</string>
+    <string name="nav_colors">Couleurs</string>
+    <string name="nav_app_options">Options de l\'application</string>
+    <string name="nav_close">Fermer</string>
+    <string name="nav_all_locations">Tous les lieux</string>
+    <string name="nav_change_location">Changer de lieu</string>
 </resources>

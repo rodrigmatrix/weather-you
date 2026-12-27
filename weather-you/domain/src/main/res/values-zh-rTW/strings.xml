@@ -147,4 +147,9 @@
     <string name="sky_mode_description">在天氣預報後方顯示會隨天氣與時段變化的動態天空。關閉時，預報會使用你的主題顏色。</string>
     <string name="sky_mode_short">隨天氣變化</string>
     <string name="sky_theme_tint">以主題顏色為天空染色</string>
+    <string name="nav_colors">色彩</string>
+    <string name="nav_app_options">應用程式選項</string>
+    <string name="nav_close">關閉</string>
+    <string name="nav_all_locations">所有地點</string>
+    <string name="nav_change_location">切換地點</string>
 </resources>

@@ -147,4 +147,9 @@
     <string name="sky_mode_description">天気と時間帯に合わせて動く空を予報の背景に表示します。オフにすると、予報にはテーマの色が使われます。</string>
     <string name="sky_mode_short">天気に合わせて変化</string>
     <string name="sky_theme_tint">空にテーマの色を重ねる</string>
+    <string name="nav_colors">カラー</string>
+    <string name="nav_app_options">アプリのオプション</string>
+    <string name="nav_close">閉じる</string>
+    <string name="nav_all_locations">すべての場所</string>
+    <string name="nav_change_location">場所を切り替える</string>
 </resources>

@@ -147,4 +147,9 @@
     <string name="sky_mode_description">Muestra un cielo en movimiento detrás del pronóstico, según el tiempo y la hora del día. Si está desactivado, el pronóstico usa los colores de tu tema.</string>
     <string name="sky_mode_short">Se mueve con el tiempo</string>
     <string name="sky_theme_tint">Teñir el cielo con el color del tema</string>
+    <string name="nav_colors">Colores</string>
+    <string name="nav_app_options">Opciones de la app</string>
+    <string name="nav_close">Cerrar</string>
+    <string name="nav_all_locations">Todas las ubicaciones</string>
+    <string name="nav_change_location">Cambiar ubicación</string>
 </resources>

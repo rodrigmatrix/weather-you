@@ -146,4 +146,9 @@
     <string name="sky_mode_description">Показывает за прогнозом движущееся небо, которое соответствует погоде и времени суток. Если режим выключен, прогноз использует цвета темы.</string>
     <string name="sky_mode_short">Меняется с погодой</string>
     <string name="sky_theme_tint">Окрашивать небо в цвет темы</string>
+    <string name="nav_colors">Цвета</string>
+    <string name="nav_app_options">Параметры приложения</string>
+    <string name="nav_close">Закрыть</string>
+    <string name="nav_all_locations">Все места</string>
+    <string name="nav_change_location">Сменить место</string>
 </resources>

@@ -147,4 +147,9 @@
     <string name="sky_mode_description">Zeigt hinter deiner Vorhersage einen bewegten Himmel, passend zu Wetter und Tageszeit. Ist der Modus aus, nutzt die Vorhersage deine Designfarben.</string>
     <string name="sky_mode_short">Bewegt sich mit dem Wetter</string>
     <string name="sky_theme_tint">Himmel in deiner Designfarbe tönen</string>
+    <string name="nav_colors">Farben</string>
+    <string name="nav_app_options">App-Optionen</string>
+    <string name="nav_close">Schließen</string>
+    <string name="nav_all_locations">Alle Standorte</string>
+    <string name="nav_change_location">Standort wechseln</string>
 </resources>
