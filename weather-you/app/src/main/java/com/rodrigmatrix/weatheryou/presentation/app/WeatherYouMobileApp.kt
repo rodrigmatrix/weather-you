@@ -13,26 +13,31 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import com.rodrigmatrix.weatheryou.components.expressive.SharedSkyState
-import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -45,6 +50,8 @@ import androidx.glance.appwidget.updateAll
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
+import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
+import com.rodrigmatrix.weatheryou.components.expressive.SharedSkyState
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
@@ -56,9 +63,11 @@ import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewModel
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeEntry
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeNavigationRail
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeNavigationSuite
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntries
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.homeNavigationSuiteType
 import com.rodrigmatrix.weatheryou.presentation.navigation.WeatherHomeNavHost
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
 import com.rodrigmatrix.weatheryou.widgets.weather.CurrentWeatherWidget
@@ -173,10 +182,10 @@ fun WeatherYouMobileApp(
         if (windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.EXPANDED) {
             NavigationSuiteType.NavigationDrawer
         } else {
-            NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
+            homeNavigationSuiteType(adaptiveInfo)
         }
     }
-    val navSuiteType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
+    val navSuiteType = homeNavigationSuiteType(adaptiveInfo)
     Box(Modifier.blur(blurValue).fillMaxSize()) {
         WeatherYouAppState(
             appSettings = appSettings,
@@ -240,7 +249,29 @@ fun WeatherYouMobileApp(
                         } else null
                     }
                 ) {
-                    Box {
+                    Box(
+                        // The rail covers the start inset; keep content clear of a cutout on the end.
+                        if (navSuiteType == NavigationSuiteType.NavigationRail) {
+                            Modifier
+                                .then(
+                                    if (currentDestination == HomeEntry.Locations.route && skyLocation != null) {
+                                        Modifier
+                                    } else {
+                                        Modifier.background(WeatherYouTheme.colorScheme.background)
+                                    },
+                                )
+                                .consumeWindowInsets(
+                                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                                        .only(WindowInsetsSides.Start),
+                                )
+                                .windowInsetsPadding(
+                                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                                        .only(WindowInsetsSides.End),
+                                )
+                        } else {
+                            Modifier
+                        },
+                    ) {
                         SharedTransitionLayout {
                             WeatherHomeNavHost(
                                 homeViewModel = homeViewModel,

@@ -73,7 +73,6 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -113,6 +112,8 @@ import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.homeNavigationSuiteType
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.isShortWindow
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.expressive.LocalPagerMotionOffset
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
@@ -450,7 +451,10 @@ fun HomeScreen(
     }
     val paneInteractionSource = remember { MutableInteractionSource() }
     val isPaneDragging by paneInteractionSource.collectIsDraggedAsState()
-    val navSuiteType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
+    val navSuiteType = homeNavigationSuiteType(adaptiveInfo)
+    // In a short window the toolbar would cover a third of the weather. With the city list beside
+    // it, tapping and swiping a city already do the same things.
+    val showToolbar = !(adaptiveInfo.isShortWindow() && navigator.scaffoldDirective.maxHorizontalPartitions > 1)
 
     BackHandler(navigator.canNavigateBack()) {
         coroutineScope.launch {
@@ -592,7 +596,7 @@ fun HomeScreen(
                             val navBarBottomPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
                             val extraHiddenOffsetPx = with(density) { (navBarBottomPadding + 28.dp).toPx() }
                             AnimatedVisibility(
-                                visible = showDragHandle,
+                                visible = showDragHandle && showToolbar,
                                 enter = slideInVertically { it } + fadeIn(),
                                 exit = slideOutVertically { it } + fadeOut(),
                                 modifier = Modifier

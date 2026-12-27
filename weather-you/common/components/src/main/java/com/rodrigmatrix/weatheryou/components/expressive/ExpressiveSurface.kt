@@ -54,8 +54,8 @@ import kotlin.math.sin
 val LocalIsRaining = compositionLocalOf { false }
 
 /**
- * Reusable Material 3 Expressive surface container with spatial spring press compression
- * and corner-radius morphing (28.dp -> 18.dp). Designed for reuse across Phone, Tablet, and TV.
+ * Reusable Material 3 Expressive surface container that grows while pressed, with corner-radius
+ * morphing (28.dp -> 18.dp). In a row with a [LocalExpressivePressSlot] it widens into its neighbour. Designed for reuse across Phone, Tablet, and TV.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -74,9 +74,13 @@ fun ExpressiveWeatherCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
 
+    val pressSlot = LocalExpressivePressSlot.current
+    pressSlot?.state?.TrackPress(pressSlot.key, interactionSource)
+
     val targetScale = when {
         onClick == null -> 1f
-        isPressed -> 0.96f
+        isPressed && isFocused -> 1.045f
+        isPressed && pressSlot?.growsInPlace() != false -> 1.02f
         isFocused -> 1.028f
         else -> 1f
     }
@@ -114,14 +118,17 @@ fun ExpressiveWeatherCard(
             border = border,
             modifier = modifier
                 .fillMaxWidth()
-                .scale(scale),
+                .scale(scale)
+                .expressivePressCard(pressSlot),
         ) {
             Box {
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = contentPaddingHorizontal,
-                        vertical = contentPaddingVertical,
-                    ),
+                    modifier = Modifier
+                        .expressivePressCardContent(pressSlot)
+                        .padding(
+                            horizontal = contentPaddingHorizontal,
+                            vertical = contentPaddingVertical,
+                        ),
                     content = content,
                 )
                 if (isRaining) {

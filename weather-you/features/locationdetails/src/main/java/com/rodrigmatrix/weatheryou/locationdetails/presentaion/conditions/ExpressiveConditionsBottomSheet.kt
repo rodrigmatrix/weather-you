@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,8 +37,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -103,7 +105,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveMoonSphere
 import com.rodrigmatrix.weatheryou.components.expressive.displayName
+import com.rodrigmatrix.weatheryou.components.expressive.expressivePressWidth
 import com.rodrigmatrix.weatheryou.components.expressive.illuminationPercent
+import com.rodrigmatrix.weatheryou.components.expressive.rememberExpressivePressGroupState
 import com.rodrigmatrix.weatheryou.components.expressive.smoothCurveValueAt
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
@@ -1380,6 +1384,7 @@ private fun ExpressiveDaysSelector(
     onClick: (WeatherDay) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pressGroup = rememberExpressivePressGroupState()
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1387,7 +1392,9 @@ private fun ExpressiveDaysSelector(
             .fillMaxWidth()
             .selectableGroup(),
     ) {
-        items(days) { item ->
+        itemsIndexed(days) { index, item ->
+            val interactionSource = remember { MutableInteractionSource() }
+            pressGroup.TrackPress(index, interactionSource)
             val isSelected = item == selectedDay
             val cornerRadius by animateDpAsState(
                 targetValue = if (isSelected) 24.dp else 14.dp,
@@ -1414,7 +1421,13 @@ private fun ExpressiveDaysSelector(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
-                    .width(54.dp)
+                    .expressivePressWidth(
+                        state = pressGroup,
+                        index = index,
+                        count = days.size,
+                        expand = 14.dp,
+                        baseWidth = 54.dp,
+                    )
                     .graphicsLayer {
                         scaleX = chipScale
                         scaleY = chipScale
@@ -1424,6 +1437,8 @@ private fun ExpressiveDaysSelector(
                     .selectable(
                         selected = isSelected,
                         role = Role.Tab,
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
                         onClick = { onClick(item) },
                     )
                     .padding(vertical = 9.dp, horizontal = 4.dp),
@@ -1553,6 +1568,7 @@ private fun ExpressiveTemperatureTypeSelector(
     onSelect: (TemperatureType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pressGroup = rememberExpressivePressGroupState()
     Surface(
         shape = CircleShape,
         color = unselectedBgColor,
@@ -1568,8 +1584,10 @@ private fun ExpressiveTemperatureTypeSelector(
             listOf(
                 TemperatureType.Actual to "Actual",
                 TemperatureType.FeelsLike to "Feels Like",
-            ).forEach { (type, label) ->
+            ).forEachIndexed { index, (type, label) ->
                 val isSelected = selected == type
+                val interactionSource = remember { MutableInteractionSource() }
+                pressGroup.TrackPress(index, interactionSource)
                 val bg by animateColorAsState(
                     targetValue = if (isSelected) accentColor else Color.Transparent,
                     animationSpec = tween(240),
@@ -1588,20 +1606,34 @@ private fun ExpressiveTemperatureTypeSelector(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
+                        .expressivePressWidth(
+                            state = pressGroup,
+                            index = index,
+                            count = TemperatureType.entries.size,
+                            expand = 14.dp,
+                        )
                         .heightIn(min = 40.dp)
                         .clip(RoundedCornerShape(corner))
                         .background(bg)
                         .selectable(
                             selected = isSelected,
                             role = Role.RadioButton,
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
                             onClick = { onSelect(type) },
                         )
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                        .padding(vertical = 9.dp),
                 ) {
                     Text(
                         text = label,
                         color = fg,
                         fontSize = 13.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        // Keeps the label whole while the other option squeezes this one
+                        modifier = Modifier
+                            .wrapContentWidth(unbounded = true)
+                            .padding(horizontal = 16.dp),
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     )
                 }

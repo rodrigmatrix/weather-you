@@ -22,7 +22,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +49,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -385,6 +385,9 @@ fun ExpressiveHourlyForecastCard(
         // Connected trend curve aligned 1:1 with the visible hourly column centers
         val slotWidthDp = 62.dp
         val slotSpacingDp = 6.dp
+        val slotPressExpand = 14.dp
+        val slotCount = hoursList.size
+        val slotPressGroup = rememberExpressivePressGroupState()
         // Leading edge arrives first, trailing edge catches up: the pill stretches toward its target
         val pillLead = animateFloatAsState(
             targetValue = selectedIndex.toFloat(),
@@ -413,15 +416,23 @@ fun ExpressiveHourlyForecastCard(
             ) {
                 val itemWidthPx = slotWidthDp.toPx()
                 val stridePx = (slotWidthDp + slotSpacingDp).toPx()
-                val scrollOffsetPx = hourlyListState.firstVisibleItemIndex * stridePx +
+                val expandPx = slotPressExpand.toPx()
+                val firstVisible = hourlyListState.firstVisibleItemIndex
+                val scrollOffsetPx = firstVisible * stridePx +
+                    slotPressGroup.edgeShift(firstVisible, slotCount, expandPx) +
                     hourlyListState.firstVisibleItemScrollOffset
+                // Hours shift while one of them is pressed; keep the curve over their centers
+                fun centerShift(position: Float) = (
+                    slotPressGroup.edgeShift(position, slotCount, expandPx) +
+                        slotPressGroup.edgeShift(position + 1f, slotCount, expandPx)
+                    ) / 2f
                 val verticalPad = 5.dp.toPx()
                 val usableHeight = (size.height - verticalPad * 2f).coerceAtLeast(1f)
 
                 val points = hourlyTemps.mapIndexed { idx, temp ->
                     val normalized = ((temp - minT) / span).toFloat()
                     Offset(
-                        x = idx * stridePx + itemWidthPx / 2f - scrollOffsetPx,
+                        x = idx * stridePx + itemWidthPx / 2f + centerShift(idx.toFloat()) - scrollOffsetPx,
                         y = size.height - verticalPad - normalized * usableHeight,
                     )
                 }
@@ -451,7 +462,7 @@ fun ExpressiveHourlyForecastCard(
                 // Selected marker rides the curve between hours
                 val markerIndex = pillLead.value.coerceIn(0f, points.lastIndex.toFloat())
                 val marker = Offset(
-                    x = markerIndex * stridePx + itemWidthPx / 2f - scrollOffsetPx,
+                    x = markerIndex * stridePx + itemWidthPx / 2f + centerShift(markerIndex) - scrollOffsetPx,
                     y = smoothCurveValueAt(points.map { it.y }, markerIndex / points.lastIndex),
                 )
                 drawCircle(color = accentColor.copy(alpha = 0.28f), radius = 7.dp.toPx(), center = marker)
@@ -469,12 +480,17 @@ fun ExpressiveHourlyForecastCard(
                 .clipToBounds()
                 .drawBehind {
                     val stridePx = (slotWidthDp + slotSpacingDp).toPx()
-                    val scrollPx = hourlyListState.firstVisibleItemIndex * stridePx +
+                    val expandPx = slotPressExpand.toPx()
+                    val firstVisible = hourlyListState.firstVisibleItemIndex
+                    val scrollPx = firstVisible * stridePx +
+                        slotPressGroup.edgeShift(firstVisible, slotCount, expandPx) +
                         hourlyListState.firstVisibleItemScrollOffset
                     val from = minOf(pillLead.value, pillTrail.value)
                     val stretch = abs(pillLead.value - pillTrail.value)
-                    val pillWidth = slotWidthDp.toPx() + stretch * stridePx
-                    val start = from * stridePx - scrollPx
+                    val startShift = slotPressGroup.edgeShift(from, slotCount, expandPx)
+                    val endShift = slotPressGroup.edgeShift(from + stretch + 1f, slotCount, expandPx)
+                    val pillWidth = slotWidthDp.toPx() + stretch * stridePx + endShift - startShift
+                    val start = from * stridePx + startShift - scrollPx
                     // Thins slightly while stretched, like a droplet being pulled
                     val inset = stretch.coerceAtMost(3f) * 3.dp.toPx()
                     val pillHeight = size.height - inset * 2f
@@ -493,13 +509,9 @@ fun ExpressiveHourlyForecastCard(
                 val isSelected = index == selectedIndex
                 val slotInteractionSource = remember { MutableInteractionSource() }
                 val isSlotFocused by slotInteractionSource.collectIsFocusedAsState()
-                val isSlotPressed by slotInteractionSource.collectIsPressedAsState()
+                slotPressGroup.TrackPress(index, slotInteractionSource)
                 val slotScale by animateFloatAsState(
-                    targetValue = when {
-                        isSlotPressed -> 0.92f
-                        isSlotFocused -> 1.04f
-                        else -> 1f
-                    },
+                    targetValue = if (isSlotFocused) 1.04f else 1f,
                     animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
                     label = "hourSlotScale_$index",
                 )
@@ -514,13 +526,25 @@ fun ExpressiveHourlyForecastCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
-                        .width(62.dp)
+                        .expressivePressWidth(
+                            state = slotPressGroup,
+                            index = index,
+                            count = slotCount,
+                            expand = slotPressExpand,
+                            baseWidth = slotWidthDp,
+                        )
                         .graphicsLayer {
                             scaleX = slotScale
                             scaleY = slotScale
                         }
                         .clip(slotShape)
                         .background(pillBg)
+                        .drawBehind {
+                            val press = slotPressGroup.press(index).coerceIn(0f, 1f)
+                            if (!isSelected && press > 0f) {
+                                drawRect(highlightColor, alpha = 0.6f * press)
+                            }
+                        }
                         .then(
                             if (isSlotFocused) {
                                 Modifier.border(2.dp, accentColor.copy(alpha = 0.92f), slotShape)
@@ -530,7 +554,7 @@ fun ExpressiveHourlyForecastCard(
                         )
                         .clickable(
                             interactionSource = slotInteractionSource,
-                            indication = LocalIndication.current,
+                            indication = ripple(color = primaryColor),
                         ) { onHourSelected(index) }
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                 ) {
@@ -707,6 +731,9 @@ private fun ExpressiveForecastLensSwitcher(
     val haptic = LocalHapticFeedback.current
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val accentColor = WeatherYouExpressiveTokens.accentColor()
+    val pressGroup = rememberExpressivePressGroupState()
+    val lensCount = ExpressiveForecastLens.entries.size
+    val pressExpand = 12.dp
     val thumbLead = animateFloatAsState(
         targetValue = selected.ordinal.toFloat(),
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 700f),
@@ -740,8 +767,13 @@ private fun ExpressiveForecastLensSwitcher(
                 .padding(3.dp)
                 .drawBehind {
                     val stride = 40.dp.toPx()
-                    val start = minOf(thumbLead.value, thumbTrail.value) * stride
-                    val width = 38.dp.toPx() + abs(thumbLead.value - thumbTrail.value) * stride
+                    val expandPx = pressExpand.toPx()
+                    val from = minOf(thumbLead.value, thumbTrail.value)
+                    val stretch = abs(thumbLead.value - thumbTrail.value)
+                    val startShift = pressGroup.edgeShift(from, lensCount, expandPx)
+                    val endShift = pressGroup.edgeShift(from + stretch + 1f, lensCount, expandPx)
+                    val start = from * stride + startShift
+                    val width = 38.dp.toPx() + stretch * stride + endShift - startShift
                     drawRoundRect(
                         color = thumbColor.value,
                         topLeft = Offset(
@@ -761,6 +793,7 @@ private fun ExpressiveForecastLensSwitcher(
                 val isSelected = selected == lens
                 val lensInteractionSource = remember { MutableInteractionSource() }
                 val isLensFocused by lensInteractionSource.collectIsFocusedAsState()
+                pressGroup.TrackPress(lens.ordinal, lensInteractionSource)
                 val lensFocusScale by animateFloatAsState(
                     targetValue = if (isLensFocused) 1.04f else 1f,
                     animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
@@ -780,7 +813,14 @@ private fun ExpressiveForecastLensSwitcher(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(width = 38.dp, height = 34.dp)
+                        .expressivePressWidth(
+                            state = pressGroup,
+                            index = lens.ordinal,
+                            count = lensCount,
+                            expand = pressExpand,
+                            baseWidth = 38.dp,
+                        )
+                        .height(34.dp)
                         .graphicsLayer {
                             scaleX = lensFocusScale
                             scaleY = lensFocusScale
@@ -799,7 +839,7 @@ private fun ExpressiveForecastLensSwitcher(
                         }
                         .clickable(
                             interactionSource = lensInteractionSource,
-                            indication = LocalIndication.current,
+                            indication = ripple(color = primaryColor),
                         ) {
                             if (!isSelected) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

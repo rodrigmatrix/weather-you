@@ -68,7 +68,11 @@ import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHumidityCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveMoonCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveNextHourRainCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePrecipitationCard
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePressGroupState
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePressSlot
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePressureCard
+import com.rodrigmatrix.weatheryou.components.expressive.LocalExpressivePressSlot
+import com.rodrigmatrix.weatheryou.components.expressive.rememberExpressivePressGroupState
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveStaggeredEntrance
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveSunriseSunsetCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveTenDayForecastCard
@@ -100,6 +104,34 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 /** Narrowest details pane that fits the forecast and the metrics side by side. */
 private val MetricsColumnMinPaneWidth = 680.dp
+
+private fun WeatherCard.isFullWidthMetric() = this == WeatherCard.CloudCover || this == WeatherCard.Moon
+
+/** Pairs the cards that share a grid row, so pressing one squeezes the other. */
+private fun metricPressSlots(
+    cards: List<WeatherCard>,
+    state: ExpressivePressGroupState,
+): Map<WeatherCard, ExpressivePressSlot> = buildMap {
+    var rowStart: WeatherCard? = null
+    cards.forEach { card ->
+        val start = rowStart
+        when {
+            card.isFullWidthMetric() -> {
+                put(card, ExpressivePressSlot(state, card, null, null))
+                rowStart = null
+            }
+            start == null -> {
+                put(card, ExpressivePressSlot(state, card, null, null))
+                rowStart = card
+            }
+            else -> {
+                put(start, ExpressivePressSlot(state, start, null, card))
+                put(card, ExpressivePressSlot(state, card, start, null))
+                rowStart = null
+            }
+        }
+    }
+}
 
 @Composable
 private fun DetailsGrid(
@@ -167,6 +199,9 @@ fun ExpressiveWeatherDetailsContent(
             it == WeatherCard.Hours || it == WeatherCard.FutureDays
         }
     }
+
+    val metricPressGroup = rememberExpressivePressGroupState()
+    val metricPressSlots = remember(metricCards) { metricPressSlots(metricCards, metricPressGroup) }
 
     val listState = rememberLazyGridState()
     val metricsColumnState = rememberLazyGridState()
@@ -513,7 +548,7 @@ fun ExpressiveWeatherDetailsContent(
         itemsIndexed(
             items = metricCards,
             span = { _, item ->
-                if (item == WeatherCard.CloudCover || item == WeatherCard.Moon) {
+                if (item.isFullWidthMetric()) {
                     GridItemSpan(2)
                 } else {
                     GridItemSpan(1)
@@ -559,6 +594,7 @@ fun ExpressiveWeatherDetailsContent(
                         cascadeIndex = metricIndex % 2 + 1,
                     )
 
+                CompositionLocalProvider(LocalExpressivePressSlot provides metricPressSlots[item]) {
                 when (item) {
                     WeatherCard.UvIndex -> ExpressiveUvIndexCard(
                         uvIndex = weatherLocation.uvIndex,
@@ -671,6 +707,7 @@ fun ExpressiveWeatherDetailsContent(
                     )
 
                     WeatherCard.Hours, WeatherCard.FutureDays -> Unit
+                }
                 }
             }
         }

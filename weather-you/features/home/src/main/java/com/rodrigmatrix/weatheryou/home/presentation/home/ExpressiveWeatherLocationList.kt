@@ -1,6 +1,8 @@
 package com.rodrigmatrix.weatheryou.home.presentation.home
 
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePressGroupState
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
+import com.rodrigmatrix.weatheryou.components.expressive.rememberExpressivePressGroupState
 import android.content.res.Configuration
 import android.os.Build
 import android.view.HapticFeedbackConstants
@@ -63,7 +65,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -160,6 +161,7 @@ fun ExpressiveWeatherLocationList(
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val showSelection = adaptiveInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
     val listState = rememberLazyGridState()
+    val cardPressGroup = rememberExpressivePressGroupState()
     val reorderableLazyGridState = rememberReorderableLazyGridState(
         lazyGridState = listState,
         scrollThresholdPadding = WindowInsets.statusBars.asPaddingValues(),
@@ -206,6 +208,8 @@ fun ExpressiveWeatherLocationList(
                             weatherLocation = currentLocation,
                             isSelected = showSelection && selectedLocation == currentLocation,
                             isDragging = false,
+                            pressGroup = cardPressGroup,
+                            index = 0,
                             onClick = { onItemClick(currentLocation) },
                             alwaysStaticIcon = alwaysStaticIcons,
                             modifier = Modifier
@@ -245,6 +249,8 @@ fun ExpressiveWeatherLocationList(
                                 weatherLocation = item,
                                 isSelected = showSelection && selectedLocation == item,
                                 isDragging = isDragging,
+                                pressGroup = cardPressGroup,
+                                index = entranceIndex,
                                 onClick = { onItemClick(item) },
                                 alwaysStaticIcon = alwaysStaticIcons,
                                 modifier = Modifier
@@ -351,7 +357,7 @@ fun ExpressiveLocationHeader(
 }
 
 /**
- * Material 3 Expressive atmospheric location card with tactile spring press,
+ * Material 3 Expressive atmospheric location card that grows on press while its neighbours shrink,
  * corner-radius morph (28.dp -> 20.dp), drag lift (1.03x + elevated shadow),
  * live sky gradient, tabular temperature typography, and Lottie [WeatherIcon].
  */
@@ -364,20 +370,19 @@ fun ExpressiveWeatherLocationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     alwaysStaticIcon: Boolean = false,
+    pressGroup: ExpressivePressGroupState = rememberExpressivePressGroupState(),
+    index: Int = 0,
 ) {
     val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    pressGroup.TrackPress(index, interactionSource)
 
     val fastSpatial = WeatherYouExpressiveTokens.fastSpatialSpec<Float>()
     val fastSpatialDp = WeatherYouExpressiveTokens.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
 
-    val scale by animateFloatAsState(
-        targetValue = when {
-            isDragging -> 1.03f
-            isPressed -> 0.97f
-            else -> 1f
-        },
+    val dragScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.03f else 1f,
         animationSpec = fastSpatial,
         label = "locationCardScale",
     )
@@ -453,8 +458,10 @@ fun ExpressiveWeatherLocationCard(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                val neighbourPress = pressGroup.press(index - 1) + pressGroup.press(index + 1)
+                val pressScale = 1f + 0.025f * pressGroup.press(index) - 0.025f * neighbourPress
+                scaleX = dragScale * pressScale
+                scaleY = dragScale * pressScale
             }
             .semantics {
                 contentDescription =
@@ -607,11 +614,6 @@ private fun ExpressiveSwipeToDeleteContainer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (!enabled) {
-        Box(modifier = modifier) { content() }
-        return
-    }
-
     val density = LocalDensity.current
     val view = LocalView.current
     val revealWidthPx = with(density) { 104.dp.toPx() }
@@ -631,7 +633,11 @@ private fun ExpressiveSwipeToDeleteContainer(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp)),
+            // Clip only while swiping, so a pressed card can grow past its resting bounds.
+            .graphicsLayer {
+                shape = RoundedCornerShape(28.dp)
+                clip = animatedOffsetPx != 0f
+            },
     ) {
         // Revealed right-side crimson Delete action pill
         if (revealFraction > 0.02f) {
@@ -693,7 +699,9 @@ private fun ExpressiveSwipeToDeleteContainer(
                 .graphicsLayer {
                     translationX = animatedOffsetPx
                 }
-                .pointerInput(revealWidthPx) {
+                // Turn off only the gesture: swapping the layout would cancel the reorder drag.
+                .pointerInput(revealWidthPx, enabled) {
+                    if (!enabled) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragStart = {
                             isDragging = true
