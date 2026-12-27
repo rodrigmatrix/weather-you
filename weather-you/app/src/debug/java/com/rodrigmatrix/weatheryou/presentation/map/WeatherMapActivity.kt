@@ -27,7 +27,7 @@ import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationsUseCase
 import org.koin.android.ext.android.get
 import org.maplibre.android.MapLibre
 
-/** Prototype: animated weather maps that play one saved NOAA forecast. Debug builds only. */
+/** Animated weather maps that play the newest NOAA forecast. Debug builds only for now. */
 class WeatherMapActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {

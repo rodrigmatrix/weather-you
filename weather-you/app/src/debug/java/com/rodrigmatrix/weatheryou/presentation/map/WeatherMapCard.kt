@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.rodrigmatrix.weatheryou.presentation.map
 
 import android.app.ActivityOptions
@@ -20,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,6 +77,9 @@ import kotlin.coroutines.resume
 private const val CARD_ZOOM = 4.2
 private const val FRAME_MILLIS = 50L
 private const val HOURS_PER_SECOND = 1f
+private const val REFRESH_CHECK_MILLIS = 60_000L
+private const val RETRY_MILLIS = 5_000L
+private const val LIKELY_RAIN = 30.0
 
 /** Small live map of one city. Tapping it opens the full map on the same kind of weather. */
 @Composable
@@ -85,15 +92,9 @@ internal fun WeatherMapCard(location: WeatherLocation) {
     val colorMode = WeatherYouTheme.colorMode
     val place = remember(location) { location.toMapPlace(isMain = true) }
     var chosenLayer by rememberSaveable(location.id) { mutableStateOf<MapLayer?>(null) }
-    val suggestedLayer by produceState<MapLayer?>(null, place.latitude, place.longitude) {
-        // Rain on the way matters most. Otherwise wind always has something to show.
-        val rain = WeatherMapData.field(context, MapLayer.Precipitation)
-        val willRain = (0..SAMPLE_HOURS).any {
-            rain.valueAt(place.latitude, place.longitude, it.toFloat()) > MapValues.fromRain(0.2)
-        }
-        value = if (willRain) MapLayer.Precipitation else MapLayer.Wind
-    }
-    val layer = chosenLayer ?: suggestedLayer ?: MapLayer.Precipitation
+    // Rain on the way matters most. Otherwise wind always has something to show.
+    val willRain = location.hours.take(FORECAST_HOURS).any { it.precipitationProbability >= LIKELY_RAIN }
+    val layer = chosenLayer ?: if (willRain) MapLayer.Precipitation else MapLayer.Wind
     var bounds by remember { mutableStateOf(Rect.Zero) }
 
     ExpressiveWeatherCard(
@@ -130,11 +131,8 @@ internal fun WeatherMapCard(location: WeatherLocation) {
             },
         )
         Spacer(Modifier.height(12.dp))
-        if (suggestedLayer != null) {
-            MapPreview(place, layer, units, dark)
-        } else {
-            Spacer(Modifier.height(PreviewHeight))
-        }
+        MapPreview(place, layer, units, dark)
+
         Spacer(Modifier.height(12.dp))
         LayerPicker(
             selected = layer,
@@ -156,7 +154,21 @@ private val PreviewHeight = 220.dp
 private fun MapPreview(place: MapPlace, layer: MapLayer, units: MapUnits, dark: Boolean) {
     val context = LocalContext.current
     val animationsOn = rememberAnimationsOn()
-    val times = rememberMapTimes()
+    var field by remember { mutableStateOf<WeatherField?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(layer) {
+        failed = false
+        while (true) {
+            try {
+                field = WeatherMapData.field(context, layer)
+                failed = false
+            } catch (_: IOException) {
+                failed = field?.layer != layer
+            }
+            delay(if (failed) RETRY_MILLIS else REFRESH_CHECK_MILLIS)
+        }
+    }
+    val current = field?.takeIf { it.layer == layer }
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
@@ -171,53 +183,67 @@ private fun MapPreview(place: MapPlace, layer: MapLayer, units: MapUnits, dark: 
         }
         val background by produceState<MapBackground?>(null, place.latitude, place.longitude, widthDp, dark) {
             value = MapBackground.get(context, place, widthDp, heightDp, dark)
+            while (value == null) {
+                delay(RETRY_MILLIS)
+                value = MapBackground.get(context, place, widthDp, heightDp, dark)
+            }
         }
         var position by remember { mutableFloatStateOf(0f) }
 
         background?.let { Image(it.ground.asImageBitmap(), null, Modifier.fillMaxSize()) }
-        Crossfade(layer, label = "previewLayer") { shown ->
-            WeatherPicture(
-                place = place,
-                area = area,
-                layer = shown,
-                animate = animationsOn,
-                position = { position },
-                onPositionChange = { if (shown == layer) position = it },
-            )
+        Crossfade(field, label = "previewLayer") { shown ->
+            if (shown != null) {
+                WeatherPicture(
+                    place = place,
+                    area = area,
+                    field = shown,
+                    animate = animationsOn,
+                    position = { position },
+                    onPositionChange = { if (shown === field) position = it },
+                )
+            }
         }
         background?.let { Image(it.labels.asImageBitmap(), null, Modifier.fillMaxSize()) }
-        CityBubble(place, layer, units, { (position * 2).toInt() / 2f })
-        val shownTime = (position * 2).toInt() / 2f
-        MapPanel(CircleShape, Modifier.align(Alignment.TopStart).padding(8.dp)) {
-            Text(
-                times.time(shownTime),
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            )
+        if (current != null) {
+            val shownTime = (position * 2).toInt() / 2f
+            val times = rememberMapTimes(current.startEpochHour)
+            CityBubble(place, current, units, shownTime)
+            MapPanel(CircleShape, Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                Text(
+                    times.time(shownTime),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        } else if (failed) {
+            MapPanel(RoundedCornerShape(16.dp), Modifier.align(Alignment.Center).padding(16.dp)) {
+                Text(
+                    stringResource(R.string.weather_map_error),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        } else {
+            ContainedLoadingIndicator(Modifier.align(Alignment.Center))
         }
     }
 }
-
-/** The weather of [layer] over [area], playing through the forecast while the card is on screen. */
+/** The weather of [field] over [area], playing through the forecast while the card is on screen. */
 @Composable
 private fun WeatherPicture(
     place: MapPlace,
     area: MapArea,
-    layer: MapLayer,
+    field: WeatherField,
     animate: Boolean,
     position: () -> Float,
     onPositionChange: (Float) -> Unit,
 ) {
-    val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var field by remember { mutableStateOf<WeatherField?>(null) }
     var picture by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(area, layer) {
-        val loaded = WeatherMapData.field(context, layer)
+    LaunchedEffect(area, field) {
         val window = withContext(Dispatchers.Default) {
-            WeatherWindow.create(loaded, area, longSide = 360)
+            WeatherWindow.create(field, area, longSide = 360)
         }
-        field = loaded
         var next = 0
         val bitmaps = List(2) { createBitmap(window.width, window.height) }
         suspend fun draw() {
@@ -232,7 +258,7 @@ private fun WeatherPicture(
             while (true) {
                 delay(FRAME_MILLIS)
                 val moved = position() + HOURS_PER_SECOND * FRAME_MILLIS / 1000f
-                onPositionChange(if (moved >= SAMPLE_HOURS) 0f else moved)
+                onPositionChange(if (moved >= FORECAST_HOURS) 0f else moved)
                 draw()
             }
         }
@@ -241,19 +267,16 @@ private fun WeatherPicture(
         picture?.let {
             Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         }
-        val loaded = field
-        if (loaded != null && layer == MapLayer.Wind) {
-            WindStreaks(loaded, { area }, position, animate, Modifier.fillMaxSize(), listOf(place), 330)
+        if (field.layer == MapLayer.Wind) {
+            WindStreaks(field, { area }, position, animate, Modifier.fillMaxSize(), listOf(place), 330)
         }
     }
 }
 
 @Composable
-private fun CityBubble(place: MapPlace, layer: MapLayer, units: MapUnits, position: () -> Float) {
+private fun CityBubble(place: MapPlace, field: WeatherField, units: MapUnits, position: Float) {
     val context = LocalContext.current
-    val field by produceState<WeatherField?>(null, layer) { value = WeatherMapData.field(context, layer) }
-    val shownField = field ?: return
-    val bubble = PlaceBubble.of(place, shownField, position(), units)
+    val bubble = PlaceBubble.of(place, field, position, units)
     val image = remember(bubble) { bubble.draw(context, isMain = true) }
     val height = with(LocalDensity.current) { image.height.toDp() }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

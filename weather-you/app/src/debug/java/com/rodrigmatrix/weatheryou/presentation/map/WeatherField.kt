@@ -1,21 +1,12 @@
 package com.rodrigmatrix.weatheryou.presentation.map
 
-import android.content.Context
-import android.content.res.AssetManager
-import android.graphics.BitmapFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import java.lang.ref.SoftReference
 import kotlin.math.floor
 
-/** First hour of the bundled NOAA sample: 27 December 2026, 00:00 UTC. */
-internal const val SAMPLE_START_EPOCH_SECONDS = 1_798_329_600L
-internal const val SAMPLE_HOURS = 12
+/** How far ahead the maps look. */
+internal const val FORECAST_HOURS = 12
 
 /** A worldwide grid of values from 0 to 255, starting at 180 degrees west and 90 degrees north. */
-internal class WeatherGrid(val columns: Int, val rows: Int, private val values: ByteArray) {
+internal class WeatherGrid(val columns: Int, val rows: Int, val values: ByteArray) {
     val cellsPerDegree = columns / 360.0
 
     fun raw(column: Int, row: Int): Int =
@@ -43,14 +34,21 @@ internal class VectorFrames(val x: List<WeatherGrid>, val y: List<WeatherGrid>)
 internal class WeatherField(
     val layer: MapLayer,
     val frames: List<WeatherGrid>,
+    /** Current hour, where position 0 is. In hours since 1970. */
+    val startEpochHour: Long,
+    /** How many hours before [startEpochHour] the first frame is. */
+    private val leadHours: Int,
+    val run: ForecastRun,
     /** How far rain travels until the next frame, used to push it along instead of only fading. */
     val travel: VectorFrames? = null,
     /** Wind direction and strength, used for the moving streaks. */
     val wind: VectorFrames? = null,
 ) {
-    fun frame(position: Float) = (position / layer.hoursPerFrame).toInt().coerceIn(0, frames.size - 2)
+    fun frame(position: Float) =
+        ((position + leadHours) / layer.hoursPerFrame).toInt().coerceIn(0, frames.size - 2)
 
-    fun progress(position: Float) = (position / layer.hoursPerFrame - frame(position)).coerceIn(0f, 1f)
+    fun progress(position: Float) =
+        ((position + leadHours) / layer.hoursPerFrame - frame(position)).coerceIn(0f, 1f)
 
     fun valueAt(latitude: Double, longitude: Double, position: Float): Float =
         frames.valueAt(MapArea.x(longitude), MapArea.y(latitude), position)
@@ -72,51 +70,6 @@ internal class WeatherField(
     companion object {
         const val VECTOR_ZERO = 128f
         const val TRAVEL_SCALE = 10f
-        private const val WIND_SCALE = 3f
-    }
-}
-
-/** Loads the bundled sample. A live version would download the same pictures instead. */
-internal object WeatherMapData {
-    private val mutex = Mutex()
-    private val cache = mutableMapOf<MapLayer, SoftReference<WeatherField>>()
-
-    suspend fun field(context: Context, layer: MapLayer): WeatherField = mutex.withLock {
-        cache[layer]?.get() ?: withContext(Dispatchers.IO) {
-            load(context.applicationContext.assets, layer)
-        }.also { cache[layer] = SoftReference(it) }
-    }
-
-    private fun load(assets: AssetManager, layer: MapLayer): WeatherField {
-        val pictures = List(SAMPLE_HOURS / layer.hoursPerFrame + 1) { assets.picture(layer.assetName, it) }
-        return when (layer) {
-            MapLayer.Wind -> WeatherField(
-                layer = layer,
-                frames = pictures.map { it.channel(0) },
-                wind = VectorFrames(pictures.map { it.channel(16) }, pictures.map { it.channel(8) }),
-            )
-            MapLayer.Precipitation -> {
-                val travel = List(SAMPLE_HOURS) { assets.picture("flow", it) }
-                WeatherField(
-                    layer = layer,
-                    frames = pictures.map { it.channel(0) },
-                    travel = VectorFrames(travel.map { it.channel(16) }, travel.map { it.channel(8) }),
-                )
-            }
-            else -> WeatherField(layer, pictures.map { it.channel(0) })
-        }
-    }
-
-    private class Picture(val width: Int, val height: Int, val pixels: IntArray) {
-        fun channel(shift: Int) =
-            WeatherGrid(width, height, ByteArray(pixels.size) { (pixels[it] shr shift).toByte() })
-    }
-
-    private fun AssetManager.picture(name: String, index: Int): Picture {
-        val path = "weather_map/${name}_${index.toString().padStart(2, '0')}.png"
-        val bitmap = open(path).use(BitmapFactory::decodeStream)
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        return Picture(bitmap.width, bitmap.height, pixels).also { bitmap.recycle() }
+        const val WIND_SCALE = 3f
     }
 }

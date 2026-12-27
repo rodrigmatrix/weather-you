@@ -61,6 +61,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.rodrigmatrix.weatheryou.R
+import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -72,6 +73,7 @@ import java.io.IOException
 private const val LOOP_SECONDS = 12f
 private const val SHORT_LOOP_SECONDS = 7f
 private const val END_HOLD_SECONDS = 0.8f
+private const val REFRESH_CHECK_MILLIS = 60_000L
 
 @Composable
 internal fun WeatherMapScreen(
@@ -87,13 +89,16 @@ internal fun WeatherMapScreen(
     val animationsOn = rememberAnimationsOn()
     val savedCamera = rememberSaveable { mutableStateOf<CameraPosition?>(null) }
     var layer by rememberSaveable { mutableStateOf(initialLayer) }
-    var rangeHours by rememberSaveable { mutableIntStateOf(SAMPLE_HOURS) }
+    var rangeHours by rememberSaveable { mutableIntStateOf(FORECAST_HOURS) }
     var position by rememberSaveable { mutableFloatStateOf(0f) }
     var playing by rememberSaveable { mutableStateOf(animationsOn) }
     var controller by remember { mutableStateOf<WeatherMapController?>(null) }
     var field by remember { mutableStateOf<WeatherField?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    val times = rememberMapTimes(
+        field?.startEpochHour ?: (System.currentTimeMillis() / ForecastRun.MILLIS_PER_HOUR),
+    )
     val background = Color(if (dark) 0xFF4A4D50 else 0xFFEDEFEC)
 
     val mapView = remember {
@@ -116,8 +121,21 @@ internal fun WeatherMapScreen(
         ).apply { onCreate(null as Bundle?) }
     }
     MapLifecycle(mapView)
-    LaunchedEffect(layer) { field = WeatherMapData.field(context, layer) }
+    LaunchedEffect(layer, attempt) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                try {
+                    field = WeatherMapData.field(context, layer)
+                } catch (_: IOException) {
+                    if (field?.layer != layer) failed = true
+                }
+                // Moves on with the clock, and picks up a new forecast when there is one.
+                delay(REFRESH_CHECK_MILLIS)
+            }
+        }
+    }
     LaunchedEffect(attempt) {
+        if (controller != null) return@LaunchedEffect
         val style = try {
             MapStyle.json(dark)
         } catch (_: IOException) {
@@ -142,6 +160,7 @@ internal fun WeatherMapScreen(
         }
     }
     val currentPlaying by rememberUpdatedState(playing)
+    val currentLayer by rememberUpdatedState(layer)
     LaunchedEffect(controller) {
         val activeController = controller ?: return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -151,7 +170,7 @@ internal fun WeatherMapScreen(
                 val now = withFrameNanos { it }
                 val seconds = ((now - last) / 1_000_000_000f).coerceAtMost(0.1f)
                 last = now
-                if (currentPlaying && activeController.shownLayer != null) {
+                if (currentPlaying && activeController.shownLayer == currentLayer) {
                     if (position >= rangeHours) {
                         held += seconds
                         if (held >= END_HOLD_SECONDS) {
@@ -159,7 +178,7 @@ internal fun WeatherMapScreen(
                             position = 0f
                         }
                     } else {
-                        val loop = if (rangeHours == SAMPLE_HOURS) LOOP_SECONDS else SHORT_LOOP_SECONDS
+                        val loop = if (rangeHours == FORECAST_HOURS) LOOP_SECONDS else SHORT_LOOP_SECONDS
                         position = (position + seconds * rangeHours / loop).coerceAtMost(rangeHours.toFloat())
                     }
                 }
@@ -170,6 +189,10 @@ internal fun WeatherMapScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize().background(background)) {
         val isWide = maxWidth >= 600.dp
+        val onLayerChange = { chosen: MapLayer ->
+            if (controller != null) failed = false
+            layer = chosen
+        }
         // Narrow enough to leave the city in the middle of a short window uncovered.
         val panelWidth = if (isWide && maxHeight < 480.dp) 380.dp else 480.dp
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
@@ -233,7 +256,7 @@ internal fun WeatherMapScreen(
             if (isWide) {
                 // Room beside the buttons, so the map keeps its height on short windows.
                 MapPanel(CircleShape, Modifier.align(Alignment.TopCenter).widthIn(max = 380.dp)) {
-                    LayerPicker(layer, { layer = it }, Modifier.padding(6.dp))
+                    LayerPicker(layer, onLayerChange, Modifier.padding(6.dp))
                 }
             }
             MapPanel(
@@ -245,10 +268,11 @@ internal fun WeatherMapScreen(
             ) {
                 Column(Modifier.padding(16.dp)) {
                     if (!isWide) {
-                        LayerPicker(layer, { layer = it })
+                        LayerPicker(layer, onLayerChange)
                         Spacer(Modifier.height(14.dp))
                     }
                     ForecastPlayer(
+                        times = times,
                         position = { position },
                         rangeHours = rangeHours,
                         playing = playing,
@@ -269,6 +293,7 @@ internal fun WeatherMapScreen(
                             } else {
                                 R.string.weather_map_credits
                             },
+                            field?.takeIf { it.layer == layer }?.let { times.issued(it.run) } ?: "\u2026",
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

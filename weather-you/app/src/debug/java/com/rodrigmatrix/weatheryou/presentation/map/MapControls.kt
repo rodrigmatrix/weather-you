@@ -140,7 +140,7 @@ internal fun LayerPicker(
     }
 }
 
-/** How much of the forecast plays: a slow look at the next hours or the whole sample. */
+/** How much of the forecast plays: a slow look at the next hours or the whole period. */
 @Composable
 internal fun RangePicker(hours: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -190,11 +190,12 @@ private fun ConnectedToggle(
     )
 }
 
-internal val MapRanges = listOf(3, SAMPLE_HOURS)
+internal val MapRanges = listOf(3, FORECAST_HOURS)
 
 /** Play button, moment, range filter and a timeline that ripples while the forecast plays. */
 @Composable
 internal fun ForecastPlayer(
+    times: MapTimes,
     position: () -> Float,
     rangeHours: Int,
     playing: Boolean,
@@ -203,7 +204,6 @@ internal fun ForecastPlayer(
     onRangeChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val times = rememberMapTimes()
     // Steps of ten minutes, so the text does not change on every frame.
     val shownTime by remember { derivedStateOf { (position() * 6).toInt() / 6f } }
     Column(modifier) {
@@ -250,7 +250,7 @@ internal fun ForecastPlayer(
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             for (hour in 0..rangeHours step if (rangeHours > 6) 3 else 1) {
                 Text(
-                    times.hour(hour.toFloat()),
+                    if (hour == 0) stringResource(R.string.weather_map_now) else times.hour(hour.toFloat()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -365,8 +365,8 @@ private fun legendScale(layer: MapLayer, units: MapUnits): LegendScale = when (l
     )
 }
 
-/** Formats moments of the sample in the time zone and clock style of the phone. */
-internal class MapTimes(locale: Locale, is24Hour: Boolean) {
+/** Formats moments of the forecast in the time zone and clock style of the phone. */
+internal class MapTimes(locale: Locale, is24Hour: Boolean, private val startEpochHour: Long) {
     private val dayFormat = format(locale, "EEEdMMM")
     private val timeFormat = format(locale, if (is24Hour) "Hmm" else "hmma")
     private val hourFormat = format(locale, if (is24Hour) "Hmm" else "ha")
@@ -377,16 +377,21 @@ internal class MapTimes(locale: Locale, is24Hour: Boolean) {
 
     fun hour(position: Float): String = hourFormat.format(date(position))
 
+    /** When NOAA started calculating the forecast. */
+    fun issued(run: ForecastRun): String = hourAndDay(Date(run.epochHour * ForecastRun.MILLIS_PER_HOUR))
+
+    private fun hourAndDay(date: Date) = dayFormat.format(date) + ", " + hourFormat.format(date)
+
     private fun date(position: Float) =
-        Date(SAMPLE_START_EPOCH_SECONDS * 1000 + (position * 60).toLong() * 60_000L)
+        Date(startEpochHour * ForecastRun.MILLIS_PER_HOUR + (position * 60).toLong() * 60_000L)
 
     private fun format(locale: Locale, skeleton: String) =
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 }
 
 @Composable
-internal fun rememberMapTimes(): MapTimes {
+internal fun rememberMapTimes(startEpochHour: Long): MapTimes {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
-    return remember(locale) { MapTimes(locale, DateFormat.is24HourFormat(context)) }
+    return remember(locale, startEpochHour) { MapTimes(locale, DateFormat.is24HourFormat(context), startEpochHour) }
 }

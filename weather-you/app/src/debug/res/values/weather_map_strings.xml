@@ -5,7 +5,7 @@
     <string name="weather_map_card_temperature">Temperature map</string>
     <string name="weather_map_card_wind">Wind map</string>
     <string name="weather_map_card_air_quality">Air quality map</string>
-    <string name="weather_map_card_credits">Saved sample, not live · NOAA · © OpenStreetMap</string>
+    <string name="weather_map_card_credits">NOAA forecast · © OpenStreetMap</string>
     <string name="weather_map_precipitation">Precipitation</string>
     <string name="weather_map_temperature">Temperature</string>
     <string name="weather_map_wind">Wind</string>
@@ -24,8 +24,9 @@
     <string name="weather_map_time">Forecast time</string>
     <string name="weather_map_range">%1$dh</string>
     <string name="weather_map_range_description">Next %1$d hours</string>
+    <string name="weather_map_now">Now</string>
     <string name="weather_map_error">The map could not load. Check your connection.</string>
     <string name="weather_map_retry">Try again</string>
-    <string name="weather_map_credits">Saved sample, not live · Weather: NOAA GFS · Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap</string>
-    <string name="weather_map_credits_air">Saved sample, not live · Fine particles only: NOAA GEFS · Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap</string>
+    <string name="weather_map_credits">NOAA GFS forecast from %1$s · Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap</string>
+    <string name="weather_map_credits_air">Fine particles only, NOAA GEFS forecast from %1$s · Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap</string>
 </resources>

@@ -57,6 +57,7 @@ internal object MapStyle {
             when {
                 id == "background" -> paint.put("background-color", ground)
                 id == "water" -> paint.put("fill-color", water)
+                id.startsWith("waterway") -> paint.put("line-color", water)
                 roads.any(id::startsWith) -> layer.put("minzoom", 7)
                 id.startsWith("boundary") -> {
                     if (!hasCoastline) {
