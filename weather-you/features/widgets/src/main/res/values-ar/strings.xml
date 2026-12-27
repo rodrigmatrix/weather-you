@@ -38,4 +38,9 @@
     <string name="widget_shape_description">درجة الحرارة في شكل معبّر</string>
     <string name="widget_tomorrow_name">غداً</string>
     <string name="widget_tomorrow_description">هل غداً أدفأ أم أبرد من اليوم؟</string>
+    <string name="widget_sun_description">موعد الشروق أو الغروب التالي</string>
+    <string name="widget_wind_description">السرعة والاتجاه والهبّات</string>
+    <string name="widget_uv_description">مدى قوة الشمس الآن</string>
+    <string name="widget_moon_description">قمر الليلة</string>
+    <string name="widget_shape_number">الشكل %1$d</string>
 </resources>

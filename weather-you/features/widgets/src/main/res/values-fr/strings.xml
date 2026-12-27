@@ -38,4 +38,9 @@
     <string name="widget_shape_description">La température dans une forme expressive</string>
     <string name="widget_tomorrow_name">Demain</string>
     <string name="widget_tomorrow_description">Fera-t-il plus chaud ou plus frais demain ?</string>
+    <string name="widget_sun_description">Prochain lever ou coucher du soleil</string>
+    <string name="widget_wind_description">Vitesse, direction et rafales</string>
+    <string name="widget_uv_description">La force du soleil en ce moment</string>
+    <string name="widget_moon_description">La lune de ce soir</string>
+    <string name="widget_shape_number">Forme %1$d</string>
 </resources>

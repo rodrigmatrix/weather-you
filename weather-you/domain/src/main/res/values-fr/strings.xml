@@ -153,4 +153,15 @@
     <string name="nav_all_locations">Tous les lieux</string>
     <string name="nav_change_location">Changer de lieu</string>
     <string name="nav_search_city">Rechercher une ville</string>
+    <string name="moon">Lune</string>
+    <string name="moonrise">Lever de lune</string>
+    <string name="gusts">Rafales</string>
+    <string name="moon_phase_new">Nouvelle lune</string>
+    <string name="moon_phase_waxing_crescent">Premier croissant</string>
+    <string name="moon_phase_first_quarter">Premier quartier</string>
+    <string name="moon_phase_waxing_gibbous">Gibbeuse croissante</string>
+    <string name="moon_phase_full">Pleine lune</string>
+    <string name="moon_phase_waning_gibbous">Gibbeuse décroissante</string>
+    <string name="moon_phase_third_quarter">Dernier quartier</string>
+    <string name="moon_phase_waning_crescent">Dernier croissant</string>
 </resources>

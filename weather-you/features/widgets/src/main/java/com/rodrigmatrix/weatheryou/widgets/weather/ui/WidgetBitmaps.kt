@@ -3,12 +3,17 @@ package com.rodrigmatrix.weatheryou.widgets.weather.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Shader
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.toPath
+import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -31,10 +36,9 @@ internal fun skyBitmap(colors: List<Color>, width: Int, height: Int, radius: Flo
     return bitmap
 }
 
-/** The scalloped shape of the city bubbles on the maps. White when [colors] is null, ready to be tinted. */
-internal fun cookieBitmap(size: Int, colors: List<Color>?): Bitmap {
-    val bitmap = createBitmap(size.coerceAtLeast(1), size.coerceAtLeast(1))
-    val center = bitmap.width / 2f
+/** The scalloped shape of the city bubbles on the maps. */
+private fun cookiePath(size: Float): Path {
+    val center = size / 2f
     val radius = center / (1 + COOKIE_DEPTH)
     val path = Path()
     for (degree in 0 until 360) {
@@ -45,9 +49,31 @@ internal fun cookieBitmap(size: Int, colors: List<Color>?): Bitmap {
         if (degree == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
     path.close()
+    return path
+}
+
+/** Fills [size] as far as the shape allows and centers it. */
+private fun polygonPath(polygon: RoundedPolygon, size: Float): Path {
+    val path = polygon.toPath(Path())
+    val bounds = RectF().also { path.computeBounds(it, true) }
+    val scale = size / maxOf(bounds.width(), bounds.height())
+    path.transform(
+        Matrix().apply {
+            setTranslate(-bounds.centerX(), -bounds.centerY())
+            postScale(scale, scale)
+            postTranslate(size / 2, size / 2)
+        },
+    )
+    return path
+}
+
+/** The outline of the shape widget. White when [colors] is null, ready to be tinted. */
+fun shapeBitmap(shape: WidgetShape, size: Int, colors: List<Color>? = null): Bitmap {
+    val bitmap = createBitmap(size.coerceAtLeast(1), size.coerceAtLeast(1))
+    val side = bitmap.width.toFloat()
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    if (colors == null) paint.color = android.graphics.Color.WHITE else paint.vertical(colors, bitmap.height.toFloat())
-    Canvas(bitmap).drawPath(path, paint)
+    if (colors == null) paint.color = android.graphics.Color.WHITE else paint.vertical(colors, side)
+    Canvas(bitmap).drawPath(shape.polygon?.let { polygonPath(it, side) } ?: cookiePath(side), paint)
     return bitmap
 }
 

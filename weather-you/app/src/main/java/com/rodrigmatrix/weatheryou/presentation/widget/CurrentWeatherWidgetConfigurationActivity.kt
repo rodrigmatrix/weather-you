@@ -46,11 +46,14 @@ class CurrentWeatherWidgetConfigurationActivity : AppCompatActivity() {
                             setResult(RESULT_CANCELED, resultValue)
                             finish()
                         },
-                        onConfigurationComplete = { look ->
+                        onConfigurationComplete = { look, shape ->
                             val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                             lifecycleScope.launch {
                                 runCatching {
                                     WeatherWidgets.setLook(this@CurrentWeatherWidgetConfigurationActivity, widgetId, look)
+                                    if (shape != null) {
+                                        WeatherWidgets.setShape(this@CurrentWeatherWidgetConfigurationActivity, widgetId, shape)
+                                    }
                                     WeatherWidgets.updateAll(this@CurrentWeatherWidgetConfigurationActivity)
                                 }
                                 setResult(RESULT_OK, resultValue)

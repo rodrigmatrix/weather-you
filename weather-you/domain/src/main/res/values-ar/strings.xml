@@ -153,4 +153,15 @@
     <string name="nav_all_locations">كل المواقع</string>
     <string name="nav_change_location">تغيير الموقع</string>
     <string name="nav_search_city">ابحث عن مدينة</string>
+    <string name="moon">القمر</string>
+    <string name="moonrise">شروق القمر</string>
+    <string name="gusts">هبات</string>
+    <string name="moon_phase_new">محاق</string>
+    <string name="moon_phase_waxing_crescent">هلال متزايد</string>
+    <string name="moon_phase_first_quarter">تربيع أول</string>
+    <string name="moon_phase_waxing_gibbous">أحدب متزايد</string>
+    <string name="moon_phase_full">بدر</string>
+    <string name="moon_phase_waning_gibbous">أحدب متناقص</string>
+    <string name="moon_phase_third_quarter">تربيع أخير</string>
+    <string name="moon_phase_waning_crescent">هلال متناقص</string>
 </resources>

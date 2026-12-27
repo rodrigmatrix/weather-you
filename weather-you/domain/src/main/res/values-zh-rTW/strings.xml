@@ -153,4 +153,15 @@
     <string name="nav_all_locations">所有地點</string>
     <string name="nav_change_location">切換地點</string>
     <string name="nav_search_city">搜尋城市</string>
+    <string name="moon">月亮</string>
+    <string name="moonrise">月出</string>
+    <string name="gusts">陣風</string>
+    <string name="moon_phase_new">新月</string>
+    <string name="moon_phase_waxing_crescent">眉月</string>
+    <string name="moon_phase_first_quarter">上弦月</string>
+    <string name="moon_phase_waxing_gibbous">盈凸月</string>
+    <string name="moon_phase_full">滿月</string>
+    <string name="moon_phase_waning_gibbous">虧凸月</string>
+    <string name="moon_phase_third_quarter">下弦月</string>
+    <string name="moon_phase_waning_crescent">殘月</string>
 </resources>

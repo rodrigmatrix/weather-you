@@ -38,4 +38,9 @@
     <string name="widget_shape_description">個性的な形で気温を表示</string>
     <string name="widget_tomorrow_name">明日</string>
     <string name="widget_tomorrow_description">明日は今日より暖かい？涼しい？</string>
+    <string name="widget_sun_description">次の日の出・日の入り</string>
+    <string name="widget_wind_description">風速、風向、突風</string>
+    <string name="widget_uv_description">今の紫外線の強さ</string>
+    <string name="widget_moon_description">今夜の月</string>
+    <string name="widget_shape_number">シェイプ %1$d</string>
 </resources>

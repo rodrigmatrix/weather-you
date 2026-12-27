@@ -38,4 +38,9 @@
     <string name="widget_shape_description">以獨特造型顯示溫度</string>
     <string name="widget_tomorrow_name">明天</string>
     <string name="widget_tomorrow_description">明天比今天更暖還是更涼？</string>
+    <string name="widget_sun_description">下一次日出或日落</string>
+    <string name="widget_wind_description">風速、風向與陣風</string>
+    <string name="widget_uv_description">目前的紫外線強度</string>
+    <string name="widget_moon_description">今晚的月亮</string>
+    <string name="widget_shape_number">形狀 %1$d</string>
 </resources>

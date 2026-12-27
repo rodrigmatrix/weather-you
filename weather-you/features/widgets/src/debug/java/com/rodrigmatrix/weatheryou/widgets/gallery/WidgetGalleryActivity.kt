@@ -3,6 +3,8 @@
 package com.rodrigmatrix.weatheryou.widgets.gallery
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -12,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceTheme
@@ -21,15 +24,21 @@ import androidx.glance.appwidget.GlanceRemoteViews
 import com.rodrigmatrix.weatheryou.components.preview.PreviewFutureDaysForecast
 import com.rodrigmatrix.weatheryou.components.preview.PreviewHourlyForecast
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherLocation
+import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
+import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.ForecastContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.LocalWidgetColors
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.RainContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.ShapeContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.TomorrowContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.WindContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.UvContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.SunContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.MoonContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.WidgetBackground
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.WidgetColors
 import kotlinx.coroutines.MainScope
@@ -42,7 +51,8 @@ import kotlin.math.roundToInt
 /**
  * Debug builds only: every widget at many sizes with made-up weather.
  * adb shell am start -n <package>/com.rodrigmatrix.weatheryou.widgets.gallery.WidgetGalleryActivity
- *   --es scene day|warm|cool --es look Sky|Wallpaper --es page forecast|small|extra
+ *   --es scene day|warm|cool --es look Sky|Wallpaper --es page forecast|small|extra|new|shapes
+ * Add --es pin Shape|Sun|Wind|Uv|Moon|Rain|Tomorrow to put the real widget on the home screen.
  */
 class WidgetGalleryActivity : Activity() {
 
@@ -51,6 +61,10 @@ class WidgetGalleryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        intent.getStringExtra("pin")?.let { widget ->
+            AppWidgetManager.getInstance(this)
+                .requestPinAppWidget(ComponentName(this, "com.rodrigmatrix.weatheryou.widgets.weather.${widget}WidgetReceiver"), null, null)
+        }
         val look = WidgetLook.valueOf(intent.getStringExtra("look") ?: "Sky")
         val weather = scene(intent.getStringExtra("scene") ?: "day")
         val column = LinearLayout(this).apply {
@@ -77,6 +91,15 @@ class WidgetGalleryActivity : Activity() {
                 listOf(DpSize(370.dp, 180.dp) to { TomorrowContent(weather) }),
                 listOf(DpSize(270.dp, 70.dp) to { TomorrowContent(weather) }),
             )
+            "new" -> {
+                val all = listOf<@Composable () -> Unit>(
+                    { SunContent(weather) }, { WindContent(weather) }, { UvContent(weather) }, { MoonContent(weather) },
+                )
+                all.chunked(2).map { pair -> pair.map { DpSize(176.dp, 176.dp) to it } } +
+                    all.chunked(2).map { pair -> pair.map { DpSize(176.dp, 76.dp) to it } } +
+                    all.map { listOf(DpSize(330.dp, 130.dp) to it) }
+            }
+            "shapes" -> emptyList()
             else -> listOf(
                 listOf(DpSize(370.dp, 176.dp) to forecast),
                 listOf(DpSize(270.dp, 130.dp) to forecast),
@@ -93,12 +116,20 @@ class WidgetGalleryActivity : Activity() {
             if (intent.getStringExtra("page") == "extra") {
                 val line = LinearLayout(this@WidgetGalleryActivity)
                 column.addView(line)
-                listOf(176.dp, 90.dp).forEach { side ->
-                    line.show(DpSize(side, side), weather, look, { ShapeContent(weather, look, action {}) }, hasBackground = false)
+                listOf(176.dp, 90.dp).forEach { side -> line.showShape(side, weather, look, WidgetShape.Cookie) }
+            }
+            if (intent.getStringExtra("page") == "shapes") {
+                WidgetShape.entries.chunked(3).forEach { shapes ->
+                    val line = LinearLayout(this@WidgetGalleryActivity).apply { gravity = Gravity.CENTER }
+                    column.addView(line)
+                    shapes.forEach { line.showShape(120.dp, weather, look, it) }
                 }
             }
         }
     }
+
+    private suspend fun LinearLayout.showShape(side: Dp, weather: WeatherLocation, look: WidgetLook, shape: WidgetShape) =
+        show(DpSize(side, side), weather, look, { ShapeContent(weather, look, shape, action {}) }, hasBackground = false)
 
     private suspend fun LinearLayout.show(
         size: DpSize,
@@ -140,7 +171,10 @@ class WidgetGalleryActivity : Activity() {
             WeatherCondition.Cloudy, WeatherCondition.Clear, WeatherCondition.Snow,
         )
         return PreviewWeatherLocation.copy(
-            name = "New York",
+            name = if (name == "warm") "Los Angeles" else "New York",
+            windSpeed = 14.0,
+            windDirection = 315.0,
+            windGust = 26.0,
             isCurrentLocation = false,
             timeZone = zone.id,
             isDaylight = isDay,
@@ -166,6 +200,9 @@ class WidgetGalleryActivity : Activity() {
             days = highs.mapIndexed { index, high ->
                 sampleDay.copy(
                     dateTime = start.withTimeAtStartOfDay().plusDays(index),
+                    sunrise = start.plusDays(index).withTime(6, 42, 0, 0),
+                    sunset = start.plusDays(index).withTime(18, 15, 0, 0),
+                    moonPhase = MoonPhase.WaxingGibbous,
                     weatherCondition = skies[index],
                     maxTemperature = high.toDouble(),
                     minTemperature = (high - 7 - index % 4 * 2).toDouble(),

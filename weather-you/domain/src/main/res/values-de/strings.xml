@@ -153,4 +153,15 @@
     <string name="nav_all_locations">Alle Standorte</string>
     <string name="nav_change_location">Standort wechseln</string>
     <string name="nav_search_city">Stadt suchen</string>
+    <string name="moon">Mond</string>
+    <string name="moonrise">Mondaufgang</string>
+    <string name="gusts">Böen</string>
+    <string name="moon_phase_new">Neumond</string>
+    <string name="moon_phase_waxing_crescent">Zunehmende Sichel</string>
+    <string name="moon_phase_first_quarter">Erstes Viertel</string>
+    <string name="moon_phase_waxing_gibbous">Zunehmender Mond</string>
+    <string name="moon_phase_full">Vollmond</string>
+    <string name="moon_phase_waning_gibbous">Abnehmender Mond</string>
+    <string name="moon_phase_third_quarter">Letztes Viertel</string>
+    <string name="moon_phase_waning_crescent">Abnehmende Sichel</string>
 </resources>

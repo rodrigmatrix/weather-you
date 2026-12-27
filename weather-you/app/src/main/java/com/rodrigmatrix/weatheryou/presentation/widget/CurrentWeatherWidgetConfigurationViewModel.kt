@@ -8,6 +8,7 @@ import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetWidgetTemperatureUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.SetWidgetLocationUseCase
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
+import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -58,6 +59,8 @@ class CurrentWeatherWidgetConfigurationViewModel(
     }
 
     fun selectLook(look: WidgetLook) = setState { it.copy(look = look) }
+
+    fun selectShape(shape: WidgetShape?) = setState { it.copy(shape = shape) }
 
     fun save(widgetId: String) {
         val weatherLocation = viewState.value.selectedLocation

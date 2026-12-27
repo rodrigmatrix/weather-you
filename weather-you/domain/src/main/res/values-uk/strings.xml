@@ -152,4 +152,15 @@
     <string name="nav_all_locations">Усі місця</string>
     <string name="nav_change_location">Змінити місце</string>
     <string name="nav_search_city">Знайти місто</string>
+    <string name="moon">Місяць</string>
+    <string name="moonrise">Схід місяця</string>
+    <string name="gusts">Пориви</string>
+    <string name="moon_phase_new">Новий місяць</string>
+    <string name="moon_phase_waxing_crescent">Молодий місяць</string>
+    <string name="moon_phase_first_quarter">Перша чверть</string>
+    <string name="moon_phase_waxing_gibbous">Зростаючий місяць</string>
+    <string name="moon_phase_full">Повний місяць</string>
+    <string name="moon_phase_waning_gibbous">Спадаючий місяць</string>
+    <string name="moon_phase_third_quarter">Остання чверть</string>
+    <string name="moon_phase_waning_crescent">Старий місяць</string>
 </resources>

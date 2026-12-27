@@ -89,3 +89,34 @@ internal fun WeatherLocation.todayHigh(now: DateTime): Double =
 
 internal fun WeatherLocation.todayLow(now: DateTime): Double =
     days.find { it.dateTime.toLocalDate() == now.toLocalDate() }?.minTemperature ?: lowestTemperature
+
+/**
+ * The next time the sun rises or sets.
+ *
+ * @property other the rise or set of the same day that is not next
+ * @property progress how far the sun is from rise to set, or null at night
+ */
+internal data class SunEvent(val isSunrise: Boolean, val time: DateTime, val other: DateTime, val progress: Float?)
+
+/** Compares times of day, because stored weather can be from an earlier day. */
+internal fun WeatherLocation.nextSunEvent(now: DateTime): SunEvent {
+    val today = days.find { it.dateTime.toLocalDate() == now.toLocalDate() }
+    val rise = today?.sunrise ?: sunrise
+    val set = today?.sunset ?: sunset
+    val millis = now.toLocalTime().millisOfDay
+    val riseMillis = rise.toLocalTime().millisOfDay
+    val setMillis = set.toLocalTime().millisOfDay
+    return when {
+        millis < riseMillis -> SunEvent(isSunrise = true, time = rise, other = set, progress = null)
+        millis < setMillis -> SunEvent(
+            isSunrise = false,
+            time = set,
+            other = rise,
+            progress = (millis - riseMillis).toFloat() / (setMillis - riseMillis),
+        )
+        else -> {
+            val tomorrow = days.find { it.dateTime.toLocalDate() == now.toLocalDate().plusDays(1) }
+            SunEvent(isSunrise = true, time = tomorrow?.sunrise ?: rise, other = tomorrow?.sunset ?: set, progress = null)
+        }
+    }
+}

@@ -24,14 +24,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -87,6 +85,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -156,37 +155,68 @@ fun ExpressiveAddLocationScreen(
         else -> AddLocationContentState.Discovery
     }
 
+    // On phones the bar stays where the home screen has it, close to the thumb and the keyboard.
+    val isSearchAtBottom = LocalConfiguration.current.screenWidthDp < 600
+    val background = WeatherYouTheme.colorScheme.background
+    val searchHeader = @Composable { searchModifier: Modifier ->
+        ExpressiveSearchHeader(
+            query = viewState.searchText,
+            isLoading = isSearchLoading,
+            onQueryChange = onQueryChanged,
+            onClearQuery = {
+                addingSearchLocationKey = null
+                addingFamousCityName = null
+                if (viewState.searchText.isNotEmpty()) {
+                    onQueryChanged("")
+                } else {
+                    onClearQuery()
+                }
+            },
+            onBackClick = {
+                keyboardController?.hide()
+                onDismiss()
+            },
+            onSearchClick = {
+                addingSearchLocationKey = null
+                addingFamousCityName = null
+                keyboardController?.hide()
+                onSearchButtonClicked()
+            },
+            onMoveFocusDown = {
+                runCatching { resultsFocusRequester.requestFocus() }
+            },
+            modifier = searchModifier,
+        )
+    }
+    val hint = @Composable {
+        ExpressiveQueryHintBanner(
+            showKeepTyping = viewState.showKeepTyping && !viewState.isLoading,
+            showClickToSearch = viewState.showClickToSearch && !viewState.isLoading,
+            onSearchClick = {
+                addingSearchLocationKey = null
+                addingFamousCityName = null
+                keyboardController?.hide()
+                onSearchButtonClicked()
+            },
+        )
+    }
+
     Scaffold(
-        containerColor = WeatherYouTheme.colorScheme.background,
+        containerColor = background,
         topBar = {
-            ExpressiveSearchHeader(
-                query = viewState.searchText,
-                isLoading = isSearchLoading,
-                onQueryChange = onQueryChanged,
-                onClearQuery = {
-                    addingSearchLocationKey = null
-                    addingFamousCityName = null
-                    if (viewState.searchText.isNotEmpty()) {
-                        onQueryChanged("")
-                    } else {
-                        onClearQuery()
-                    }
-                },
-                onBackClick = {
-                    keyboardController?.hide()
-                    onDismiss()
-                },
-                onSearchClick = {
-                    addingSearchLocationKey = null
-                    addingFamousCityName = null
-                    keyboardController?.hide()
-                    onSearchButtonClicked()
-                },
-                onMoveFocusDown = {
-                    runCatching { resultsFocusRequester.requestFocus() }
-                },
-                modifier = Modifier.statusBarsPadding(),
-            )
+            if (!isSearchAtBottom) searchHeader(Modifier.statusBarsPadding())
+        },
+        bottomBar = {
+            if (isSearchAtBottom) {
+                Column(
+                    Modifier
+                        .background(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background)))
+                        .navigationBarsPadding(),
+                ) {
+                    hint()
+                    searchHeader(Modifier.padding(bottom = 2.dp))
+                }
+            }
         },
         modifier = modifier
             .fillMaxSize()
@@ -195,22 +225,15 @@ fun ExpressiveAddLocationScreen(
         val spatialFloatSpec = WeatherYouExpressiveTokens.defaultSpatialSpec<Float>()
         val spatialOffsetSpec = WeatherYouExpressiveTokens.defaultSpatialSpec<IntOffset>()
         val effectsFloatSpec = WeatherYouExpressiveTokens.defaultEffectsSpec<Float>()
+        // Lists scroll behind the bar and end above it.
+        val bottomPadding = paddingValues.calculateBottomPadding() + if (isSearchAtBottom) 12.dp else 24.dp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(top = paddingValues.calculateTopPadding()),
         ) {
-            ExpressiveQueryHintBanner(
-                showKeepTyping = viewState.showKeepTyping && !viewState.isLoading,
-                showClickToSearch = viewState.showClickToSearch && !viewState.isLoading,
-                onSearchClick = {
-                    addingSearchLocationKey = null
-                    addingFamousCityName = null
-                    keyboardController?.hide()
-                    onSearchButtonClicked()
-                },
-            )
+            if (!isSearchAtBottom) hint()
 
             AnimatedContent(
                 targetState = contentState,
@@ -229,12 +252,13 @@ fun ExpressiveAddLocationScreen(
                 when (state) {
                     AddLocationContentState.Loading -> {
                         ExpressiveLoadingState(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding),
                         )
                     }
 
                     AddLocationContentState.SearchResults -> {
                         ExpressiveSearchResultsList(
+                            bottomPadding = bottomPadding,
                             locations = viewState.locationsList,
                             addingLocationKey = addingSearchLocationKey,
                             onLocationClick = { location ->
@@ -254,12 +278,13 @@ fun ExpressiveAddLocationScreen(
                         ExpressiveEmptySearchState(
                             query = viewState.searchText,
                             onClearQuery = { onQueryChanged("") },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding),
                         )
                     }
 
                     AddLocationContentState.Discovery -> {
                         ExpressiveFamousCitiesGrid(
+                            bottomPadding = bottomPadding,
                             cities = viewState.famousLocationsList,
                             addingCityName = addingFamousCityName,
                             onCityClick = { city ->
@@ -686,6 +711,7 @@ private fun ExpressiveEmptySearchState(
 
 @Composable
 private fun ExpressiveSearchResultsList(
+    bottomPadding: Dp,
     locations: List<SearchAutocompleteLocation>,
     addingLocationKey: String?,
     onLocationClick: (SearchAutocompleteLocation) -> Unit,
@@ -693,14 +719,13 @@ private fun ExpressiveSearchResultsList(
 ) {
     val listState = rememberLazyListState()
     val isAnyAdding = addingLocationKey != null
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
             top = 8.dp,
-            bottom = 24.dp + navBarBottom,
+            bottom = bottomPadding,
         ),
         verticalArrangement = Arrangement.spacedBy(3.dp),
         modifier = modifier,
@@ -948,6 +973,7 @@ private val FamousCityFallbackGradients: List<List<Color>> = listOf(
 
 @Composable
 private fun ExpressiveFamousCitiesGrid(
+    bottomPadding: Dp,
     cities: List<City>,
     addingCityName: Int?,
     onCityClick: (City) -> Unit,
@@ -955,7 +981,6 @@ private fun ExpressiveFamousCitiesGrid(
 ) {
     val gridState = rememberLazyGridState()
     val isAnyAdding = addingCityName != null
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 156.dp),
@@ -964,7 +989,7 @@ private fun ExpressiveFamousCitiesGrid(
             start = 16.dp,
             end = 16.dp,
             top = 8.dp,
-            bottom = 24.dp + navBarBottom,
+            bottom = bottomPadding,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

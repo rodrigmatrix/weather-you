@@ -33,6 +33,7 @@ import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.R
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
+import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Headline
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.TomorrowTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Trend
@@ -123,35 +124,37 @@ internal fun RainContent(weather: WeatherLocation) {
     }
 }
 
-/** Icon, temperature and city in the scalloped shape of the map bubbles. */
+/** Icon, temperature and city in the chosen shape. */
 @Composable
-internal fun ShapeContent(weather: WeatherLocation, look: WidgetLook, onClick: Action) {
+internal fun ShapeContent(weather: WeatherLocation, look: WidgetLook, shape: WidgetShape, onClick: Action) {
     val size = LocalSize.current
     val side = min(size.width, size.height)
-    val scale = side / 153.dp
+    val scale = side / 153.dp * shape.contentScale
     val pixels = side.value.toPx(LocalContext.current.resources.displayMetrics.density).coerceAtMost(600)
     val colors = LocalWidgetColors.current
     Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(GlanceModifier.size(side).clickable(onClick), contentAlignment = Alignment.Center) {
             if (look == WidgetLook.Sky) {
-                Image(ImageProvider(cookieBitmap(pixels, weather.getGradientList())), null, GlanceModifier.fillMaxSize())
+                Image(ImageProvider(shapeBitmap(shape, pixels, weather.getGradientList())), null, GlanceModifier.fillMaxSize())
             } else {
                 Image(
-                    provider = ImageProvider(cookieBitmap(pixels, null)),
+                    provider = ImageProvider(shapeBitmap(shape, pixels)),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(shapeColor),
                     modifier = GlanceModifier.fillMaxSize(),
                 )
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val shift = side * shape.contentShift * 2
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = GlanceModifier.padding(top = shift.coerceAtLeast(0.dp), bottom = (-shift).coerceAtLeast(0.dp)),
+            ) {
                 ConditionIcon(weather, 44.dp * scale)
                 WidgetText(weather.currentWeather.temperatureString(), 40f * scale)
-                if (side >= 110.dp) {
-                    WidgetText(
-                        weather.shortName.take(16),
-                        (12f * scale).coerceIn(11f, 18f),
-                        color = colors.muted,
-                    )
+                if (side >= 110.dp && shape.showsCity) {
+                    Box(GlanceModifier.width(side * 0.58f), contentAlignment = Alignment.Center) {
+                        WidgetText(weather.shortName, (12f * scale).coerceIn(11f, 18f), color = colors.muted)
+                    }
                 }
             }
         }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,12 +40,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +70,8 @@ import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.SmallScre
 import com.rodrigmatrix.weatheryou.presentation.widget.CurrentWeatherWidgetConfigurationUiAction.OnConfigurationCompleted
 import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
+import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.shapeBitmap
 import org.koin.androidx.compose.koinViewModel
 
 @ExperimentalMaterial3Api
@@ -71,7 +81,7 @@ fun CurrentWeatherWidgetConfigurationScreen(
     modifier: Modifier = Modifier,
     viewModel: CurrentWeatherWidgetConfigurationViewModel = koinViewModel(),
     onConfigurationCancelled: () -> Unit,
-    onConfigurationComplete: (WidgetLook) -> Unit,
+    onConfigurationComplete: (WidgetLook, WidgetShape?) -> Unit,
 ) {
     val uiState by viewModel.viewState.collectAsState()
     val context = LocalContext.current
@@ -80,6 +90,7 @@ fun CurrentWeatherWidgetConfigurationScreen(
         uiState = uiState,
         onLocationClicked = viewModel::selectLocation,
         onLookClicked = viewModel::selectLook,
+        onShapeClicked = viewModel::selectShape,
         onSaveClick = { viewModel.save(widgetId) },
         onCloseClick = onConfigurationCancelled,
         modifier = modifier,
@@ -90,12 +101,13 @@ fun CurrentWeatherWidgetConfigurationScreen(
     LaunchedEffect(Unit) {
         viewModel.getLocations(widgetId)
         runCatching { WeatherWidgets.getLook(context, widgetId.toInt()) }.onSuccess(viewModel::selectLook)
+        runCatching { WeatherWidgets.getShape(context, widgetId.toInt()) }.onSuccess(viewModel::selectShape)
     }
     LaunchedEffect(viewModel) {
         viewModel.viewEffect.collect { uiAction ->
             when (uiAction) {
                 OnConfigurationCompleted -> {
-                    onConfigurationComplete(viewModel.viewState.value.look)
+                    with(viewModel.viewState.value) { onConfigurationComplete(look, shape) }
                 }
             }
         }
@@ -108,6 +120,7 @@ private fun CurrentWeatherWidgetConfigurationScreen(
     uiState: CurrentWeatherWidgetConfigurationUiState,
     onLocationClicked : (WeatherLocation) -> Unit,
     onLookClicked: (WidgetLook) -> Unit,
+    onShapeClicked: (WidgetShape) -> Unit,
     onSaveClick: () -> Unit,
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -130,6 +143,8 @@ private fun CurrentWeatherWidgetConfigurationScreen(
                 look = uiState.look,
                 onLocationClicked = onLocationClicked,
                 onLookClicked = onLookClicked,
+                shape = uiState.shape,
+                onShapeClicked = onShapeClicked,
                 modifier = Modifier.weight(1f),
             )
             Button(
@@ -163,6 +178,8 @@ private fun CurrentWeatherWidgetConfigurationContent(
     look: WidgetLook,
     onLocationClicked : (WeatherLocation) -> Unit,
     onLookClicked: (WidgetLook) -> Unit,
+    shape: WidgetShape?,
+    onShapeClicked: (WidgetShape) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -170,6 +187,7 @@ private fun CurrentWeatherWidgetConfigurationContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(vertical = 16.dp),
         ) {
+            if (shape != null) item { ShapePicker(shape, onShapeClicked) }
             item { LookPicker(look, onLookClicked) }
             item {
                 Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -239,6 +257,50 @@ private fun LookPicker(look: WidgetLook, onLookClicked: (WidgetLook) -> Unit) {
             ),
             style = WeatherYouTheme.typography.bodyMedium,
             color = WeatherYouTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ShapePicker(shape: WidgetShape, onShapeClicked: (WidgetShape) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.padding(horizontal = 24.dp)) { SectionTitle(stringResource(WidgetsR.string.widget_shape_name)) }
+        LazyRow(
+            state = rememberLazyListState(initialFirstVisibleItemIndex = (shape.ordinal - 1).coerceAtLeast(0)),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp),
+        ) {
+            items(WidgetShape.entries) { option ->
+                ShapeOption(option, isSelected = option == shape, onClick = { onShapeClicked(option) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShapeOption(shape: WidgetShape, isSelected: Boolean, onClick: () -> Unit) {
+    val colors = WeatherYouTheme.colorScheme
+    val pixels = with(LocalDensity.current) { 56.dp.roundToPx() }
+    val outline = remember(shape, pixels) { shapeBitmap(shape, pixels).asImageBitmap() }
+    val label = stringResource(WidgetsR.string.widget_shape_number, shape.ordinal + 1)
+    Surface(
+        selected = isSelected,
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh,
+        border = if (isSelected) BorderStroke(2.dp, colors.primary) else null,
+        modifier = Modifier.semantics {
+            role = Role.RadioButton
+            contentDescription = label
+        },
+    ) {
+        Image(
+            bitmap = outline,
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(if (isSelected) colors.primary else colors.onSurfaceVariant),
+            modifier = Modifier
+                .padding(12.dp)
+                .size(56.dp),
         )
     }
 }
@@ -348,6 +410,7 @@ private fun CurrentWeatherWidgetConfigurationPreview() {
             ),
             onLocationClicked = { },
             onLookClicked = { },
+            onShapeClicked = { },
             onSaveClick = { },
             onCloseClick = { },
             modifier = Modifier.fillMaxSize()

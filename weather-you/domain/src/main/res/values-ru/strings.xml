@@ -152,4 +152,15 @@
     <string name="nav_all_locations">Все места</string>
     <string name="nav_change_location">Сменить место</string>
     <string name="nav_search_city">Найти город</string>
+    <string name="moon">Луна</string>
+    <string name="moonrise">Восход луны</string>
+    <string name="gusts">Порывы</string>
+    <string name="moon_phase_new">Новолуние</string>
+    <string name="moon_phase_waxing_crescent">Растущий серп</string>
+    <string name="moon_phase_first_quarter">Первая четверть</string>
+    <string name="moon_phase_waxing_gibbous">Растущая луна</string>
+    <string name="moon_phase_full">Полнолуние</string>
+    <string name="moon_phase_waning_gibbous">Убывающая луна</string>
+    <string name="moon_phase_third_quarter">Последняя четверть</string>
+    <string name="moon_phase_waning_crescent">Убывающий серп</string>
 </resources>

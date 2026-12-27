@@ -279,7 +279,7 @@ private fun Days(days: List<WeatherDay>, look: WidgetLook, width: Dp, modifier: 
 
 /** Widgets can't use the app's version, which reads its unit with stringResource. */
 @Composable
-private fun Double.windString(context: Context): String {
+internal fun Double.windString(context: Context): String {
     val unit = WeatherYouAppState.appSettings.windUnitPreference
     return "${convertSpeed(unit)} ${context.getString(unit.title)}"
 }

@@ -164,4 +164,15 @@
     <string name="nav_all_locations">Todas as localizações</string>
     <string name="nav_change_location">Trocar localização</string>
     <string name="nav_search_city">Buscar uma cidade</string>
+    <string name="moon">Lua</string>
+    <string name="moonrise">Nascer da lua</string>
+    <string name="gusts">Rajadas</string>
+    <string name="moon_phase_new">Lua nova</string>
+    <string name="moon_phase_waxing_crescent">Lua crescente</string>
+    <string name="moon_phase_first_quarter">Quarto crescente</string>
+    <string name="moon_phase_waxing_gibbous">Crescente gibosa</string>
+    <string name="moon_phase_full">Lua cheia</string>
+    <string name="moon_phase_waning_gibbous">Minguante gibosa</string>
+    <string name="moon_phase_third_quarter">Quarto minguante</string>
+    <string name="moon_phase_waning_crescent">Lua minguante</string>
 </resources>

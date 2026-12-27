@@ -118,6 +118,39 @@ class WidgetForecastTest {
         pressureTrend = PressureTrend.Steady,
     )
 
+    private fun sunnyDays() = weather(highs = listOf(10.0, 12.0)).let { weather ->
+        weather.copy(
+            days = weather.days.mapIndexed { index, day ->
+                day.copy(
+                    sunrise = day.dateTime.withTime(7, index, 0, 0),
+                    sunset = day.dateTime.withTime(17, index, 0, 0),
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `before sunrise shows today's sunrise`() {
+        val event = sunnyDays().nextSunEvent(evening.withTime(5, 0, 0, 0))
+        assertEquals(SunEvent(true, evening.withTime(7, 0, 0, 0), evening.withTime(17, 0, 0, 0), null), event)
+    }
+
+    @Test
+    fun `during the day shows sunset and how far the sun is`() {
+        val event = sunnyDays().nextSunEvent(evening.withTime(12, 0, 0, 0))
+        assertFalse(event.isSunrise)
+        assertEquals(evening.withTime(17, 0, 0, 0), event.time)
+        assertEquals(0.5f, event.progress!!, 0.001f)
+    }
+
+    @Test
+    fun `after sunset shows tomorrow's sunrise`() {
+        val event = sunnyDays().nextSunEvent(evening)
+        assertTrue(event.isSunrise)
+        assertEquals(evening.plusDays(1).withTime(7, 1, 0, 0), event.time)
+        assertNull(event.progress)
+    }
+
     private fun day(dateTime: DateTime, high: Double) = WeatherDay(
         dateTime = dateTime,
         weatherCondition = WeatherCondition.Clear,

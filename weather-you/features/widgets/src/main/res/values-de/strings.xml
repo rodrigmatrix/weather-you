@@ -38,4 +38,9 @@
     <string name="widget_shape_description">Temperatur in einer ausdrucksstarken Form</string>
     <string name="widget_tomorrow_name">Morgen</string>
     <string name="widget_tomorrow_description">Wird es morgen wärmer oder kühler als heute?</string>
+    <string name="widget_sun_description">Wann die Sonne als Nächstes auf- oder untergeht</string>
+    <string name="widget_wind_description">Geschwindigkeit, Richtung und Böen</string>
+    <string name="widget_uv_description">Wie stark die Sonne gerade ist</string>
+    <string name="widget_moon_description">Der Mond heute Nacht</string>
+    <string name="widget_shape_number">Form %1$d</string>
 </resources>

@@ -38,4 +38,9 @@
     <string name="widget_shape_description">Temperature in an expressive shape</string>
     <string name="widget_tomorrow_name">Tomorrow</string>
     <string name="widget_tomorrow_description">Is tomorrow warmer or cooler than today?</string>
+    <string name="widget_sun_description">When the sun rises or sets next</string>
+    <string name="widget_wind_description">Speed, direction and gusts</string>
+    <string name="widget_uv_description">How strong the sun is now</string>
+    <string name="widget_moon_description">Tonight\'s moon</string>
+    <string name="widget_shape_number">Shape %1$d</string>
 </resources>

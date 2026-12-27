@@ -38,4 +38,9 @@
     <string name="widget_shape_description">Температура в выразительной форме</string>
     <string name="widget_tomorrow_name">Завтра</string>
     <string name="widget_tomorrow_description">Завтра будет теплее или прохладнее?</string>
+    <string name="widget_sun_description">Когда взойдёт или сядет солнце</string>
+    <string name="widget_wind_description">Скорость, направление и порывы</string>
+    <string name="widget_uv_description">Насколько сильно солнце сейчас</string>
+    <string name="widget_moon_description">Луна сегодня ночью</string>
+    <string name="widget_shape_number">Форма %1$d</string>
 </resources>

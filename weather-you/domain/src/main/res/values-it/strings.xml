@@ -159,4 +159,15 @@
     <string name="nav_all_locations">Tutte le località</string>
     <string name="nav_change_location">Cambia località</string>
     <string name="nav_search_city">Cerca una città</string>
+    <string name="moon">Luna</string>
+    <string name="moonrise">Sorgere della luna</string>
+    <string name="gusts">Raffiche</string>
+    <string name="moon_phase_new">Luna nuova</string>
+    <string name="moon_phase_waxing_crescent">Luna crescente</string>
+    <string name="moon_phase_first_quarter">Primo quarto</string>
+    <string name="moon_phase_waxing_gibbous">Gibbosa crescente</string>
+    <string name="moon_phase_full">Luna piena</string>
+    <string name="moon_phase_waning_gibbous">Gibbosa calante</string>
+    <string name="moon_phase_third_quarter">Ultimo quarto</string>
+    <string name="moon_phase_waning_crescent">Luna calante</string>
 </resources>

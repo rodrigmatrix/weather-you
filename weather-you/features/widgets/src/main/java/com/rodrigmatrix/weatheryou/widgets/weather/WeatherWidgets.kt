@@ -2,6 +2,7 @@ package com.rodrigmatrix.weatheryou.widgets.weather
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
@@ -12,12 +13,17 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
+import androidx.glance.currentState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.weather.animated.CurrentAnimatedWeatherWidget
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.MoonContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.RainContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.ShapeContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.SunContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.TomorrowContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.UvContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.WindContent
 
 class RainWidget : WeatherGlanceWidget() {
     @Composable
@@ -29,12 +35,32 @@ class ShapeWidget : WeatherGlanceWidget() {
 
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) =
-        ShapeContent(weather, look, onClick)
+        ShapeContent(weather, look, WidgetShape.from(currentState<Preferences>()), onClick)
 }
 
 class TomorrowWidget : WeatherGlanceWidget() {
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = TomorrowContent(weather)
+}
+
+class SunWidget : WeatherGlanceWidget() {
+    @Composable
+    override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = SunContent(weather)
+}
+
+class WindWidget : WeatherGlanceWidget() {
+    @Composable
+    override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = WindContent(weather)
+}
+
+class UvWidget : WeatherGlanceWidget() {
+    @Composable
+    override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = UvContent(weather)
+}
+
+class MoonWidget : WeatherGlanceWidget() {
+    @Composable
+    override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = MoonContent(weather)
 }
 
 class RainWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -49,6 +75,22 @@ class TomorrowWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TomorrowWidget()
 }
 
+class SunWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = SunWidget()
+}
+
+class WindWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = WindWidget()
+}
+
+class UvWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = UvWidget()
+}
+
+class MoonWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = MoonWidget()
+}
+
 /** Everything the app needs to know about the widgets on the home screen. */
 object WeatherWidgets {
 
@@ -59,6 +101,10 @@ object WeatherWidgets {
             RainWidget(),
             ShapeWidget(),
             TomorrowWidget(),
+            SunWidget(),
+            WindWidget(),
+            UvWidget(),
+            MoonWidget(),
         )
 
     internal val AttemptKey = intPreferencesKey("attempt")
@@ -112,5 +158,18 @@ object WeatherWidgets {
     suspend fun setLook(context: Context, appWidgetId: Int, look: WidgetLook) {
         val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
         updateAppWidgetState(context, id) { it[WidgetLook.Key] = look.name }
+    }
+
+    /** Null for widgets that have no shape to choose. */
+    suspend fun getShape(context: Context, appWidgetId: Int): WidgetShape? {
+        val provider = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider
+        if (provider?.className != ShapeWidgetReceiver::class.java.name) return null
+        val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+        return WidgetShape.from(getAppWidgetState(context, PreferencesGlanceStateDefinition, id))
+    }
+
+    suspend fun setShape(context: Context, appWidgetId: Int, shape: WidgetShape) {
+        val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+        updateAppWidgetState(context, id) { it[WidgetShape.Key] = shape.name }
     }
 }
