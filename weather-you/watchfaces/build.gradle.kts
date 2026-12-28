@@ -6,7 +6,7 @@ plugins {
     id("com.android.application")
 }
 
-// Watch faces hold no code. Wear OS and Google Play want each of them in an app of its own.
+// The watch face holds no code, so Wear OS and Google Play want it in an app of its own.
 val keystoreProperties = Properties().apply {
     rootProject.file("keystore.properties").inputStream().use { load(it) }
 }
@@ -16,17 +16,12 @@ android {
     compileSdk = Sdk.compileSdk
 
     defaultConfig {
+        applicationId = "${Sdk.applicationId}.watchface"
         // Watch Face Format 1, Wear OS 4 and newer
         minSdk = 33
         targetSdk = Sdk.targetSdk
         versionCode = System.getenv("VERSION_CODE")?.trim()?.toIntOrNull() ?: 1
         versionName = "1.0"
-    }
-    flavorDimensions += "face"
-    productFlavors {
-        listOf("sky", "cookie", "dial", "range", "bighours").forEach { face ->
-            create(face) { applicationId = "${Sdk.applicationId}.watchface.$face" }
-        }
     }
     signingConfigs {
         create("release") {
@@ -73,7 +68,7 @@ androidComponents {
         val writeWatchFace = tasks.register<WriteWatchFace>(
             "write${variant.name.replaceFirstChar { it.uppercase() }}WatchFace",
         ) {
-            source.set(layout.projectDirectory.file("src/${variant.flavorName}/watchface/watchface.xml"))
+            source.set(layout.projectDirectory.file("src/main/watchface/watchface.xml"))
             weatherAppId.set(if (variant.buildType == "debug") "${Sdk.applicationId}.debug" else Sdk.applicationId)
         }
         variant.sources.res?.addGeneratedSourceDirectory(writeWatchFace, WriteWatchFace::resources)

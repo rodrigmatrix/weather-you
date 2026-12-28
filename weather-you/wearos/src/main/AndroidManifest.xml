@@ -68,6 +68,24 @@
                 android:value="@string/own_watch_faces" />
         </service>
 
+        <!-- Only for our watch face. Without the intent filter it stays out of the lists people choose from. -->
+        <service
+            android:name=".complications.WatchFaceWeatherComplicationProviderService"
+            android:exported="true"
+            android:icon="@drawable/ic_mono_partly_day"
+            android:label="@string/day_weather_complication_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
         <service
             android:name=".complications.HighLowComplicationProviderService"
             android:exported="true"

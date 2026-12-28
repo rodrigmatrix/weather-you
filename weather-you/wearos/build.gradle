@@ -19,7 +19,7 @@ android {
         minSdk Sdk.wearMinSdk
         targetSdk Sdk.targetSdk
         versionCode computeVersionCode()
-        versionName "1.1"
+        versionName "1.2"
         vectorDrawables {
             useSupportLibrary true
         }

@@ -68,6 +68,9 @@ abstract class WeatherComplicationService(
 
     private val weatherSource: WatchWeatherSource by inject()
 
+    protected open val opensApp = true
+    protected open val unavailableRange = ComplicationRange(0f, 0f, 1f, listOf(Color.Gray, Color.Gray))
+
     abstract fun contentAt(context: Context, weather: WatchWeather, moment: WeatherMoment): ComplicationContent?
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
@@ -111,7 +114,7 @@ abstract class WeatherComplicationService(
         description = getString(R.string.surface_open_app),
         icon = R.drawable.ic_mono_partly_day,
         longText = getString(R.string.surface_open_app),
-        range = ComplicationRange(0f, 0f, 1f, listOf(Color.Gray, Color.Gray)),
+        range = unavailableRange,
     )
 
     private fun ComplicationContent.toData(type: ComplicationType): ComplicationData? {
@@ -123,7 +126,7 @@ abstract class WeatherComplicationService(
             SmallImageType.ICON,
         ).setAmbientImage(Icon.createWithResource(this@WeatherComplicationService, icon)).build()
         val textImage = colorImage.takeIf { colorIcon != icon }
-        val open = openAppIntent(this@WeatherComplicationService, section)
+        val open = if (opensApp) openAppIntent(this@WeatherComplicationService, section) else null
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text.asText(), description)
                 .setTitle(title?.asText())

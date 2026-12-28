@@ -63,5 +63,5 @@
     <string name="tile_precipitation_dry">Dry for 12 hours</string>
     <string name="tile_precipitation_peak">%1$s at %2$s</string>
     <!-- The faces of the watchfaces module. They get the weather without asking for permission. -->
-    <string name="own_watch_faces" translatable="false">com.rodrigmatrix.weatheryou.watchface.sky,com.rodrigmatrix.weatheryou.watchface.sky.debug,com.rodrigmatrix.weatheryou.watchface.cookie,com.rodrigmatrix.weatheryou.watchface.cookie.debug,com.rodrigmatrix.weatheryou.watchface.dial,com.rodrigmatrix.weatheryou.watchface.dial.debug,com.rodrigmatrix.weatheryou.watchface.range,com.rodrigmatrix.weatheryou.watchface.range.debug,com.rodrigmatrix.weatheryou.watchface.bighours,com.rodrigmatrix.weatheryou.watchface.bighours.debug</string>
+    <string name="own_watch_faces" translatable="false">com.rodrigmatrix.weatheryou.watchface,com.rodrigmatrix.weatheryou.watchface.debug</string>
 </resources>

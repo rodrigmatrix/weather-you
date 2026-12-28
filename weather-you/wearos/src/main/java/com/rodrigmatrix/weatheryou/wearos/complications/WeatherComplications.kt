@@ -39,6 +39,7 @@ val weatherComplications: List<Class<out WeatherComplicationService>> = listOf(
     HumidityComplicationProviderService::class.java,
     SunComplicationProviderService::class.java,
     AirQualityComplicationProviderService::class.java,
+    WatchFaceWeatherComplicationProviderService::class.java,
 )
 
 private val WaterColors = listOf(Color(0xFFBFE3FF), Color(0xFF5ACAF5), Color(0xFF1A70F3))
@@ -64,7 +65,7 @@ private fun temperatureRange(weather: WatchWeather, moment: WeatherMoment): Comp
 
 // The class names below are saved by watch faces that already use them, so they can't change.
 
-class CurrentWeatherComplicationProviderService : WeatherComplicationService(section = null) {
+open class CurrentWeatherComplicationProviderService : WeatherComplicationService(section = null) {
     override fun contentAt(context: Context, weather: WatchWeather, moment: WeatherMoment): ComplicationContent {
         val temperature = moment.temperature.toTemperatureString(weather.settings.temperaturePreference)
         val condition = context.getString(moment.condition.getString(moment.isDaylight))
@@ -78,6 +79,17 @@ class CurrentWeatherComplicationProviderService : WeatherComplicationService(sec
             range = temperatureRange(weather, moment),
         )
     }
+}
+
+/**
+ * Current weather with the low and high of the day, for our own watch face. It fills the whole screen there, so it
+ * doesn't open the app when touched, the watch face does that itself.
+ */
+class WatchFaceWeatherComplicationProviderService : CurrentWeatherComplicationProviderService() {
+    override val opensApp = false
+
+    /** The watch face hides the low and high when they are the same. */
+    override val unavailableRange = ComplicationRange(0f, 0f, 0f, listOf(Color.Gray, Color.Gray))
 }
 
 class HighLowComplicationProviderService : WeatherComplicationService(WearDetailSection.Daily) {

@@ -1,0 +1,1203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
+  <Metadata key="PREVIEW_TIME" value="10:09:30"/>
+  <UserConfigurations>
+    <ListConfiguration id="style" displayName="setting_style" defaultValue="0">
+      <ListOption id="0" displayName="style_sky" icon="style_sky"/>
+      <ListOption id="1" displayName="style_cookie" icon="style_cookie"/>
+      <ListOption id="2" displayName="style_dial" icon="style_dial"/>
+      <ListOption id="3" displayName="style_range" icon="style_range"/>
+      <ListOption id="4" displayName="style_big_hours" icon="style_big_hours"/>
+    </ListConfiguration>
+    <ColorConfiguration id="theme" displayName="setting_colors" defaultValue="0">
+      <ColorOption id="0" displayName="color_blue" colors="#0D1328 #DCE3FF #FFBE2E #1A2B66 #4159A9"/>
+      <ColorOption id="1" displayName="color_sunny" colors="#211600 #FFDF9E #5ACAF5 #4A2F00 #9A6400"/>
+      <ColorOption id="2" displayName="color_mint" colors="#04201A #BFEBD9 #5FD3A8 #0B3B2E #1F7A5E"/>
+      <ColorOption id="3" displayName="color_rose" colors="#260F18 #FFD9E2 #FF8FAB #5B1530 #B0446A"/>
+      <ColorOption id="4" displayName="color_white" colors="#15171C #F1F2F6 #FF8A65 #1B1D22 #5C5F66"/>
+    </ColorConfiguration>
+  </UserConfigurations>
+  <Scene backgroundColor="#000000">
+    <ListConfiguration id="style">
+      <ListOption id="0">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <PartImage x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Image resource="sky_night"/>
+          </PartImage>
+          <PartImage x="0" y="0" width="450" height="450">
+            <Transform target="alpha" value="255 * clamp(1.6 - abs([SECONDS_IN_DAY] / 3600 - 6.75), 0, 1) + 255 * clamp(1.6 - abs([SECONDS_IN_DAY] / 3600 - 18.75), 0, 1)"/>
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Image resource="sky_golden"/>
+          </PartImage>
+          <PartImage x="0" y="0" width="450" height="450">
+            <Transform target="alpha" value="255 * clamp(([SECONDS_IN_DAY] / 3600 - 6.5) / 1.5, 0, 1) * clamp((19 - [SECONDS_IN_DAY] / 3600) / 1.5, 0, 1)"/>
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Image resource="sky_day"/>
+          </PartImage>
+          <Group name="clouds" x="0" y="0" width="450" height="450">
+            <Transform target="alpha" value="60 + 195 * clamp(([SECONDS_IN_DAY] / 3600 - 5.5) / 1.5, 0, 1) * clamp((20 - [SECONDS_IN_DAY] / 3600) / 1.5, 0, 1)"/>
+            <PartImage x="150" y="215" width="400" height="225" alpha="215">
+              <Transform target="x" value="150 + 24 * sin(rad([SECONDS_IN_DAY] * 0.5))"/>
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <Image resource="cloud_billow"/>
+            </PartImage>
+            <PartImage x="-90" y="50" width="330" height="186" alpha="150">
+              <Transform target="x" value="-90 + 40 * sin(rad([SECONDS_IN_DAY] * 0.35))"/>
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <Image resource="cloud_wispy"/>
+            </PartImage>
+            <PartImage x="-110" y="255" width="330" height="186" alpha="180">
+              <Transform target="x" value="-110 + -30 * sin(rad([SECONDS_IN_DAY] * 0.4))"/>
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <Image resource="cloud_sprite"/>
+            </PartImage>
+          </Group>
+          <PartImage x="0" y="190" width="450" height="260">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Image resource="sky_shade"/>
+          </PartImage>
+          <PartText x="75" y="58" width="300" height="40">
+            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+              <Font family="sans_medium" size="28" color="#FFFFFF">
+                <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+                  <Parameter expression="[DAY]"/>
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+          <Condition>
+            <Expressions>
+              <Expression name="is24"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+            </Expressions>
+            <Compare expression="is24">
+              <PartText x="0" y="98" width="450" height="160" alpha="255">
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_bold" size="136" color="#FFFFFF">
+                    <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Default>
+              <PartText x="0" y="98" width="450" height="160" alpha="255">
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_bold" size="136" color="#FFFFFF">
+                    <Template>%d:%s<Parameter expression="[HOUR_1_12]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
+        </Group>
+      </ListOption>
+      <ListOption id="1">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Rectangle x="0" y="0" width="450" height="450">
+              <Fill color="[CONFIGURATION.theme.0]"/>
+            </Rectangle>
+          </PartDraw>
+          <Group name="petals" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+            <Transform target="angle" value="[SECOND] * 0.5"/>
+            <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.1]">
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <Image resource="cookie"/>
+            </PartImage>
+            <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.1]" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="150"/>
+              <Image resource="cookie_outline"/>
+            </PartImage>
+          </Group>
+          <Condition>
+            <Expressions>
+              <Expression name="is24"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+            </Expressions>
+            <Compare expression="is24">
+              <PartText x="0" y="152" width="450" height="140" alpha="255">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_black" size="122" color="[CONFIGURATION.theme.3]">
+                    <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Default>
+              <PartText x="0" y="152" width="450" height="140" alpha="255">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_black" size="122" color="[CONFIGURATION.theme.3]">
+                    <Template>%d:%s<Parameter expression="[HOUR_1_12]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
+          <Condition>
+            <Expressions>
+              <Expression name="is24"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+            </Expressions>
+            <Compare expression="is24">
+              <PartText x="0" y="152" width="450" height="140" alpha="0">
+                <Variant mode="AMBIENT" target="alpha" value="255"/>
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_medium" size="122" color="[CONFIGURATION.theme.1]">
+                    <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Default>
+              <PartText x="0" y="152" width="450" height="140" alpha="0">
+                <Variant mode="AMBIENT" target="alpha" value="255"/>
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_medium" size="122" color="[CONFIGURATION.theme.1]">
+                    <Template>%d:%s<Parameter expression="[HOUR_1_12]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
+          <Group name="date" x="75" y="282" width="300" height="36">
+            <PartText x="0" y="0" width="300" height="36">
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="sans_medium" size="26" color="[CONFIGURATION.theme.4]">
+                  <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+                    <Parameter expression="[DAY]"/>
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText alpha="0" x="0" y="0" width="300" height="36">
+              <Variant mode="AMBIENT" target="alpha" value="200"/>
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="sans_medium" size="26" color="[CONFIGURATION.theme.1]">
+                  <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+                    <Parameter expression="[DAY]"/>
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="2">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Rectangle x="0" y="0" width="450" height="450">
+              <Fill color="#0B0F1C"/>
+            </Rectangle>
+          </PartDraw>
+          <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.4]">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Image resource="ticks_minutes"/>
+          </PartImage>
+          <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.1]">
+            <Image resource="ticks_hours"/>
+          </PartImage>
+        </Group>
+      </ListOption>
+      <ListOption id="3">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <PartImage x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Image resource="ring"/>
+          </PartImage>
+          <Condition>
+            <Expressions>
+              <Expression name="is24"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+            </Expressions>
+            <Compare expression="is24">
+              <PartText x="0" y="142" width="450" height="150" alpha="255">
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_bold" size="134" color="[CONFIGURATION.theme.1]">
+                    <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Default>
+              <PartText x="0" y="142" width="450" height="150" alpha="255">
+                <Text align="CENTER" maxLines="1">
+                  <Font family="sans_bold" size="134" color="[CONFIGURATION.theme.1]">
+                    <Template>%d:%s<Parameter expression="[HOUR_1_12]"/>
+                      <Parameter expression="[MINUTE_Z]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
+          <PartText x="75" y="284" width="300" height="38">
+            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+              <Font family="sans_medium" size="27" color="#A8B6D8">
+                <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+                  <Parameter expression="[DAY]"/>
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </ListOption>
+      <ListOption id="4">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <Rectangle x="0" y="0" width="450" height="450">
+              <Fill color="[CONFIGURATION.theme.0]"/>
+            </Rectangle>
+          </PartDraw>
+          <DigitalClock x="38" y="46" width="260" height="180" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="260" height="180">
+              <Font family="sans_black" size="205" color="[CONFIGURATION.theme.2]"/>
+            </TimeText>
+          </DigitalClock>
+          <DigitalClock x="38" y="216" width="260" height="180" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="260" height="180">
+              <Font family="sans_black" size="205" color="[CONFIGURATION.theme.1]"/>
+            </TimeText>
+          </DigitalClock>
+          <DigitalClock x="38" y="66" width="260" height="150" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255"/>
+            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="260" height="150">
+              <Font family="sans_medium" size="152" color="[CONFIGURATION.theme.2]"/>
+            </TimeText>
+          </DigitalClock>
+          <DigitalClock x="38" y="226" width="260" height="150" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255"/>
+            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="260" height="150">
+              <Font family="sans_medium" size="152" color="[CONFIGURATION.theme.1]"/>
+            </TimeText>
+          </DigitalClock>
+          <PartText x="286" y="288" width="110" height="36">
+            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+              <Font family="sans_medium" size="25" color="#A8B6D8">
+                <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+                  <Parameter expression="[DAY]"/>
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </ListOption>
+    </ListConfiguration>
+    <ComplicationSlot slotId="0" displayName="slot_weather" supportedTypes="RANGED_VALUE EMPTY" x="0" y="0" width="450" height="450" isCustomizable="FALSE">
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.WatchFaceWeatherComplicationProviderService" primaryProviderType="RANGED_VALUE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
+      <BoundingBox x="0" y="0" width="450" height="450"/>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_sky"><![CDATA[[CONFIGURATION.style] == "0"]]></Expression>
+          </Expressions>
+          <Compare expression="is_sky">
+            <Group name="design" x="0" y="0" width="450" height="450">
+              <Group name="part" x="132" y="262" width="200" height="74">
+                <Condition>
+                  <Expressions>
+                    <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                  </Expressions>
+                  <Compare expression="hasMono">
+                    <PartImage x="0" y="2" width="70" height="70" tintColor="#FFFFFF">
+                      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                    </PartImage>
+                  </Compare>
+                </Condition>
+                <PartText x="78" y="0" width="122" height="74">
+                  <Text align="START" ellipsis="TRUE" maxLines="1">
+                    <Font family="sans_bold" size="52" color="#FFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Group>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasRange"><![CDATA[[COMPLICATION.RANGED_VALUE_MAX] > [COMPLICATION.RANGED_VALUE_MIN]]]></Expression>
+                </Expressions>
+                <Compare expression="hasRange">
+                  <Group name="high_low" x="138" y="342" width="186" height="38">
+                    <PartImage x="0" y="7" width="24" height="24" tintColor="#FFD27A">
+                      <Image resource="arrow_up"/>
+                    </PartImage>
+                    <PartText x="28" y="2" width="62" height="34">
+                      <Text align="START" ellipsis="TRUE" maxLines="1">
+                        <Font family="sans_medium" size="27" color="#FFFFFF">
+                          <Template>%d°<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])"/>
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                    <PartImage x="92" y="7" width="24" height="24" tintColor="#CFE2FF">
+                      <Image resource="arrow_down"/>
+                    </PartImage>
+                    <PartText x="120" y="2" width="62" height="34">
+                      <Text align="START" ellipsis="TRUE" maxLines="1">
+                        <Font family="sans_medium" size="27" color="#FFFFFF">
+                          <Template>%d°<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])"/>
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Group>
+                </Compare>
+              </Condition>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_cookie"><![CDATA[[CONFIGURATION.style] == "1"]]></Expression>
+          </Expressions>
+          <Compare expression="is_cookie">
+            <Group name="design" x="0" y="0" width="450" height="450">
+              <Group name="part" x="0" y="0" width="450" height="450">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Condition>
+                  <Expressions>
+                    <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                  </Expressions>
+                  <Compare expression="hasMono">
+                    <PartImage x="185" y="70" width="80" height="80" tintColor="[CONFIGURATION.theme.4]">
+                      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                    </PartImage>
+                  </Compare>
+                </Condition>
+                <PartText x="236" y="322" width="96" height="46">
+                  <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                    <Font family="sans_bold" size="38" color="[CONFIGURATION.theme.3]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Group>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="450" height="450">
+              <Group name="part" x="175" y="275" width="100" height="100">
+                <PartDraw x="0" y="0" width="100" height="100">
+                  <Variant mode="AMBIENT" target="alpha" value="0"/>
+                  <Ellipse x="0" y="0" width="100" height="100">
+                    <Fill color="#1B2335"/>
+                  </Ellipse>
+                </PartDraw>
+                <PartDraw x="0" y="0" width="100" height="100">
+                  <Arc centerX="50" centerY="50" width="86" height="86" startAngle="-130" endAngle="130">
+                    <Stroke color="#34405E" thickness="7" cap="ROUND"/>
+                  </Arc>
+                  <Arc centerX="50" centerY="50" width="86" height="86" startAngle="-130" endAngle="130">
+                    <Stroke color="#FFFFFF" thickness="7" cap="ROUND"/>
+                    <Transform target="endAngle" value="-130 + 260 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+                  </Arc>
+                </PartDraw>
+                <Condition>
+                  <Expressions>
+                    <Expression name="hasColor"><![CDATA[[COMPLICATION.SMALL_IMAGE] != null]]></Expression>
+                  </Expressions>
+                  <Compare expression="hasColor">
+                    <PartImage x="33" y="18" width="34" height="34">
+                      <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                    </PartImage>
+                  </Compare>
+                  <Default>
+                    <Condition>
+                      <Expressions>
+                        <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                      </Expressions>
+                      <Compare expression="hasMono">
+                        <PartImage x="33" y="18" width="34" height="34" tintColor="#FFFFFF">
+                          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                        </PartImage>
+                      </Compare>
+                    </Condition>
+                  </Default>
+                </Condition>
+                <PartText x="10" y="53" width="80" height="34">
+                  <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                    <Font family="sans_bold" size="27" color="#FFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Group>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_range"><![CDATA[[CONFIGURATION.style] == "3"]]></Expression>
+          </Expressions>
+          <Compare expression="is_range">
+            <Group name="design" x="0" y="0" width="450" height="450">
+              <Group name="part" x="137" y="72" width="190" height="72">
+                <Condition>
+                  <Expressions>
+                    <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                  </Expressions>
+                  <Compare expression="hasMono">
+                    <PartImage x="0" y="2" width="68" height="68" tintColor="#FFFFFF">
+                      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                    </PartImage>
+                  </Compare>
+                </Condition>
+                <PartText x="76" y="0" width="114" height="72">
+                  <Text align="START" ellipsis="TRUE" maxLines="1">
+                    <Font family="sans_bold" size="50" color="#FFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Group>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasRange"><![CDATA[[COMPLICATION.RANGED_VALUE_MAX] > [COMPLICATION.RANGED_VALUE_MIN]]]></Expression>
+                </Expressions>
+                <Compare expression="hasRange">
+                  <Group name="range" x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="0"/>
+                    <Group name="now" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+                      <Transform target="angle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+                      <PartDraw x="0" y="0" width="450" height="450">
+                        <Ellipse x="204" y="4" width="42" height="42">
+                          <Fill color="#000000"/>
+                        </Ellipse>
+                        <Ellipse x="211" y="11" width="28" height="28">
+                          <Fill color="#FFFFFF"/>
+                        </Ellipse>
+                      </PartDraw>
+                    </Group>
+                    <PartText x="68" y="378" width="80" height="36">
+                      <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                        <Font family="sans_medium" size="28" color="#A8C7FA">
+                          <Template>%d°<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])"/>
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                    <PartText x="302" y="378" width="80" height="36">
+                      <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                        <Font family="sans_medium" size="28" color="#F4B852">
+                          <Template>%d°<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])"/>
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Group>
+                </Compare>
+              </Condition>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_big_hours"><![CDATA[[CONFIGURATION.style] == "4"]]></Expression>
+          </Expressions>
+          <Compare expression="is_big_hours">
+            <Group name="design" x="0" y="0" width="450" height="450">
+              <Group name="part" x="295" y="96" width="96" height="126">
+                <Condition>
+                  <Expressions>
+                    <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                  </Expressions>
+                  <Compare expression="hasMono">
+                    <PartImage x="9" y="0" width="78" height="78" tintColor="#FFFFFF">
+                      <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                    </PartImage>
+                  </Compare>
+                </Condition>
+                <PartText x="0" y="76" width="96" height="50">
+                  <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                    <Font family="sans_bold" size="44" color="#FFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Group>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="1" displayName="slot_left" supportedTypes="RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY" x="72" y="175" width="100" height="100">
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.UvIndexComplicationProviderService" primaryProviderType="RANGED_VALUE" defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="RANGED_VALUE"/>
+      <BoundingOval x="0" y="0" width="100" height="100"/>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Arc centerX="50" centerY="50" width="86" height="86" startAngle="-130" endAngle="130">
+                  <Stroke color="#34405E" thickness="7" cap="ROUND"/>
+                </Arc>
+                <Arc centerX="50" centerY="50" width="86" height="86" startAngle="-130" endAngle="130">
+                  <Stroke color="#F4B852" thickness="7" cap="ROUND"/>
+                  <Transform target="endAngle" value="-130 + 260 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+                </Arc>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasColor"><![CDATA[[COMPLICATION.SMALL_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasColor">
+                  <PartImage x="33" y="18" width="34" height="34">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <Condition>
+                    <Expressions>
+                      <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="hasMono">
+                      <PartImage x="33" y="18" width="34" height="34" tintColor="#F4B852">
+                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                      </PartImage>
+                    </Compare>
+                  </Condition>
+                </Default>
+              </Condition>
+              <PartText x="10" y="53" width="80" height="34">
+                <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                  <Font family="sans_bold" size="27" color="#FFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasColor"><![CDATA[[COMPLICATION.SMALL_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasColor">
+                  <PartImage x="33" y="18" width="34" height="34">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <Condition>
+                    <Expressions>
+                      <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="hasMono">
+                      <PartImage x="33" y="18" width="34" height="34" tintColor="#F4B852">
+                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                      </PartImage>
+                    </Compare>
+                  </Condition>
+                </Default>
+              </Condition>
+              <PartText x="10" y="53" width="80" height="34">
+                <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                  <Font family="sans_bold" size="27" color="#FFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="25" y="25" width="50" height="50" tintColor="#F4B852">
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="18" y="18" width="64" height="64">
+                <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="2" displayName="slot_right" supportedTypes="RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY" x="278" y="175" width="129" height="105">
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.PrecipitationChanceComplicationProviderService" primaryProviderType="RANGED_VALUE" defaultSystemProvider="DATE" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingRoundBox x="0" y="0" width="129" height="105" cornerRadius="52"/>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Arc centerX="50" centerY="50" width="86" height="86" startAngle="-130" endAngle="130">
+                  <Stroke color="#34405E" thickness="7" cap="ROUND"/>
+                </Arc>
+                <Arc centerX="50" centerY="50" width="86" height="86" startAngle="-130" endAngle="130">
+                  <Stroke color="#5ACAF5" thickness="7" cap="ROUND"/>
+                  <Transform target="endAngle" value="-130 + 260 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+                </Arc>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasColor"><![CDATA[[COMPLICATION.SMALL_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasColor">
+                  <PartImage x="33" y="18" width="34" height="34">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <Condition>
+                    <Expressions>
+                      <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="hasMono">
+                      <PartImage x="33" y="18" width="34" height="34" tintColor="#5ACAF5">
+                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                      </PartImage>
+                    </Compare>
+                  </Condition>
+                </Default>
+              </Condition>
+              <PartText x="10" y="53" width="80" height="34">
+                <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                  <Font family="sans_bold" size="27" color="#FFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_big_hours"><![CDATA[[CONFIGURATION.style] == "4"]]></Expression>
+          </Expressions>
+          <Compare expression="is_big_hours">
+            <Group name="design" x="17" y="59" width="112" height="46">
+              <Condition>
+                <Expressions>
+                  <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasMono">
+                  <PartImage x="4" y="8" width="30" height="30" tintColor="#5ACAF5">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasTitle"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasTitle">
+                  <PartText x="40" y="0" width="72" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="#FFFFFF">
+                        <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>
+                          <Parameter expression="[COMPLICATION.TITLE]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="40" y="0" width="72" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="#FFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasColor"><![CDATA[[COMPLICATION.SMALL_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasColor">
+                  <PartImage x="33" y="18" width="34" height="34">
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <Condition>
+                    <Expressions>
+                      <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                    </Expressions>
+                    <Compare expression="hasMono">
+                      <PartImage x="33" y="18" width="34" height="34" tintColor="#5ACAF5">
+                        <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                      </PartImage>
+                    </Compare>
+                  </Condition>
+                </Default>
+              </Condition>
+              <PartText x="10" y="53" width="80" height="34">
+                <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                  <Font family="sans_bold" size="27" color="#FFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_big_hours"><![CDATA[[CONFIGURATION.style] == "4"]]></Expression>
+          </Expressions>
+          <Compare expression="is_big_hours">
+            <Group name="design" x="17" y="59" width="112" height="46">
+              <Condition>
+                <Expressions>
+                  <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasMono">
+                  <PartImage x="4" y="8" width="30" height="30" tintColor="#5ACAF5">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasTitle"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasTitle">
+                  <PartText x="40" y="0" width="72" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="#FFFFFF">
+                        <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>
+                          <Parameter expression="[COMPLICATION.TITLE]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="40" y="0" width="72" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="#FFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="25" y="25" width="50" height="50" tintColor="#5ACAF5">
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_big_hours"><![CDATA[[CONFIGURATION.style] == "4"]]></Expression>
+          </Expressions>
+          <Compare expression="is_big_hours">
+            <Group name="design" x="17" y="59" width="112" height="46">
+              <PartImage x="41" y="8" width="30" height="30" tintColor="#5ACAF5">
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_dial"><![CDATA[[CONFIGURATION.style] == "2"]]></Expression>
+          </Expressions>
+          <Compare expression="is_dial">
+            <Group name="design" x="0" y="0" width="100" height="100">
+              <PartDraw x="0" y="0" width="100" height="100">
+                <Variant mode="AMBIENT" target="alpha" value="0"/>
+                <Ellipse x="0" y="0" width="100" height="100">
+                  <Fill color="#1B2335"/>
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="18" y="18" width="64" height="64">
+                <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_big_hours"><![CDATA[[CONFIGURATION.style] == "4"]]></Expression>
+          </Expressions>
+          <Compare expression="is_big_hours">
+            <Group name="design" x="17" y="59" width="112" height="46">
+              <PartImage x="41" y="8" width="30" height="30">
+                <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="3" displayName="slot_bottom" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY" x="118" y="322" width="200" height="52">
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.PrecipitationChanceComplicationProviderService" primaryProviderType="SHORT_TEXT" defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingRoundBox x="0" y="0" width="200" height="52" cornerRadius="26"/>
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="is_cookie"><![CDATA[[CONFIGURATION.style] == "1"]]></Expression>
+          </Expressions>
+          <Compare expression="is_cookie">
+            <Group name="design" x="0" y="0" width="106" height="46">
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasMono">
+                  <PartImage x="4" y="8" width="30" height="30" tintColor="[CONFIGURATION.theme.4]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasTitle"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasTitle">
+                  <PartText x="40" y="0" width="66" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="[CONFIGURATION.theme.3]">
+                        <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>
+                          <Parameter expression="[COMPLICATION.TITLE]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="40" y="0" width="66" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="[CONFIGURATION.theme.3]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_range"><![CDATA[[CONFIGURATION.style] == "3"]]></Expression>
+          </Expressions>
+          <Compare expression="is_range">
+            <Group name="design" x="52" y="6" width="140" height="46">
+              <Condition>
+                <Expressions>
+                  <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasMono">
+                  <PartImage x="4" y="7" width="32" height="32" tintColor="#A8B6D8">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hasTitle"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+                </Expressions>
+                <Compare expression="hasTitle">
+                  <PartText x="42" y="0" width="98" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="#FFFFFF">
+                        <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>
+                          <Parameter expression="[COMPLICATION.TITLE]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="42" y="0" width="98" height="46">
+                    <Text align="START" ellipsis="TRUE" maxLines="1">
+                      <Font family="sans_medium" size="28" color="#FFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_cookie"><![CDATA[[CONFIGURATION.style] == "1"]]></Expression>
+          </Expressions>
+          <Compare expression="is_cookie">
+            <Group name="design" x="0" y="0" width="106" height="46">
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <PartImage x="38" y="8" width="30" height="30" tintColor="[CONFIGURATION.theme.4]">
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_range"><![CDATA[[CONFIGURATION.style] == "3"]]></Expression>
+          </Expressions>
+          <Compare expression="is_range">
+            <Group name="design" x="52" y="6" width="140" height="46">
+              <PartImage x="54" y="7" width="32" height="32" tintColor="#A8B6D8">
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="is_cookie"><![CDATA[[CONFIGURATION.style] == "1"]]></Expression>
+          </Expressions>
+          <Compare expression="is_cookie">
+            <Group name="design" x="0" y="0" width="106" height="46">
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <PartImage x="38" y="8" width="30" height="30">
+                <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="is_range"><![CDATA[[CONFIGURATION.style] == "3"]]></Expression>
+          </Expressions>
+          <Compare expression="is_range">
+            <Group name="design" x="52" y="6" width="140" height="46">
+              <PartImage x="54" y="7" width="32" height="32">
+                <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
+    <ListConfiguration id="style">
+      <ListOption id="2">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <AnalogClock x="0" y="0" width="450" height="450">
+            <HourHand resource="hand_hour_edge" x="205" y="0" width="40" height="450" pivotX="0.5" pivotY="0.5" tintColor="#0B0F1C"/>
+            <HourHand resource="hand_hour" x="205" y="0" width="40" height="450" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.theme.1]"/>
+            <MinuteHand resource="hand_minute_edge" x="205" y="0" width="40" height="450" pivotX="0.5" pivotY="0.5" tintColor="#0B0F1C"/>
+            <MinuteHand resource="hand_minute" x="205" y="0" width="40" height="450" pivotX="0.5" pivotY="0.5" tintColor="#FFFFFF"/>
+            <SecondHand resource="hand_second" x="205" y="0" width="40" height="450" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.theme.2]">
+              <Variant mode="AMBIENT" target="alpha" value="0"/>
+              <Sweep frequency="5"/>
+            </SecondHand>
+          </AnalogClock>
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Ellipse x="212" y="212" width="26" height="26">
+              <Fill color="[CONFIGURATION.theme.2]"/>
+            </Ellipse>
+          </PartDraw>
+        </Group>
+      </ListOption>
+    </ListConfiguration>
+    <ListConfiguration id="style">
+      <ListOption id="0">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <Group name="open_app" x="132" y="262" width="200" height="120">
+            <Launch target="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.presentation.MainActivity"/>
+            <PartDraw x="0" y="0" width="200" height="120" alpha="0">
+              <Rectangle x="0" y="0" width="200" height="120">
+                <Fill color="#000000"/>
+              </Rectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="1">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <Group name="open_app" x="181" y="66" width="88" height="84">
+            <Launch target="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.presentation.MainActivity"/>
+            <PartDraw x="0" y="0" width="88" height="84" alpha="0">
+              <Rectangle x="0" y="0" width="88" height="84">
+                <Fill color="#000000"/>
+              </Rectangle>
+            </PartDraw>
+          </Group>
+          <Group name="open_app" x="236" y="322" width="96" height="46">
+            <Launch target="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.presentation.MainActivity"/>
+            <PartDraw x="0" y="0" width="96" height="46" alpha="0">
+              <Rectangle x="0" y="0" width="96" height="46">
+                <Fill color="#000000"/>
+              </Rectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="2">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <Group name="open_app" x="175" y="275" width="100" height="100">
+            <Launch target="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.presentation.MainActivity"/>
+            <PartDraw x="0" y="0" width="100" height="100" alpha="0">
+              <Rectangle x="0" y="0" width="100" height="100">
+                <Fill color="#000000"/>
+              </Rectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="3">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <Group name="open_app" x="137" y="72" width="190" height="68">
+            <Launch target="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.presentation.MainActivity"/>
+            <PartDraw x="0" y="0" width="190" height="68" alpha="0">
+              <Rectangle x="0" y="0" width="190" height="68">
+                <Fill color="#000000"/>
+              </Rectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="4">
+        <Group name="design" x="0" y="0" width="450" height="450">
+          <Group name="open_app" x="295" y="96" width="96" height="126">
+            <Launch target="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.presentation.MainActivity"/>
+            <PartDraw x="0" y="0" width="96" height="126" alpha="0">
+              <Rectangle x="0" y="0" width="96" height="126">
+                <Fill color="#000000"/>
+              </Rectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+    </ListConfiguration>
+  </Scene>
+</WatchFace>

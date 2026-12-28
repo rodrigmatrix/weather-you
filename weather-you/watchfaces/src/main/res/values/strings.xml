@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="face_name" translatable="false">WeatherYou</string>
+    <string name="setting_style">Style</string>
+    <string name="style_sky">Sky</string>
+    <string name="style_cookie">Cookie</string>
+    <string name="style_dial">Dial</string>
+    <string name="style_range">Range</string>
+    <string name="style_big_hours">Big hours</string>
     <string name="setting_colors">Colors</string>
     <string name="color_blue">Blue</string>
     <string name="color_sunny">Sunny</string>
@@ -7,9 +14,6 @@
     <string name="color_rose">Rose</string>
     <string name="color_white">White</string>
     <string name="slot_weather">Weather</string>
-    <string name="slot_high_low">High and low</string>
-    <string name="slot_range">Temperature range</string>
-    <string name="slot_top">Top</string>
     <string name="slot_left">Left</string>
     <string name="slot_right">Right</string>
     <string name="slot_bottom">Bottom</string>
