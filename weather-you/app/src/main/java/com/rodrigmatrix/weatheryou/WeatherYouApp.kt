@@ -1,6 +1,8 @@
 package com.rodrigmatrix.weatheryou
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import com.google.android.gms.ads.MobileAds
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.remoteconfig.ktx.remoteConfig
@@ -10,7 +12,8 @@ import com.rodrigmatrix.weatheryou.ads.di.WeatherYouAdsModule
 import com.rodrigmatrix.weatheryou.data.di.WeatherYouDataModules
 import com.rodrigmatrix.weatheryou.home.di.HomeModule
 import com.rodrigmatrix.weatheryou.locationdetails.di.LocationDetailsModule
-import com.rodrigmatrix.weatheryou.presentation.donation.initializeDonationFeature
+import com.rodrigmatrix.weatheryou.presentation.donation.connectDonationFeature
+import com.rodrigmatrix.weatheryou.presentation.donation.loadDonationFeature
 import com.rodrigmatrix.weatheryou.presentation.di.WeatherYouAppModules
 import com.rodrigmatrix.weatheryou.settings.di.SettingsModule
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
@@ -38,8 +41,11 @@ class WeatherYouApp: Application() {
             WeatherYouAppModules.loadModules()
             WeatherYouAdsModule.loadModules()
         }
-        initializeDonationFeature()
-        startAdMob()
+        loadDonationFeature()
+        onFirstActivity {
+            connectDonationFeature()
+            startAdMob()
+        }
         initRemoteConfig()
         setAppTheme()
     }
@@ -60,6 +66,22 @@ class WeatherYouApp: Application() {
         mainScope.launch {
             get<AppThemeManager>().setAppTheme()
         }
+    }
+
+    /** Widgets also start this process. They need neither ads nor billing, and should not wait for them. */
+    private fun onFirstActivity(action: () -> Unit) {
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                unregisterActivityLifecycleCallbacks(this)
+                action()
+            }
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
     }
 
     private fun startAdMob() {

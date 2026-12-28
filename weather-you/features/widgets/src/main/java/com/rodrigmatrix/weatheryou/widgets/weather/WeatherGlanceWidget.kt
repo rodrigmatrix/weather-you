@@ -119,6 +119,7 @@ abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky)
                 LocalWeatherYouAppSettings provides appSettings,
                 LocalWidgetColors provides WidgetColors.of(shownLook, shownWeather?.isDaylight ?: true),
                 LocalPreviewHour provides previewHour,
+                LocalAppWidgetId provides widgetId.toInt(),
             ) {
                 GlanceTheme {
                     when {

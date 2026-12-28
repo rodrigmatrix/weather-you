@@ -5,6 +5,7 @@ import android.os.Build
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -17,6 +18,8 @@ import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
+import androidx.glance.appwidget.action.actionSendBroadcast
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
@@ -43,10 +46,10 @@ import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.R
+import com.rodrigmatrix.weatheryou.widgets.weather.HourTap
+import com.rodrigmatrix.weatheryou.widgets.weather.LocalAppWidgetId
 import com.rodrigmatrix.weatheryou.widgets.weather.LocalPreviewHour
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
-import com.rodrigmatrix.weatheryou.widgets.weather.previewHourAction
-import com.rodrigmatrix.weatheryou.widgets.weather.undoPreviewAction
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Headline
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.TomorrowTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Trend
@@ -56,6 +59,7 @@ import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
 private const val MAX_FONT_SCALE = 1.15f
 private const val LONG_LABEL = 7
+private val TileWithTemperature = 58.dp
 private const val LONG_SENTENCE = 38
 
 /** Arabic lines are taller, so the same height holds slightly smaller text. */
@@ -180,6 +184,24 @@ internal fun HourTiles(hours: List<WeatherHour>, height: Dp, compact: Boolean, m
     val context = LocalContext.current
     val colors = LocalWidgetColors.current
     val preview = LocalPreviewHour.current
+    val appWidgetId = LocalAppWidgetId.current
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val views = hourButtons(
+            context = context,
+            appWidgetId = appWidgetId,
+            hours = hours.mapIndexed { index, hour -> HourButton(hour, hourLabel(context, hour, isFirst = index == 0), hour.temperature.temperatureString()) },
+            picked = hours.indexOfFirst { preview != null && it.dateTime.isEqual(preview.dateTime) }.coerceAtLeast(0),
+            sizes = HourButtonSizes(
+                time = textSize(if (compact) 10f else 12f).value,
+                temperature = textSize(if (compact) 12f else 14f).value,
+                icon = if (compact) 22f else 30f,
+                showsTemperature = height >= TileWithTemperature,
+            ),
+            pickedColor = if (colors.seeThrough) colors.current.getColor(context).toArgb() else null,
+        )
+        AndroidRemoteViews(views, modifier.height(height))
+        return
+    }
     Row(modifier.height(height)) {
         hours.forEachIndexed { index, hour ->
             val isPicked = if (preview == null) index == 0 else hour.dateTime.isEqual(preview.dateTime)
@@ -191,14 +213,21 @@ internal fun HourTiles(hours: List<WeatherHour>, height: Dp, compact: Boolean, m
                 else -> if (colors.seeThrough) R.drawable.widget_tile_soft else R.drawable.widget_tile
             }
             val content = if (isPicked) colors.onCurrent else colors.content
-            val now = context.getString(DomainR.string.now)
-            val time = if (index == 0 && now.length < LONG_LABEL) now else hour.dateTime.shortTime(context)
+            val time = hourLabel(context, hour, isFirst = index == 0)
             Box(
                 GlanceModifier
                     .defaultWeight()
                     .fillMaxHeight()
                     .padding(horizontal = 1.5.dp)
-                    .clickable(if (isPicked && index > 0) undoPreviewAction() else previewHourAction(hour.takeUnless { index == 0 })),
+                    .clickable(
+                        actionSendBroadcast(
+                            if (isPicked && index > 0) {
+                                HourTap.undoIntent(context, appWidgetId)
+                            } else {
+                                HourTap.pickIntent(context, appWidgetId, index, hour.takeUnless { index == 0 })
+                            },
+                        ),
+                    ),
             ) {
                 Column(
                     verticalAlignment = Alignment.CenterVertically,
@@ -218,6 +247,11 @@ internal fun HourTiles(hours: List<WeatherHour>, height: Dp, compact: Boolean, m
             }
         }
     }
+}
+
+private fun hourLabel(context: Context, hour: WeatherHour, isFirst: Boolean): String {
+    val now = context.getString(DomainR.string.now)
+    return if (isFirst && now.length < LONG_LABEL) now else hour.dateTime.shortTime(context)
 }
 
 internal fun GlanceModifier.tinted(@DrawableRes shape: Int, color: ColorProvider) =

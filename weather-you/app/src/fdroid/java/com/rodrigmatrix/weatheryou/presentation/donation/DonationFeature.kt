@@ -2,7 +2,9 @@ package com.rodrigmatrix.weatheryou.presentation.donation
 
 import androidx.compose.runtime.Composable
 
-fun initializeDonationFeature() = Unit
+fun loadDonationFeature() = Unit
+
+fun connectDonationFeature() = Unit
 
 /** This build sells nothing. */
 @Composable

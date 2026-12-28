@@ -143,8 +143,9 @@ private object DonationBilling : KoinComponent {
     val manager: DonationBillingManager by inject()
 }
 
-fun initializeDonationFeature() {
-    loadKoinModules(donationBillingModule)
+fun loadDonationFeature() = loadKoinModules(donationBillingModule)
+
+fun connectDonationFeature() {
     DonationBilling.manager.connectAndRefresh()
 }
 

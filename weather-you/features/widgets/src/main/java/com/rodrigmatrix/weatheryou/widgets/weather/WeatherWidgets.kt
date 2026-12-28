@@ -10,6 +10,7 @@ import androidx.glance.action.Action
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
@@ -135,14 +136,25 @@ object WeatherWidgets {
         }
     }
 
-    internal fun appWidgetId(context: Context, id: GlanceId): Int = GlanceAppWidgetManager(context).getAppWidgetId(id)
-
     internal suspend fun update(context: Context, appWidgetId: Int) =
         update(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
 
     internal suspend fun update(context: Context, id: GlanceId) {
         val manager = GlanceAppWidgetManager(context)
         all.find { id in manager.getGlanceIds(it.javaClass) }?.update(context, id)
+    }
+
+    /** Draws the saved weather right away, without the background job that [update] starts. */
+    internal suspend fun drawNow(context: Context, appWidgetId: Int) {
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+        val views = find(context, appWidgetId).compose(
+            context = context,
+            id = id,
+            options = manager.getAppWidgetOptions(appWidgetId),
+            state = getAppWidgetState(context, PreferencesGlanceStateDefinition, id),
+        )
+        manager.updateAppWidget(appWidgetId, views)
     }
 
     suspend fun updateAll(context: Context) = all.forEach { it.updateAll(context) }
@@ -170,6 +182,7 @@ object WeatherWidgets {
             WindWidgetReceiver::class.java.name -> WindWidget()
             UvWidgetReceiver::class.java.name -> UvWidget()
             MoonWidgetReceiver::class.java.name -> MoonWidget()
+            CurrentWeatherWidgetReceiver::class.java.name -> CurrentWeatherWidget()
             else -> CurrentAnimatedWeatherWidget()
         }
 

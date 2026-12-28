@@ -1,14 +1,19 @@
 package com.rodrigmatrix.weatheryou.widgets.weather
 
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.glance.GlanceId
-import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionParametersOf
-import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
@@ -23,6 +28,14 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.localNow
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.nextHours
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long a tapped hour stays before the widget goes back to now. */
 internal const val PREVIEW_MILLIS = 60_000L
@@ -32,12 +45,12 @@ private const val REPEATED_TAP_MILLIS = 2_000L
 
 private val HourKey = longPreferencesKey("preview_hour")
 private val UntilKey = longPreferencesKey("preview_until")
-private val HourParameter = ActionParameters.Key<Long>("hour")
-private val UndoParameter = ActionParameters.Key<Boolean>("undo")
 private const val WIDGET_ID = "widget_id"
 
 /** The hour picked on this widget, or null while it shows the weather now. */
 internal val LocalPreviewHour = staticCompositionLocalOf<WeatherHour?> { null }
+
+internal val LocalAppWidgetId = staticCompositionLocalOf { AppWidgetManager.INVALID_APPWIDGET_ID }
 
 internal fun WeatherLocation.previewHour(preferences: Preferences, nowMillis: Long = System.currentTimeMillis()): WeatherHour? {
     val until = preferences[UntilKey] ?: return null
@@ -61,22 +74,70 @@ internal fun WeatherLocation.at(hour: WeatherHour?): WeatherLocation = if (hour 
 internal fun isRepeatedTap(until: Long?, nowMillis: Long): Boolean =
     until != null && nowMillis - (until - PREVIEW_MILLIS) in 0 until REPEATED_TAP_MILLIS
 
-/** Shows [hour] on the widget, or the weather now when it is null. */
-internal fun previewHourAction(hour: WeatherHour?) = actionRunCallback<PreviewHourAction>(
-    if (hour == null) actionParametersOf() else actionParametersOf(HourParameter to hour.dateTime.millis),
-)
+/** A tap on an hour. It goes straight to [HourTapReceiver], which draws the widget without a background job. */
+internal object HourTap {
+    const val HOUR = "hour"
+    const val UNDO = "undo"
+    private const val NOW = 0L
 
-/** For the hour that is already picked: goes back to the weather now. */
-internal fun undoPreviewAction() = actionRunCallback<PreviewHourAction>(actionParametersOf(UndoParameter to true))
+    /** Shows [hour] on the widget, or the weather now when it is null. */
+    fun pickIntent(context: Context, appWidgetId: Int, index: Int, hour: WeatherHour?): Intent =
+        intent(context, appWidgetId, "$index").putExtra(HOUR, hour?.dateTime?.millis ?: NOW)
 
-internal class PreviewHourAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val hour = parameters[HourParameter]
-        if (parameters[UndoParameter] == true) {
-            val until = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)[UntilKey]
+    /** For the hour that is already picked: goes back to the weather now. */
+    fun undoIntent(context: Context, appWidgetId: Int): Intent =
+        intent(context, appWidgetId, UNDO).putExtra(UNDO, true)
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    fun pick(context: Context, appWidgetId: Int, index: Int, hour: WeatherHour?): PendingIntent =
+        // The home screen adds whether the button was switched on or off.
+        pending(context, pickIntent(context, appWidgetId, index, hour), PendingIntent.FLAG_MUTABLE)
+
+    fun undo(context: Context, appWidgetId: Int): PendingIntent =
+        pending(context, undoIntent(context, appWidgetId), PendingIntent.FLAG_IMMUTABLE)
+
+    fun hourOf(intent: Intent): Long? = intent.getLongExtra(HOUR, NOW).takeIf { it != NOW }
+
+    private fun pending(context: Context, intent: Intent, flag: Int) =
+        PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or flag)
+
+    /** The address keeps the taps of different hours and widgets apart. */
+    private fun intent(context: Context, appWidgetId: Int, target: String) =
+        Intent(context, HourTapReceiver::class.java)
+            .setData(Uri.parse("weatheryou-widget://$appWidgetId/$target"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+}
+
+class HourTapReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        // The button that was picked before reports that it was switched off.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !intent.getBooleanExtra(RemoteViews.EXTRA_CHECKED, true)) return
+        val pending = goAsync()
+        scope.launch {
+            try {
+                // One at a time, so the last tap is also the last one drawn.
+                order.withLock { show(context.applicationContext, appWidgetId, HourTap.hourOf(intent), intent.getBooleanExtra(HourTap.UNDO, false)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("HourTapReceiver", "Could not show the hour", e)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private suspend fun show(context: Context, appWidgetId: Int, hour: Long?, isUndo: Boolean) {
+        val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+        if (isUndo) {
+            val until = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[UntilKey]
             if (isRepeatedTap(until, System.currentTimeMillis())) return
         }
-        updateAppWidgetState(context, glanceId) {
+        updateAppWidgetState(context, id) {
             if (hour == null) {
                 it.remove(HourKey)
                 it.remove(UntilKey)
@@ -85,8 +146,17 @@ internal class PreviewHourAction : ActionCallback {
                 it[UntilKey] = System.currentTimeMillis() + PREVIEW_MILLIS
             }
         }
-        WeatherWidgets.update(context, glanceId)
-        PreviewEndWorker.schedule(context, WeatherWidgets.appWidgetId(context, glanceId), isPreviewing = hour != null)
+        withTimeoutOrNull(DRAW_MILLIS) { WeatherWidgets.drawNow(context, appWidgetId) }
+        // Slower, but it also gets new weather when the saved one is old.
+        WeatherWidgets.update(context, id)
+        PreviewEndWorker.schedule(context, appWidgetId, isPreviewing = hour != null)
+    }
+
+    private companion object {
+        /** Android stops a receiver that takes ten seconds. */
+        const val DRAW_MILLIS = 6_000L
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val order = Mutex()
     }
 }
 
