@@ -258,7 +258,7 @@ fun ExpressiveSettingsScreen(
             ExpressiveSegmentedGroup {
                 ExpressiveOptionRow(
                     title = stringResource(R.string.theme_and_color_mode),
-                    subtitle = "$activeThemeLabel · $activeColorLabel".trimEnd(' ', '·'),
+                    subtitle = listOf(activeThemeLabel, activeColorLabel).filter { it.isNotBlank() }.joinToString(),
                     valuePill = null,
                     position = SegmentedPosition.Top,
                     iconContent = {

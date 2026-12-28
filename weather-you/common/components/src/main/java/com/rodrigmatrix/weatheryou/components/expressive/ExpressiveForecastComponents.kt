@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Navigation
@@ -53,7 +54,6 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -78,7 +78,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -108,7 +107,6 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.weathericons.R as IconsR
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
@@ -321,6 +319,7 @@ fun ExpressiveHourlyForecastCard(
                         .clickable(
                             interactionSource = headerInteractionSource,
                             indication = LocalIndication.current,
+                            onClickLabel = stringResource(DomainR.string.open_chart),
                             onClick = onDetailsClick,
                         )
                         .padding(vertical = 2.dp),
@@ -355,29 +354,24 @@ fun ExpressiveHourlyForecastCard(
                                     style = WeatherYouExpressiveTokens.SectionTitleStyle,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 2.dp),
-                            ) {
-                                Text(
-                                    text = "$subtitle · ",
-                                    color = mutedColor,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
-                                Text(
-                                    text = stringResource(DomainR.string.open_chart) + if (isRtl) " ←" else " →",
-                                    color = accentColor,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = mutedColor,
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
+                            Text(
+                                text = subtitle,
+                                color = mutedColor,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
                         }
                     }
                 }
@@ -925,7 +919,7 @@ fun ExpressiveTenDayForecastCard(
                 ) { activeLens ->
                     val label = when (activeLens) {
                         ExpressiveForecastLens.Conditions -> "Low / High"
-                        ExpressiveForecastLens.Precipitation -> "Rain · Chance"
+                        ExpressiveForecastLens.Precipitation -> "Rain chance"
                         ExpressiveForecastLens.Wind -> "Wind Range"
                     }
                     Text(

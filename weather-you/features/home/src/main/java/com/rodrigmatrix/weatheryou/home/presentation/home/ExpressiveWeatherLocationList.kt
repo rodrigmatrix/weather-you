@@ -392,7 +392,7 @@ fun ExpressiveWeatherLocationCard(
     val subtitleText = remember(localTime, regionSubtitle) {
         listOf(localTime, regionSubtitle)
             .filter { it.isNotBlank() }
-            .joinToString(" · ")
+            .joinToString("\u2003")
     }
     val conditionText = stringResource(
         weatherLocation.currentCondition.getString(weatherLocation.isDaylight),
@@ -526,7 +526,7 @@ fun ExpressiveWeatherLocationCard(
                     )
 
                     Text(
-                        text = "H ${weatherLocation.maxTemperature.temperatureString()}  ·  L ${weatherLocation.lowestTemperature.temperatureString()}",
+                        text = "H ${weatherLocation.maxTemperature.temperatureString()}\u2003L ${weatherLocation.lowestTemperature.temperatureString()}",
                         color = WeatherYouExpressiveTokens.SkyMutedText,
                         style = ExpressiveCardRangeStyle,
                         maxLines = 1,

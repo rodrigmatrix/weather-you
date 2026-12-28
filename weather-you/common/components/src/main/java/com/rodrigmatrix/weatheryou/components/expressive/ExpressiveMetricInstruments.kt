@@ -64,6 +64,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.R as ComponentsR
@@ -238,13 +239,6 @@ fun ExpressiveWindCard(
                     style = WeatherYouExpressiveTokens.MetricValueStyle.copy(fontSize = 22.sp),
                     maxLines = 1,
                 )
-                Text(
-                    text = "${windDirection.windDirectionIndicator()} · ${windGust.speedString()}",
-                    color = mutedColor,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    modifier = Modifier.padding(top = 3.dp),
-                )
             }
             Canvas(modifier = Modifier.size(40.dp)) {
                 val center = Offset(size.width / 2f, size.height / 2f)
@@ -282,6 +276,14 @@ fun ExpressiveWindCard(
                 }
             }
         }
+        Text(
+            text = "${windDirection.windDirectionIndicator()}\u2003${stringResource(DomainR.string.gusts)} ${windGust.speedString()}",
+            color = mutedColor,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 3.dp),
+        )
     }
 }
 
@@ -987,7 +989,7 @@ fun ExpressiveMoonCard(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "${stringResource(DomainR.string.moonrise)} $riseText  ·  ${stringResource(DomainR.string.moonset)} $setText",
+                    text = "${stringResource(DomainR.string.moonrise)} $riseText\n${stringResource(DomainR.string.moonset)} $setText",
                     color = mutedColor,
                     style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 13.sp),
                     maxLines = 2,
@@ -1159,7 +1161,7 @@ fun ExpressiveAirQualityCard(
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = "EPA ${airQuality.usEpaIndex} · $label",
+                        text = "$label, EPA ${airQuality.usEpaIndex}",
                         color = badgeColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                             fontSize = 12.sp,

@@ -3,7 +3,6 @@ package com.rodrigmatrix.weatheryou.components.expressive
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -13,11 +12,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -82,8 +78,6 @@ fun ExpressiveHeroWeather(
     iconSize: Dp = if (compact) 84.dp else 114.dp,
     alwaysStaticIcon: Boolean = false,
     isUpdating: Boolean = false,
-    pageCount: Int = 1,
-    currentPage: Int = 0,
     showHeader: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -102,7 +96,7 @@ fun ExpressiveHeroWeather(
     val localTime = weatherLocation.timeZone.getTimeZoneHourAndMinutes(context)
     val timeSubtitle = when {
         selectedHour != null -> "Previewing ${selectedHour.dateTime.getHourString(context)}"
-        !regionName.isNullOrBlank() && localTime.isNotEmpty() -> "$regionName · $localTime"
+        !regionName.isNullOrBlank() && localTime.isNotEmpty() -> "$regionName\u2003$localTime"
         !regionName.isNullOrBlank() -> regionName
         else -> localTime
     }
@@ -128,7 +122,7 @@ fun ExpressiveHeroWeather(
             .padding(horizontal = 4.dp, vertical = if (compact) 6.dp else 10.dp),
     ) {
         if (showHeader) {
-            // City + Region/Local time header + M3E Pager Indicator + Refresh button
+            // City + Region/Local time header + Refresh button
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -167,37 +161,12 @@ fun ExpressiveHeroWeather(
                     }
                 }
 
-                if (!compact && (pageCount > 1 || onRefreshClick != null)) {
+                if (!compact && onRefreshClick != null) {
                     Spacer(Modifier.width(8.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        if (pageCount > 1) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                repeat(pageCount) { index ->
-                                    val isCurrent = index == currentPage
-                                    val dotWidth by animateDpAsState(
-                                        targetValue = if (isCurrent) 18.dp else 5.dp,
-                                        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                                        label = "heroPagerDotWidth_$index",
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .height(5.dp)
-                                            .width(dotWidth)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isCurrent) primaryColor else primaryColor.copy(alpha = 0.35f),
-                                            ),
-                                    )
-                                }
-                            }
-                        }
-
                         if (onRefreshClick != null) {
                             // Spins while updating, then coasts to the next full turn instead of snapping back
                             val refreshRotation = remember { Animatable(0f) }
@@ -330,8 +299,8 @@ fun ExpressiveHeroWeather(
         Spacer(Modifier.height(4.dp))
 
         Text(
-            text = "${stringResource(DomainR.string.feels_like_x, activeFeelsC.temperatureString())}  ·  " +
-                "H ${weatherLocation.maxTemperature.temperatureString()}  ·  " +
+            text = "${stringResource(DomainR.string.feels_like_x, activeFeelsC.temperatureString())}\u2003" +
+                "H ${weatherLocation.maxTemperature.temperatureString()}\u2003" +
                 "L ${weatherLocation.lowestTemperature.temperatureString()}",
             color = mutedColor,
             style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),

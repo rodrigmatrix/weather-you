@@ -219,7 +219,7 @@ private fun Full(weather: WeatherLocation, now: DateTime, look: WidgetLook) {
             val page = NowPage(
                 weather = weather,
                 title = headlineText(weather.headline(now), weather),
-                detail = "${weather.shortName} · ${highAndLow(weather, now)}",
+                detail = "${weather.shortName}\u2003${highAndLow(weather, now)}",
                 trend = trend?.let { nowTrend(it, headerHeight) },
             )
             HourPages(hours, page, style, GlanceModifier.fillMaxWidth().height(headerHeight).padding(horizontal = 4.dp))
@@ -274,7 +274,7 @@ private fun Header(
                 WidgetText(headlineText(weather.headline(now), weather), 16f)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PlaceName(weather, 13f, colors.muted, FontWeight.Medium)
-                    WidgetText(" · " + highAndLow(weather, now), 13f, color = colors.muted, weight = FontWeight.Medium)
+                    WidgetText("\u2003" + highAndLow(weather, now), 13f, color = colors.muted, weight = FontWeight.Medium)
                 }
             }
             // The first tile already shows the condition when there is no room for both.

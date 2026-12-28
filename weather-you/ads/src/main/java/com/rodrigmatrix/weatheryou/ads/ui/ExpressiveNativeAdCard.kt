@@ -272,7 +272,7 @@ fun ExpressiveNativeAdCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "Remove ads \u2192",
+                    text = "Remove ads",
                     color = removeAdsColor,
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.SemiBold,

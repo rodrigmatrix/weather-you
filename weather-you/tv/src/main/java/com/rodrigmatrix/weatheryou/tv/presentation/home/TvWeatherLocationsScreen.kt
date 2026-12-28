@@ -687,7 +687,7 @@ private fun TvExpressiveLocationCard(
     val localTime = weatherLocation.timeZone.getTimeZoneHourAndMinutes(context)
     val subtitleText = remember(regionName, localTime) {
         when {
-            !regionName.isNullOrBlank() && localTime.isNotBlank() -> "$regionName · $localTime"
+            !regionName.isNullOrBlank() && localTime.isNotBlank() -> "$localTime\u2003$regionName"
             !regionName.isNullOrBlank() -> regionName
             else -> localTime
         }

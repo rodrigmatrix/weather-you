@@ -366,9 +366,9 @@ fun ExpressiveSunriseSunsetContent(
             val heroContextLabel = if (isScrubbing) {
                 activePhase
             } else if (currentTime.millisOfDay < model.sunsetMillis && currentTime.millisOfDay >= model.sunriseMillis) {
-                "Sunset · $activePhase"
+                "Sunset"
             } else {
-                "Sunrise · $activePhase"
+                "Sunrise"
             }
 
             Row(
@@ -417,7 +417,7 @@ fun ExpressiveSunriseSunsetContent(
             Spacer(Modifier.height(4.dp))
 
             Text(
-                text = "$daylightDurationText of daylight · Drag across horizon to scrub 24h",
+                text = "$daylightDurationText of daylight. Drag the sun to see another time.",
                 color = secondaryTextColor,
                 fontSize = 13.sp,
             )
@@ -455,7 +455,7 @@ fun ExpressiveSunriseSunsetContent(
                             .offset { IntOffset(centeredX, 0) },
                     ) {
                         Text(
-                            text = "$activeTimeStr · $activePhase",
+                            text = "$activeTimeStr\u2003$activePhase",
                             color = pillContentColor,
                             style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                                 fontSize = 11.sp,
@@ -814,7 +814,7 @@ fun ExpressiveSunriseSunsetContent(
                 iconTint = SolarStrokeStart,
                 label = "Sunrise",
                 value = sunriseStr,
-                subtitle = "Dawn · ${firstLightTime.getHourWithMinutesString(context)}",
+                subtitle = "Dawn ${firstLightTime.getHourWithMinutesString(context)}",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
                 primaryTextColor = primaryTextColor,
@@ -827,7 +827,7 @@ fun ExpressiveSunriseSunsetContent(
                 iconTint = SolarStrokeEnd,
                 label = "Sunset",
                 value = sunsetStr,
-                subtitle = "Dusk · ${lastLightTime.getHourWithMinutesString(context)}",
+                subtitle = "Dusk ${lastLightTime.getHourWithMinutesString(context)}",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
                 primaryTextColor = primaryTextColor,

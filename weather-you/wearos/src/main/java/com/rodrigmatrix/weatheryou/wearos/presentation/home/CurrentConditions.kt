@@ -133,8 +133,8 @@ fun CurrentConditions(
         Spacer(Modifier.height(3.dp))
 
         Text(
-            text = "H:${weatherLocation.maxTemperature.temperatureString()} · " +
-                "L:${weatherLocation.lowestTemperature.temperatureString()} · " +
+            text = "H:${weatherLocation.maxTemperature.temperatureString()}\u2003" +
+                "L:${weatherLocation.lowestTemperature.temperatureString()}\u2003" +
                 stringResource(R.string.watch_feels_short, weatherLocation.feelsLike.temperatureString()),
             color = mutedTextColor,
             style = TextStyle(

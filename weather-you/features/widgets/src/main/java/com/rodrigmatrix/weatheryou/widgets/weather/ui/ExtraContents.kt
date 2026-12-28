@@ -83,7 +83,7 @@ internal fun RainContent(weather: WeatherLocation) {
                     )
                 }
                 val detail = listOfNotNull(chance, weather.shortName.takeUnless { isNarrow && chance != null })
-                WidgetText(detail.joinToString(" · "), 13f, color = colors.muted, weight = FontWeight.Medium)
+                WidgetText(detail.joinToString(), 13f, color = colors.muted, weight = FontWeight.Medium)
             }
             if (!isNarrow) {
                 Image(ImageProvider(IconsR.drawable.ic_weather_rainyday), null, GlanceModifier.size(40.dp))

@@ -69,11 +69,11 @@ fun TvUpgradeBannerCard(
 
     val (headline, subtitle) = when (variant) {
         PaywallOfferVariant.SUBSCRIPTION -> {
-            "WeatherYou Plus" to "Up to 20 cities · Sync Phone, TV & Wear OS · 7-day free trial"
+            "WeatherYou Plus" to "Up to 20 cities, synced with your phone and watch. 7-day free trial"
         }
 
         PaywallOfferVariant.ONE_TIME -> {
-            "WeatherYou Plus — Pay Once" to "Up to 10 cities · Sync Phone, TV & Wear OS · Lifetime unlock"
+            "WeatherYou Plus: pay once" to "Up to 10 cities, synced with your phone and watch. Yours forever"
         }
     }
 

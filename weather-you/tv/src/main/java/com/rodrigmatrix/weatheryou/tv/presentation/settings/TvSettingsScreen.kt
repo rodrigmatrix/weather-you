@@ -314,7 +314,7 @@ fun TvSettingsScreen(
                 TvSegmentedGroup {
                     TvThemeOptionRow(
                         title = stringResource(R.string.theme_and_color_mode),
-                        subtitle = "$activeThemeLabel · $activeColorLabel",
+                        subtitle = "$activeThemeLabel, $activeColorLabel",
                         swatchOuterColor = activeColorScheme.primaryContainer,
                         swatchInnerColor = activeColorScheme.primary,
                         position = TvSegmentedPosition.Top,

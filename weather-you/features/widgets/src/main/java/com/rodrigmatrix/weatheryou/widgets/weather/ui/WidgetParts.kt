@@ -314,7 +314,7 @@ internal fun TrendTile(trend: TomorrowTrend, height: Dp, size: TrendTileSize, mo
         if (size == TrendTileSize.Line) {
             val sentence = if (trend.trend == Trend.Warmer) DomainR.string.weather_trend_up else DomainR.string.weather_trend_down
             val text = context.getString(sentence, high).takeIf { it.length <= LONG_SENTENCE }
-                ?: "${trend.trend.title()} · ${context.getString(R.string.widget_high_of, high)}"
+                ?: "${trend.trend.title()}, ${context.getString(R.string.widget_high_of, high)}"
             WidgetText(text, 14f, color = content)
         } else {
             Column {

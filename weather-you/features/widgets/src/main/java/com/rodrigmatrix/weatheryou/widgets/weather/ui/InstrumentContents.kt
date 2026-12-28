@@ -71,7 +71,7 @@ internal fun WindContent(weather: WeatherLocation) {
     val gusts = "${context.getString(DomainR.string.gusts)} ${weather.windGust.windString(context)}"
     val direction = context.getString(weather.windDirection.windDirectionRes())
     InstrumentContent(
-        label = "${context.getString(DomainR.string.wind)} · $direction",
+        label = "${context.getString(DomainR.string.wind)} $direction",
         value = weather.windSpeed.windString(context),
         detail = gusts.takeIf { weather.windGust > weather.windSpeed } ?: weather.shortName,
         isTinted = true,

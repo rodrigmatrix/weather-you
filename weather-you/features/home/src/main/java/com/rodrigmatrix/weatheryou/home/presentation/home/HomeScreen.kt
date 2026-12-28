@@ -561,8 +561,6 @@ fun HomeScreen(
                                         sharedTransitionScope = sharedTransitionScope,
                                         onDeleteLocationClicked = onDeleteLocationClicked,
                                         onSwipeRefresh = onSwipeRefresh,
-                                        pageCount = homeUiState.locationsList.size,
-                                        currentPage = page,
                                         nativeAdSlot = detailsNativeAdSlot,
                                         modifier = pageModifier,
                                     )

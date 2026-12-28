@@ -82,8 +82,6 @@ fun WeatherDetailsScreen(
     onFullScreenModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onSwipeRefresh: () -> Unit = { },
-    pageCount: Int = 1,
-    currentPage: Int = 0,
     viewModel: WeatherDetailsViewModel = koinViewModel(key = weatherLocation?.id.toString()) {
         parametersOf(weatherLocation)
     },
@@ -209,8 +207,6 @@ fun WeatherDetailsScreen(
                         },
                         onWeatherCardListOrderChange = viewModel::onWeatherCardListOrderChange,
                         onSwipeRefresh = onSwipeRefresh,
-                        pageCount = pageCount,
-                        currentPage = currentPage,
                         nativeAdSlot = nativeAdSlot,
                         modifier = modifier,
                     )
@@ -269,8 +265,6 @@ fun WeatherDetailsScreen(
     modifier: Modifier = Modifier,
     onSwipeRefresh: () -> Unit = { },
     onOpenAlertsClick: ((List<WeatherAlert>) -> Unit)? = null,
-    pageCount: Int = 1,
-    currentPage: Int = 0,
     nativeAdSlot: @Composable () -> Unit = {},
 ) {
     Scaffold(
@@ -285,8 +279,6 @@ fun WeatherDetailsScreen(
             onWeatherCardListOrderChange = onWeatherCardListOrderChange,
             paddingValues = paddingValues,
             onRefresh = onSwipeRefresh,
-            pageCount = pageCount,
-            currentPage = currentPage,
             nativeAdSlot = nativeAdSlot,
         )
     }

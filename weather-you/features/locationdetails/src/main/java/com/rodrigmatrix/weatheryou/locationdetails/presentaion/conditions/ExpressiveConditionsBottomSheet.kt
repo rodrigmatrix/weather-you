@@ -673,7 +673,7 @@ fun ExpressiveConditionsSheetContent(
                                 .offset { IntOffset(xPx, 0) },
                         ) {
                             Text(
-                                text = "${payload.chartLabels[safeIdx]} · ${payload.valueFormatter(activeValue)}",
+                                text = "${payload.chartLabels[safeIdx]}\u2003${payload.valueFormatter(activeValue)}",
                                 color = activePointOnAccent,
                                 style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                                     fontSize = 11.sp,
@@ -989,7 +989,7 @@ private fun buildExpressiveSheetPayload(
             val peak = (vals.maxOrNull() ?: location.uvIndex.toFloat()).roundToInt()
             ExpressiveSheetPayload(
                 heroValue = "$peak UV",
-                subtitle = if (peak >= 6) "High · Sun protection recommended" else "Low to Moderate UV today",
+                subtitle = if (peak >= 6) "High. Sun protection recommended" else "Low to Moderate UV today",
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { "${it.roundToInt()} UV" },
@@ -1006,7 +1006,7 @@ private fun buildExpressiveSheetPayload(
             else listOf(10f, 14f, 18f, location.windSpeed.toFloat(), 16f, 12f)
             ExpressiveSheetPayload(
                 heroValue = location.windSpeed.speedString(),
-                subtitle = "${location.windDirection.windDirectionIndicator()} · Gusts ${location.windGust.speedString()}",
+                subtitle = "${location.windDirection.windDirectionIndicator()}, gusts ${location.windGust.speedString()}",
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { it.toDouble().speedString() },
@@ -1148,9 +1148,9 @@ private fun buildExpressiveSheetPayload(
             ExpressiveSheetPayload(
                 heroValue = heroText,
                 subtitle = if (isFeelsLike) {
-                    "Apparent temperature · Actual ${location.currentWeather.temperatureString()}"
+                    "Apparent temperature, actual ${location.currentWeather.temperatureString()}"
                 } else {
-                    "Rain chance ${day.precipitationProbability.percentageString()} · Wind ${day.windSpeed.speedString()}"
+                    "Rain chance ${day.precipitationProbability.percentageString()}, wind ${day.windSpeed.speedString()}"
                 },
                 chartValues = displayVals,
                 chartLabels = labels,

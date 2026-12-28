@@ -166,10 +166,10 @@ private fun RemoteViews.text(id: Int, text: String, size: Float) {
 
 @Composable
 internal fun WeatherHour.title(context: Context) =
-    "${dateTime.shortTime(context)} · ${context.getString(weatherCondition.getString(isDaylight))}"
+    "${dateTime.shortTime(context)}, ${context.getString(weatherCondition.getString(isDaylight))}"
 
 @Composable
 internal fun WeatherHour.details(context: Context): String {
     val rain = context.getString(R.string.widget_rain_chance, precipitationProbability.percentageString())
-    return "$rain · ${context.getString(R.string.widget_wind, windSpeed.windString(context))}"
+    return "$rain\u2003${context.getString(R.string.widget_wind, windSpeed.windString(context))}"
 }

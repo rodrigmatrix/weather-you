@@ -177,8 +177,6 @@ fun ExpressiveWeatherDetailsContent(
     onOpenAlertsClick: ((List<WeatherAlert>) -> Unit)? = null,
     onRefresh: () -> Unit = { },
     alwaysStaticIcons: Boolean = false,
-    pageCount: Int = 1,
-    currentPage: Int = 0,
     nativeAdSlot: @Composable () -> Unit = {},
 ) {
     val weatherLocation = viewState.weatherLocation ?: return
@@ -449,8 +447,6 @@ fun ExpressiveWeatherDetailsContent(
                     weatherLocation = weatherLocation,
                     selectedHour = selectedHour,
                     isUpdating = showRefreshAnimation,
-                    pageCount = pageCount,
-                    currentPage = currentPage,
                     onRefreshClick = triggerUserRefresh,
                     alwaysStaticIcon = alwaysStaticIcons,
                 )

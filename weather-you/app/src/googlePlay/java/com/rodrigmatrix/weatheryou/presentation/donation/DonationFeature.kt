@@ -137,7 +137,7 @@ private const val LIFETIME_BASE_PLAN_VALUE = "lifetime"
 
 private const val DEBUG_FALLBACK_YEARLY_PRICE = "$19.99 / year"
 private const val DEBUG_FALLBACK_MONTHLY_PRICE = "$2.49 / month"
-private const val DEBUG_FALLBACK_LIFETIME_PRICE = "$14.99 · One-time"
+private const val DEBUG_FALLBACK_LIFETIME_PRICE = "$14.99, one-time"
 
 private object DonationBilling : KoinComponent {
     val manager: DonationBillingManager by inject()
