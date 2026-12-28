@@ -10,7 +10,7 @@ object Sdk {
     // Phone/Tablet
     const val phoneVersionMajor = 6
     const val phoneVersionMinor = 0
-    const val phoneVersionPatch = 5
+    const val phoneVersionPatch = 6
 
     // TV
     const val tvVersionMajor = 4
