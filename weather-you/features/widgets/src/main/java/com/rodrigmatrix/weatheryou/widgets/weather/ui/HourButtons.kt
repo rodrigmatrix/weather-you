@@ -18,6 +18,7 @@ import com.rodrigmatrix.weatheryou.widgets.weather.HourTap
 private val Buttons = intArrayOf(R.id.widget_hour_1, R.id.widget_hour_2, R.id.widget_hour_3, R.id.widget_hour_4, R.id.widget_hour_5, R.id.widget_hour_6, R.id.widget_hour_7, R.id.widget_hour_8, R.id.widget_hour_9)
 private val Cells = intArrayOf(R.id.widget_hour_cell_1, R.id.widget_hour_cell_2, R.id.widget_hour_cell_3, R.id.widget_hour_cell_4, R.id.widget_hour_cell_5, R.id.widget_hour_cell_6, R.id.widget_hour_cell_7, R.id.widget_hour_cell_8, R.id.widget_hour_cell_9)
 private val Icons = intArrayOf(R.id.widget_hour_icon_1, R.id.widget_hour_icon_2, R.id.widget_hour_icon_3, R.id.widget_hour_icon_4, R.id.widget_hour_icon_5, R.id.widget_hour_icon_6, R.id.widget_hour_icon_7, R.id.widget_hour_icon_8, R.id.widget_hour_icon_9)
+private val Undos = intArrayOf(R.id.widget_hour_undo_1, R.id.widget_hour_undo_2, R.id.widget_hour_undo_3, R.id.widget_hour_undo_4, R.id.widget_hour_undo_5, R.id.widget_hour_undo_6, R.id.widget_hour_undo_7, R.id.widget_hour_undo_8, R.id.widget_hour_undo_9)
 
 internal class HourButton(val hour: WeatherHour, val time: String, val temperature: String)
 
@@ -67,8 +68,10 @@ internal fun hourButtons(
             id,
             RemoteViews.RemoteResponse.fromPendingIntent(HourTap.pick(context, appWidgetId, index, hour.takeUnless { index == 0 })),
         )
-        // A checked button ignores taps, so the cell above it takes the one that goes back to now.
-        if (index == picked && index > 0) setOnClickPendingIntent(Cells[index], HourTap.undo(context, appWidgetId))
+        // A checked button ignores taps, so a view above it takes the one that goes back to now. The home screen
+        // keeps its views between updates, so it has to be hidden again or this hour could not be picked twice.
+        setOnClickPendingIntent(Undos[index], HourTap.undo(context, appWidgetId))
+        setViewVisibility(Undos[index], if (index == picked && index > 0) View.VISIBLE else View.GONE)
     }
     setRadioGroupChecked(R.id.widget_hours, Buttons[picked])
 }

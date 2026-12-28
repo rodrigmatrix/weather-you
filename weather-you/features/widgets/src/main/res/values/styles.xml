@@ -31,6 +31,12 @@
         <item name="android:importantForAccessibility">no</item>
     </style>
 
+    <style name="WidgetHourUndo">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
     <style name="WidgetPage">
         <item name="android:clipChildren">false</item>
         <item name="android:clipToPadding">false</item>

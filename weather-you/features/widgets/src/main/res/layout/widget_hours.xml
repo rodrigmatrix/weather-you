@@ -61,6 +61,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_1"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_1"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -70,6 +74,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_2"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_2"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -79,6 +87,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_3"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_3"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -88,6 +100,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_4"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_4"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -97,6 +113,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_5"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_5"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -106,6 +126,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_6"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_6"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -115,6 +139,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_7"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_7"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -124,6 +152,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_8"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_8"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
 
         <FrameLayout
@@ -133,6 +165,10 @@
             <ImageView
                 android:id="@+id/widget_hour_icon_9"
                 style="@style/WidgetHourIcon" />
+
+            <FrameLayout
+                android:id="@+id/widget_hour_undo_9"
+                style="@style/WidgetHourUndo" />
         </FrameLayout>
     </LinearLayout>
 </FrameLayout>
