@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -65,6 +66,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.WeatherYouCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherCard
+import com.rodrigmatrix.weatheryou.components.focusRing
+import com.rodrigmatrix.weatheryou.components.sheetFocus
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.weatherTextColor
@@ -352,6 +355,7 @@ fun ExpressiveWeatherAlertsOverlay(
     val effectiveDragY = (if (isDraggingSheet) rawDragOffsetY else snapBackDragY).coerceAtLeast(0f)
     val clamped = progress.coerceIn(0f, 1f)
 
+    val scrollState = rememberScrollState()
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val fullHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
         val dismissInteraction = remember { MutableInteractionSource() }
@@ -376,6 +380,7 @@ fun ExpressiveWeatherAlertsOverlay(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(0.86f)
+                .sheetFocus(isOpen, scrollState, scrollFirst = true)
                 .graphicsLayer {
                     translationY = (1f - progress) * fullHeightPx + effectiveDragY
                 },
@@ -397,6 +402,7 @@ fun ExpressiveWeatherAlertsOverlay(
                     isDraggingSheet = false
                     rawDragOffsetY = 0f
                 },
+                scrollState = scrollState,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -438,6 +444,7 @@ private fun WeatherAlertsSheetBody(
     onHeaderDragDelta: (Float) -> Unit = {},
     onHeaderDragEnd: () -> Unit = {},
     onHeaderDragCancel: () -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val context = LocalContext.current
     val colorScheme = WeatherYouTheme.colorScheme
@@ -491,7 +498,7 @@ private fun WeatherAlertsSheetBody(
                     border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.55f)),
                     onClick = onDismissRequest,
                     shape = CircleShape,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.focusRing(CircleShape).size(48.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -513,7 +520,7 @@ private fun WeatherAlertsSheetBody(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 16.dp)
                 .navigationBarsPadding(),
         ) {

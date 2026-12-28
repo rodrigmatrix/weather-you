@@ -67,6 +67,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.navigation.NavController
@@ -167,6 +169,7 @@ fun ExpressiveFloatingNavigationBar(
         }
     }
     val pill = LocalCityPillSize.current
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(
@@ -197,7 +200,10 @@ fun ExpressiveFloatingNavigationBar(
                     .navigationBarsPadding()
                     .padding(horizontal = FloatingControlEdge)
                     .padding(bottom = FloatingControlBottom)
-                    .graphicsLayer { alpha = (dock.value * 3f).coerceIn(0f, 1f) },
+                    .graphicsLayer {
+                        translationX = direction * CityPillShift.toPx() * (1f - dock.value)
+                        alpha = (dock.value * 3f).coerceIn(0f, 1f)
+                    },
             ) {
                 Column(
                     // Measured once at full width and kept centered while the bar changes size.

@@ -1,10 +1,11 @@
 package com.rodrigmatrix.weatheryou.presentation.onboarding
 
-import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingStep.Colors
-import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingStep.Location
-import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingStep.Look
-import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingStep.Notifications
-import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingStep.Welcome
+import com.rodrigmatrix.weatheryou.components.onboarding.onboardingSteps
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStep.Colors
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStep.Location
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStep.Look
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStep.Notifications
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStep.Welcome
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

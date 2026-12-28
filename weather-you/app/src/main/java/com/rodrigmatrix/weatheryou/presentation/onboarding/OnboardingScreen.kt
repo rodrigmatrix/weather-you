@@ -2,6 +2,15 @@
 
 package com.rodrigmatrix.weatheryou.presentation.onboarding
 
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingScenario
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStep
+import com.rodrigmatrix.weatheryou.components.onboarding.StageScene
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStage
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingForecast
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingPermission
+import com.rodrigmatrix.weatheryou.components.onboarding.SwatchShape
+import com.rodrigmatrix.weatheryou.components.onboarding.rememberOnboardingPermission
+import com.rodrigmatrix.weatheryou.components.onboarding.onboardingSteps
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -101,7 +110,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import com.rodrigmatrix.weatheryou.R
+import com.rodrigmatrix.weatheryou.components.R
+import com.rodrigmatrix.weatheryou.R as AppR
 import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.expressive.isExpressiveMotionEnabled
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
@@ -230,6 +240,7 @@ internal fun OnboardingScreen(
                     },
                     width = stageWidth,
                     logoHeight = logoHeight,
+                    logo = AppR.drawable.ic_launcher_foreground,
                     bounceKey = Triple(isSky, settings.appColorPreference, settings.appThemePreference),
                 )
             }

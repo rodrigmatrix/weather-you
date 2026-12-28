@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -93,6 +94,11 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -109,6 +115,8 @@ import com.rodrigmatrix.weatheryou.components.expressive.expressivePressWidth
 import com.rodrigmatrix.weatheryou.components.expressive.illuminationPercent
 import com.rodrigmatrix.weatheryou.components.expressive.rememberExpressivePressGroupState
 import com.rodrigmatrix.weatheryou.components.expressive.smoothCurveValueAt
+import com.rodrigmatrix.weatheryou.components.focusRing
+import com.rodrigmatrix.weatheryou.components.sheetFocus
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
@@ -237,6 +245,7 @@ fun ExpressiveConditionsOverlay(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
+                .sheetFocus(isOpen, scrollState)
                 .graphicsLayer {
                     translationY = (1f - progress) * fullHeightPx + dragOffsetY.value.coerceAtLeast(0f)
                 },
@@ -426,6 +435,7 @@ fun ExpressiveConditionsSheetContent(
                         shape = CircleShape,
                         color = glassTileColor,
                         border = glassBorder,
+                        modifier = Modifier.focusRing(CircleShape),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -498,7 +508,7 @@ fun ExpressiveConditionsSheetContent(
                     shape = CircleShape,
                     color = glassTileColor,
                     border = glassBorder,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.focusRing(CircleShape).size(48.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -705,6 +715,19 @@ fun ExpressiveConditionsSheetContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(148.dp)
+                            .focusRing(RoundedCornerShape(16.dp))
+                            .onKeyEvent {
+                                val step = when (it.key) {
+                                    Key.DirectionLeft -> -1
+                                    Key.DirectionRight -> 1
+                                    else -> return@onKeyEvent false
+                                }
+                                if (it.type == KeyEventType.KeyDown) {
+                                    scrubTo((safeIdx + step).coerceIn(0, payload.chartValues.lastIndex))
+                                }
+                                true
+                            }
+                            .focusable()
                             .pointerInput(payload.chartValues) {
                                 detectTapGestures { offset ->
                                     val idx = ((offset.x / size.width) * payload.chartValues.lastIndex)
@@ -1293,6 +1316,7 @@ private fun ExpressiveMoonFullscreenContent(
                             fontSize = 12.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             modifier = Modifier
+                                .focusRing(CircleShape)
                                 .clip(CircleShape)
                                 .clickable { onSelectDay(d) }
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -1432,6 +1456,7 @@ private fun ExpressiveDaysSelector(
                         scaleX = chipScale
                         scaleY = chipScale
                     }
+                    .focusRing(RoundedCornerShape(cornerRadius))
                     .clip(RoundedCornerShape(cornerRadius))
                     .background(bgColor)
                     .selectable(
@@ -1613,6 +1638,7 @@ private fun ExpressiveTemperatureTypeSelector(
                             expand = 14.dp,
                         )
                         .heightIn(min = 40.dp)
+                        .focusRing(RoundedCornerShape(corner))
                         .clip(RoundedCornerShape(corner))
                         .background(bg)
                         .selectable(

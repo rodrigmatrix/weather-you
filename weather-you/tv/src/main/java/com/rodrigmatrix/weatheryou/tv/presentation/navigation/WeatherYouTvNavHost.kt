@@ -1,5 +1,8 @@
 package com.rodrigmatrix.weatheryou.tv.presentation.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -27,6 +30,8 @@ fun WeatherYouTvNavHost(
     NavHost(
         navController,
         startDestination = TvRoutes.Home,
+        enterTransition = { fadeIn(tween(220)) },
+        exitTransition = { fadeOut(tween(160)) },
         modifier = modifier.background(WeatherYouTheme.colorScheme.surface),
     ) {
         composable<TvRoutes.Home> {

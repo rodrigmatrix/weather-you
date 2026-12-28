@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.tv.presentation.settings
 
+import com.rodrigmatrix.weatheryou.tv.presentation.onboarding.tvOnboardingTestEntry
 import android.content.res.Configuration
 import android.view.Gravity
 import android.view.KeyEvent
@@ -355,6 +356,7 @@ fun TvSettingsScreen(
                         },
                     )
                 }
+                tvOnboardingTestEntry?.invoke()
             }
         }
     }

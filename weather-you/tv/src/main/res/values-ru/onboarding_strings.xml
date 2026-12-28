@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_onboarding_look_text">Это можно изменить в настройках в любое время.</string>
+    <string name="tv_onboarding_point_cities">Все ваши города на большом экране</string>
+    <string name="tv_onboarding_remote">Перемещайтесь стрелками на пульте и выбирайте кнопкой OK.</string>
+    <string name="tv_onboarding_blocked">Для WeatherYou это отключено. Включить можно в настройках телевизора.</string>
+    <string name="tv_onboarding_denied">Ничего страшного. Город можно добавить на следующем экране.</string>
+</resources>

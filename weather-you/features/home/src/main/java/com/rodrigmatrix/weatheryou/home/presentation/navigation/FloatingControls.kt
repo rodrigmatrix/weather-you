@@ -52,6 +52,9 @@ internal val FloatingItemSize = 48.dp
 internal val FloatingControlElevation = 6.dp
 internal val CityPillHeight = 48.dp
 
+/** How far the pill sits from the middle, because the back button and the gap after it take up space. */
+internal val CityPillShift = (CityPillHeight + FloatingControlGap) / 2
+
 /** Lets the home bar shrink to the exact width of the city pill, which follows the city's name. */
 internal class CityPillSize {
     var width by mutableIntStateOf(0)

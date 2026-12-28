@@ -190,8 +190,6 @@ fun ExpressiveWeatherLocationList(
                 Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
                 Spacer(Modifier.height(16.dp))
                 ExpressiveLocationHeader(
-                    locationCount = weatherLocationList.size,
-                    isRefreshing = isRefreshingLocations,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 )
             }
@@ -296,64 +294,18 @@ fun ExpressiveWeatherLocationList(
     }
 }
 
-/**
- * Expressive header with bold "Weather" title and a tabular-numeral location count pill.
- */
 @Composable
-fun ExpressiveLocationHeader(
-    locationCount: Int,
-    isRefreshing: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    val titleColor = if (LocalSharedSky.current != null) {
-        Color.White
-    } else {
-        WeatherYouTheme.colorScheme.onBackground
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+fun ExpressiveLocationHeader(modifier: Modifier = Modifier) {
+    Text(
+        text = "Weather",
+        color = if (LocalSharedSky.current != null) Color.White else WeatherYouTheme.colorScheme.onBackground,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.8).sp,
         modifier = modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text = "Weather",
-            color = titleColor,
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
-            lineHeight = 40.sp,
-            letterSpacing = (-0.8).sp,
-        )
-
-        Surface(
-            shape = CircleShape,
-            color = WeatherYouTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
-            border = BorderStroke(
-                width = 1.dp,
-                color = WeatherYouTheme.colorScheme.outline.copy(alpha = 0.2f),
-            ),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocationOn,
-                    contentDescription = null,
-                    tint = WeatherYouTheme.colorScheme.primary,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = if (isRefreshing) "$locationCount · Syncing" else "$locationCount",
-                    color = WeatherYouTheme.colorScheme.onSecondaryContainer,
-                    style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                )
-            }
-        }
-    }
+    )
 }
 
 /**
@@ -870,7 +822,7 @@ private fun ExpressiveWeatherLocationCardsPreview() {
                 .background(WeatherYouTheme.colorScheme.background)
                 .padding(16.dp),
         ) {
-            ExpressiveLocationHeader(locationCount = 3)
+            ExpressiveLocationHeader()
             ExpressiveWeatherLocationCard(
                 weatherLocation = PreviewWeatherLocation.copy(
                     name = "San Francisco",

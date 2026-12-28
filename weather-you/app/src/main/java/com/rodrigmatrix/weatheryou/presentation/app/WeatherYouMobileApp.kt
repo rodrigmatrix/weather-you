@@ -61,8 +61,8 @@ import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntrie
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.homeNavigationSuiteType
 import com.rodrigmatrix.weatheryou.presentation.navigation.WeatherHomeNavHost
 import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingScreen
-import com.rodrigmatrix.weatheryou.presentation.onboarding.OnboardingStore
-import com.rodrigmatrix.weatheryou.presentation.onboarding.hasLocationPermission
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStore
+import com.rodrigmatrix.weatheryou.components.onboarding.hasLocationPermission
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
 import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
 import kotlinx.coroutines.flow.collect

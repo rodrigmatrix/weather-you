@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.extensions.toGradientList
+import com.rodrigmatrix.weatheryou.components.rememberedWhenFocused
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.core.extensions.convertSpeed
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
@@ -302,6 +303,7 @@ fun ExpressiveHourlyForecastCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .rememberedWhenFocused()
                         .graphicsLayer {
                             scaleX = headerScale
                             scaleY = headerScale
@@ -952,6 +954,7 @@ fun ExpressiveTenDayForecastCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .rememberedWhenFocused()
                         .graphicsLayer {
                             scaleX = rowScale
                             scaleY = rowScale

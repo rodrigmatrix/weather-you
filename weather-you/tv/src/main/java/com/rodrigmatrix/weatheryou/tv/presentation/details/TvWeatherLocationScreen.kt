@@ -100,6 +100,7 @@ import com.rodrigmatrix.weatheryou.components.expressive.LocalExpressiveEntrance
 import com.rodrigmatrix.weatheryou.components.expressive.LocalIsRaining
 import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
+import com.rodrigmatrix.weatheryou.components.rememberedWhenFocused
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.extensions.getDateTimeFromTimezone
@@ -498,6 +499,7 @@ private fun Modifier.tvExpressiveFocusRing(
 ): Modifier {
     var isFocused by remember { mutableStateOf(false) }
     return this
+        .rememberedWhenFocused()
         .onFocusChanged { isFocused = it.hasFocus }
         .zIndex(if (isFocused) 1f else 0f)
 }

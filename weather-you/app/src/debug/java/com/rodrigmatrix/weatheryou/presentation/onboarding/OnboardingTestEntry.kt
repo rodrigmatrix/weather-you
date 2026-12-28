@@ -1,5 +1,7 @@
 package com.rodrigmatrix.weatheryou.presentation.onboarding
 
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingScenario
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth

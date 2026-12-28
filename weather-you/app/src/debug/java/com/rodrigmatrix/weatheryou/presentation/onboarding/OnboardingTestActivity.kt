@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.presentation.onboarding
 
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingScenario
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle

@@ -1,7 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
 
-package com.rodrigmatrix.weatheryou.presentation.onboarding
+package com.rodrigmatrix.weatheryou.components.onboarding
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -78,7 +79,6 @@ import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
-import com.rodrigmatrix.weatheryou.R
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHeroWeather
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveHourlyForecastCard
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
@@ -90,7 +90,7 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import kotlin.math.hypot
 
 /** What the picture at the top shows. It is one element that changes shape from step to step. */
-internal enum class StageScene {
+enum class StageScene {
     Logo,
 
     /** The top of the app's own forecast screen. */
@@ -130,7 +130,7 @@ private val CookieToSunny = Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Su
 private val CircleToCookie = Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided)
 
 @Composable
-internal fun SharedTransitionScope.OnboardingStage(
+fun SharedTransitionScope.OnboardingStage(
     scene: StageScene,
     isSky: Boolean,
     isDone: Boolean,
@@ -138,6 +138,8 @@ internal fun SharedTransitionScope.OnboardingStage(
     onHourSelected: (Int) -> Unit,
     width: Dp,
     logoHeight: Dp,
+    /** The foreground of the launcher icon. */
+    @DrawableRes logo: Int,
     /** Changing it makes the stage bounce. */
     bounceKey: Any,
     modifier: Modifier = Modifier,
@@ -216,7 +218,7 @@ internal fun SharedTransitionScope.OnboardingStage(
                 label = "stageScene",
             ) { shown ->
                 when (shown) {
-                    StageScene.Logo -> LogoScene(turn = { turn.value }, Modifier.requiredWidth(width).height(logoHeight))
+                    StageScene.Logo -> LogoScene(logo, turn = { turn.value }, Modifier.requiredWidth(width).height(logoHeight))
                     StageScene.Forecast, StageScene.Hours -> ForecastScene(
                         showsCurrent = shown == StageScene.Forecast,
                         selectedHour = selectedHour,
@@ -260,7 +262,7 @@ private fun SkyLayer(reveal: () -> Float, condition: WeatherCondition, isDayligh
 }
 
 @Composable
-private fun LogoScene(turn: () -> Float, modifier: Modifier) {
+private fun LogoScene(@DrawableRes logo: Int, turn: () -> Float, modifier: Modifier) {
     val pop = remember { Animatable(0f) }
     LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 170f)) }
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -282,7 +284,7 @@ private fun LogoScene(turn: () -> Float, modifier: Modifier) {
                     .background(LogoBackground),
             )
             Image(
-                painterResource(R.drawable.ic_launcher_foreground),
+                painterResource(logo),
                 contentDescription = null,
                 // The launcher drawing keeps a wide empty margin.
                 modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -377,7 +379,7 @@ private data class StageShape(val toCookie: Float, val toSunny: Float, val turn:
 }
 
 /** A color dot that becomes a cookie when it is picked. */
-internal data class SwatchShape(val progress: Float) : Shape {
+data class SwatchShape(val progress: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
         CircleToCookie.toPath(progress.coerceIn(0f, 1f)).outline(size, degrees = progress * SUNNY_TURN)
 }

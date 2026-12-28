@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.Icon
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.rodrigmatrix.weatheryou.components.extensions.getStaticIcon
@@ -78,6 +81,8 @@ import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.CityPillHeight
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.CityPillShift
+import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlGap
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlBottom
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlEdge
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.FloatingControlElevation
@@ -96,7 +101,8 @@ private val MaxPillWidth = 300.dp
 
 /**
  * The open city's weather in a small pill. It grows into the list of
- * cities, and the arrow turns around to close it.
+ * cities, and the arrow turns around to close it. The button on its left
+ * goes back to all cities, and leaves while the list is open.
  */
 @Composable
 internal fun CityButton(
@@ -128,11 +134,29 @@ internal fun CityButton(
         animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
         label = "cityCorner",
     )
+    val pill = LocalCityPillSize.current
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val maxListHeight = LocalConfiguration.current.screenHeightDp.dp * 0.5f
 
     Box(modifier.fillMaxSize()) {
         FloatingScrim(isOpen = isOpen, onDismiss = { isOpen = false })
         if (shown > 0.01f) {
+            BackToCitiesButton(
+                onClick = onAllLocationsClick,
+                enabled = !isOpen,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = FloatingControlBottom)
+                    .graphicsLayer {
+                        val closed = (1f - open.value).coerceIn(0f, 1f)
+                        translationX = -direction * (pill.width + FloatingControlGap.toPx()) / 2
+                        translationY = (1f - shown) * 96.dp.toPx()
+                        scaleX = 0.4f + 0.6f * closed
+                        scaleY = scaleX
+                        alpha = (closed * 2f - 1f).coerceIn(0f, 1f) * shown.coerceIn(0f, 1f)
+                    },
+            )
             Surface(
                 shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
                 color = WeatherYouTheme.colorScheme.surfaceContainerHigh,
@@ -145,6 +169,8 @@ internal fun CityButton(
                     .padding(horizontal = FloatingControlEdge)
                     .padding(bottom = FloatingControlBottom)
                     .graphicsLayer {
+                        // The open list is centered. The pill makes room for the button beside it.
+                        translationX = direction * CityPillShift.toPx() * (1f - open.value)
                         translationY = (1f - shown) * 96.dp.toPx()
                         alpha = shown.coerceIn(0f, 1f)
                     },
@@ -187,6 +213,37 @@ internal fun CityButton(
     }
 }
 
+@Composable
+private fun BackToCitiesButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = if (isPressed) 14.dp else CityPillHeight / 2,
+        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
+        label = "backCorner",
+    )
+    val label = stringResource(DomainR.string.nav_all_locations)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+        color = WeatherYouTheme.colorScheme.primary,
+        contentColor = WeatherYouTheme.colorScheme.onPrimary,
+        shadowElevation = FloatingControlElevation,
+        modifier = modifier
+            .size(CityPillHeight)
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+            },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
 /** Grows up and to both sides from the pill. The panel is measured once, at its full size. */
 @Composable
 private fun GrowingPanel(
@@ -200,7 +257,7 @@ private fun GrowingPanel(
         val panelWidth = minOf(constraints.maxWidth, MaxPanelWidth.roundToPx())
         val face = buttons.first().measure(
             Constraints(
-                maxWidth = minOf(constraints.maxWidth, MaxPillWidth.roundToPx()),
+                maxWidth = minOf(constraints.maxWidth - (CityPillShift * 2).roundToPx(), MaxPillWidth.roundToPx()),
                 minHeight = pillHeight,
                 maxHeight = pillHeight,
             ),

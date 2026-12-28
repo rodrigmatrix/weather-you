@@ -38,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -82,6 +83,8 @@ import androidx.tv.material3.Text
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.rodrigmatrix.weatheryou.components.LastFocusedCard
+import com.rodrigmatrix.weatheryou.components.LocalLastFocusedCard
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.WeatherLocationCardContent
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
@@ -289,6 +292,15 @@ internal fun TvWeatherLocationsScreen(
     )
     val overlayProgress = maxOf(conditionsProgress, alertsProgress)
 
+    // Closing a sheet goes back to the card that opened it.
+    val lastFocusedCard = remember { LastFocusedCard() }
+    val isSheetOpen = isConditionsOpen || isAlertsOpen
+    var wasSheetOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isSheetOpen) {
+        if (wasSheetOpen && !isSheetOpen) lastFocusedCard.requestFocus()
+        wasSheetOpen = isSheetOpen
+    }
+
     val density = LocalDensity.current
     val blurRadiusPx = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && overlayProgress > 0.01f) {
         with(density) { (18f * overlayProgress.coerceIn(0f, 1f)).dp.toPx() }
@@ -372,7 +384,7 @@ internal fun TvWeatherLocationsScreen(
                     )
                 }
 
-                else -> {
+                else -> CompositionLocalProvider(LocalLastFocusedCard provides lastFocusedCard) {
                     TvExpressiveSplitViewContent(
                         locationsList = uiState.locationsList,
                         selectedLocation = activeLocation,

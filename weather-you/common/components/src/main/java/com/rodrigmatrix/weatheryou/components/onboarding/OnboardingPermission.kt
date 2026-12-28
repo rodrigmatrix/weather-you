@@ -1,4 +1,4 @@
-package com.rodrigmatrix.weatheryou.presentation.onboarding
+package com.rodrigmatrix.weatheryou.components.onboarding
 
 import android.content.Intent
 import android.net.Uri
@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
-internal class OnboardingPermission(
+class OnboardingPermission(
     val isGranted: Boolean,
     /** Android no longer shows its dialog, so only the phone's settings can turn this on. */
     val isBlocked: Boolean,
@@ -29,7 +29,7 @@ internal class OnboardingPermission(
 private const val NO_DIALOG_MILLIS = 400L
 
 @Composable
-internal fun rememberOnboardingPermission(
+fun rememberOnboardingPermission(
     mode: PermissionMode,
     permissions: List<String>,
 ): OnboardingPermission {

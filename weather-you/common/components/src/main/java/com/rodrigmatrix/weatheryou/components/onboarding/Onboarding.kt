@@ -1,4 +1,4 @@
-package com.rodrigmatrix.weatheryou.presentation.onboarding
+package com.rodrigmatrix.weatheryou.components.onboarding
 
 import android.Manifest
 import android.content.Context
@@ -33,7 +33,7 @@ enum class OnboardingScenario(
 enum class OnboardingStep { Welcome, Look, Colors, Location, Notifications }
 
 /** Skips the permission steps that have nothing left to ask for. */
-internal fun onboardingSteps(
+fun onboardingSteps(
     needsLocation: Boolean,
     needsNotifications: Boolean,
 ): List<OnboardingStep> = buildList {
@@ -48,7 +48,7 @@ internal fun onboardingSteps(
  * Remembers whether the current onboarding was seen. Uses SharedPreferences because the answer is
  * needed before the first frame.
  */
-internal object OnboardingStore {
+object OnboardingStore {
     private const val FILE = "onboarding"
     private const val KEY_SEEN_VERSION = "seen_version"
     private const val KEY_NEXT_SCENARIO = "next_scenario"
@@ -82,8 +82,8 @@ internal object OnboardingStore {
     private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 }
 
-internal fun Context.isGranted(permission: String) =
+fun Context.isGranted(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-internal fun Context.hasLocationPermission() =
+fun Context.hasLocationPermission() =
     isGranted(Manifest.permission.ACCESS_COARSE_LOCATION) || isGranted(Manifest.permission.ACCESS_FINE_LOCATION)

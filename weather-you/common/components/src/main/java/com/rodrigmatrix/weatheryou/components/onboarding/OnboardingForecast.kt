@@ -1,4 +1,4 @@
-package com.rodrigmatrix.weatheryou.presentation.onboarding
+package com.rodrigmatrix.weatheryou.components.onboarding
 
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
@@ -8,7 +8,7 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import org.joda.time.DateTime
 
 /** Made-up weather where every hour has a different sky. */
-internal object OnboardingForecast {
+object OnboardingForecast {
 
     private val start = DateTime.now().withTime(14, 0, 0, 0)
 

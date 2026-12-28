@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -184,6 +185,15 @@ private fun SearchLocationScreen(
 ) {
     val colors = WeatherYouTheme.colorScheme
     val resultsFocusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Searching from the keyboard closes it and moves on to the first result.
+    var goesToResults by remember { mutableStateOf(false) }
+    LaunchedEffect(goesToResults, viewState.isLoading, viewState.locationsList) {
+        if (!goesToResults || viewState.isLoading || viewState.locationsList.isEmpty()) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { resultsFocusRequester.requestFocus() }
+        goesToResults = false
+    }
     var addingLocationKey by remember { mutableStateOf<String?>(null) }
     var addingCityName by remember { mutableStateOf<Int?>(null) }
 
@@ -270,6 +280,8 @@ private fun SearchLocationScreen(
             onSearchButtonClicked = onSearchButtonClicked,
             keyboardActions = KeyboardActions(
                 onSearch = {
+                    keyboard?.hide()
+                    goesToResults = true
                     onSearchButtonClicked()
                 },
             ),
