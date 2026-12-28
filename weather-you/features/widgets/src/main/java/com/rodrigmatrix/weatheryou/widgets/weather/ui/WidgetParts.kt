@@ -46,6 +46,7 @@ import com.rodrigmatrix.weatheryou.widgets.R
 import com.rodrigmatrix.weatheryou.widgets.weather.LocalPreviewHour
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
 import com.rodrigmatrix.weatheryou.widgets.weather.previewHourAction
+import com.rodrigmatrix.weatheryou.widgets.weather.undoPreviewAction
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Headline
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.TomorrowTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Trend
@@ -197,7 +198,7 @@ internal fun HourTiles(hours: List<WeatherHour>, height: Dp, compact: Boolean, m
                     .defaultWeight()
                     .fillMaxHeight()
                     .padding(horizontal = 1.5.dp)
-                    .clickable(previewHourAction(hour.takeUnless { index == 0 || isPicked })),
+                    .clickable(if (isPicked && index > 0) undoPreviewAction() else previewHourAction(hour.takeUnless { index == 0 })),
             ) {
                 Column(
                     verticalAlignment = Alignment.CenterVertically,

@@ -10,6 +10,7 @@ import com.rodrigmatrix.weatheryou.data.exception.CurrentLocationNotFoundExcepti
 import com.rodrigmatrix.weatheryou.data.local.UserLocationDataSource
 import com.rodrigmatrix.weatheryou.data.local.WeatherLocalDataSource
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherLocationEntity
+import com.rodrigmatrix.weatheryou.data.local.model.WeatherWidgetLocationEntity
 import com.rodrigmatrix.weatheryou.data.mapper.getCurrentTime
 import com.rodrigmatrix.weatheryou.data.mapper.toDateTimeZoneOrNull
 import com.rodrigmatrix.weatheryou.data.mapper.toDomain
@@ -199,31 +200,59 @@ class WeatherRepositoryImpl(
         return weatherLocalDataSource.deleteWidgetLocation(widgetId)
     }
 
+    /**
+     * Starts with the saved forecast, so a widget can draw without waiting for the location or the
+     * network. A new one is only requested when the saved one is missing or getting old.
+     */
     override fun getWidgetWeather(widgetId: String): Flow<WeatherLocation?> {
         return weatherLocalDataSource.getWidgetLocation(widgetId)
-            .map { weatherWidget ->
-                weatherWidget?.let {
-                    if (weatherWidget.isCurrentLocation) {
-                        getWidgetCurrentLocation(
-                            widgetId = widgetId,
-                            forceUpdate = true,
-                        )
-                    } else {
-                        getOrUpdateLocation(
-                            name = weatherWidget.name,
-                            latitude = weatherWidget.latitude,
-                            longitude = weatherWidget.longitude,
-                            countryCode = weatherWidget.countryCode,
-                            timeZone = weatherWidget.timeZone,
-                            forceUpdate = true,
-                            widgetId = widgetId,
-                        )?.copy(
-                            widgetId = widgetId,
-                            name = weatherWidget.name,
-                        )
-                    }
-                } ?: getDefaultWidgetWeather(widgetId)
-        }
+            .transform { widget ->
+                val saved = getSavedWidgetWeather(widget, widgetId)
+                if (saved != null) emit(saved)
+                if (saved == null || !saved.isFreshForWidget()) {
+                    val latest = fetchWidgetWeather(widget, widgetId)
+                    if (latest != null || saved == null) emit(latest)
+                }
+            }
+    }
+
+    private suspend fun getSavedWidgetWeather(
+        widget: WeatherWidgetLocationEntity?,
+        widgetId: String,
+    ): WeatherLocation? {
+        val usesCurrentLocation = widget?.isCurrentLocation ?: hasLocationPermission()
+        val weather = if (usesCurrentLocation) {
+            weatherLocalDataSource.getCurrentLocationWeather().firstOrNull()
+        } else {
+            // Nothing is saved for a widget without a city until its first forecast arrives.
+            widget?.let { weatherLocalDataSource.getWeather(it.latitude, it.longitude).firstOrNull() }
+        }?.toWeatherLocation(id = -1, orderIndex = -1, widgetId = widgetId)
+        return weather
+            ?.let { if (usesCurrentLocation || widget == null) it else it.copy(name = widget.name) }
+            ?.takeUnless { it.isMissingForecast() }
+    }
+
+    private suspend fun fetchWidgetWeather(
+        widget: WeatherWidgetLocationEntity?,
+        widgetId: String,
+    ): WeatherLocation? = when {
+        widget == null -> getDefaultWidgetWeather(widgetId)
+        widget.isCurrentLocation -> getWidgetCurrentLocation(
+            widgetId = widgetId,
+            forceUpdate = true,
+        )
+        else -> getOrUpdateLocation(
+            name = widget.name,
+            latitude = widget.latitude,
+            longitude = widget.longitude,
+            countryCode = widget.countryCode,
+            timeZone = widget.timeZone,
+            forceUpdate = true,
+            widgetId = widgetId,
+        )?.copy(
+            widgetId = widgetId,
+            name = widget.name,
+        )
     }
 
     /**
@@ -615,3 +644,9 @@ class WeatherRepositoryImpl(
                     android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
     }
 }
+
+private const val WIDGET_FRESH_MINUTES = 15
+
+/** Shorter than the half hour between the automatic updates of a widget, so each of those gets new weather. */
+internal fun WeatherLocation.isFreshForWidget(now: DateTime = DateTime.now()): Boolean =
+    Minutes.minutesBetween(currentTime, now).minutes in 0 until WIDGET_FRESH_MINUTES
