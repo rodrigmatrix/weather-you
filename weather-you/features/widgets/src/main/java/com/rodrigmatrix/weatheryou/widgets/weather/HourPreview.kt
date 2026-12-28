@@ -27,6 +27,7 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.localNow
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.nextHours
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -116,11 +117,17 @@ class HourTapReceiver : BroadcastReceiver() {
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
         // The button that was picked before reports that it was switched off.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !intent.getBooleanExtra(RemoteViews.EXTRA_CHECKED, true)) return
+        val isUndo = intent.getBooleanExtra(HourTap.UNDO, false)
+        // An undo may turn out to be an impatient second tap, so it does not replace the pick before it.
+        val pick = if (isUndo) picks[appWidgetId] else picks.merge(appWidgetId, 1, Int::plus)
         val pending = goAsync()
         scope.launch {
             try {
                 // One at a time, so the last tap is also the last one drawn.
-                order.withLock { show(context.applicationContext, appWidgetId, HourTap.hourOf(intent), intent.getBooleanExtra(HourTap.UNDO, false)) }
+                order.withLock {
+                    // After quick taps only the last one is drawn, instead of fading through all of them.
+                    if (picks[appWidgetId] == pick) show(context.applicationContext, appWidgetId, HourTap.hourOf(intent), isUndo)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -157,6 +164,9 @@ class HourTapReceiver : BroadcastReceiver() {
         const val DRAW_MILLIS = 6_000L
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val order = Mutex()
+
+        /** Counts the hours picked on each widget. */
+        val picks = ConcurrentHashMap<Int, Int>()
     }
 }
 
