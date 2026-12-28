@@ -19,6 +19,7 @@ internal data class WidgetColors(
     val bar: ColorProvider,
     /** Tiles and bars let the sky through. */
     val seeThrough: Boolean,
+    val isDaylight: Boolean,
 ) {
     companion object {
         private val white = ColorProvider(Color.White)
@@ -33,6 +34,7 @@ internal data class WidgetColors(
                 accent = white,
                 bar = white,
                 seeThrough = true,
+                isDaylight = isDaylight,
             )
             WidgetLook.Wallpaper -> WidgetColors(
                 content = ColorProvider(R.color.widget_content),
@@ -43,6 +45,7 @@ internal data class WidgetColors(
                 accent = ColorProvider(R.color.widget_accent),
                 bar = ColorProvider(R.color.widget_bar),
                 seeThrough = false,
+                isDaylight = isDaylight,
             )
         }
     }

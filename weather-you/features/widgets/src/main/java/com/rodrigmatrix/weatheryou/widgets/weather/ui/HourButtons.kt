@@ -1,7 +1,6 @@
 package com.rodrigmatrix.weatheryou.widgets.weather.ui
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -25,6 +24,8 @@ internal class HourButton(val hour: WeatherHour, val time: String, val temperatu
 /** Text sizes in sp and heights in dp. */
 internal class HourButtonSizes(val time: Float, val temperature: Float, val icon: Float, val showsTemperature: Boolean)
 
+internal enum class HourButtonColors { Day, Night, Wallpaper }
+
 /**
  * The hours as radio buttons. The home screen moves the highlight by itself, without waiting for the app
  * that then fills in the rest of the widget.
@@ -36,22 +37,18 @@ internal fun hourButtons(
     hours: List<HourButton>,
     picked: Int,
     sizes: HourButtonSizes,
-    /** Null for the wallpaper colours, which the home screen looks up itself. */
-    pickedColor: Int?,
+    colors: HourButtonColors,
 ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_hours).apply {
     hours.take(Buttons.size).forEachIndexed { index, button ->
         val id = Buttons[index]
         val hour = button.hour
         setViewVisibility(id, View.VISIBLE)
         setViewVisibility(Cells[index], View.VISIBLE)
-        setInt(id, "setBackgroundResource", background(index, hours.lastIndex, isSoft = pickedColor != null))
-        if (pickedColor != null) {
-            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            setColorStateList(id, "setBackgroundTintList", ColorStateList(states, intArrayOf(pickedColor, WHITE)))
-            setTextColor(id, WHITE)
-        } else {
-            setColorStateList(id, "setBackgroundTintList", R.color.widget_hour_tile)
+        setInt(id, "setBackgroundResource", background(index, hours.lastIndex, colors))
+        if (colors == HourButtonColors.Wallpaper) {
             setColorStateList(id, "setTextColor", R.color.widget_hour_text)
+        } else {
+            setTextColor(id, android.graphics.Color.WHITE)
         }
         setTextViewText(id, label(context, button.time, button.temperature, sizes))
         setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sizes.time)
@@ -76,12 +73,18 @@ internal fun hourButtons(
     setRadioGroupChecked(R.id.widget_hours, Buttons[picked])
 }
 
-private const val WHITE = android.graphics.Color.WHITE
+/** The colours are part of the backgrounds, because a tint would change at once instead of fading. */
+private fun background(index: Int, last: Int, colors: HourButtonColors) = when (colors) {
+    HourButtonColors.Day -> position(index, last, R.drawable.widget_hour_first_day, R.drawable.widget_hour_middle_day, R.drawable.widget_hour_last_day)
+    HourButtonColors.Night -> position(index, last, R.drawable.widget_hour_first_night, R.drawable.widget_hour_middle_night, R.drawable.widget_hour_last_night)
+    HourButtonColors.Wallpaper ->
+        position(index, last, R.drawable.widget_hour_first_wallpaper, R.drawable.widget_hour_middle_wallpaper, R.drawable.widget_hour_last_wallpaper)
+}
 
-private fun background(index: Int, last: Int, isSoft: Boolean) = when (index) {
-    0 -> if (isSoft) R.drawable.widget_hour_first_soft else R.drawable.widget_hour_first
-    last -> if (isSoft) R.drawable.widget_hour_last_soft else R.drawable.widget_hour_last
-    else -> if (isSoft) R.drawable.widget_hour_middle_soft else R.drawable.widget_hour_middle
+private fun position(index: Int, last: Int, first: Int, middle: Int, end: Int) = when (index) {
+    0 -> first
+    last -> end
+    else -> middle
 }
 
 /** The time and the temperature, with an empty line between them that leaves room for the icon. */

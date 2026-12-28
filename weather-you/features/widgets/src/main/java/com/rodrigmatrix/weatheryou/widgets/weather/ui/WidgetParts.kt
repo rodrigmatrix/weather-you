@@ -5,7 +5,6 @@ import android.os.Build
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -197,7 +196,11 @@ internal fun HourTiles(hours: List<WeatherHour>, height: Dp, compact: Boolean, m
                 icon = if (compact) 22f else 30f,
                 showsTemperature = height >= TileWithTemperature,
             ),
-            pickedColor = if (colors.seeThrough) colors.current.getColor(context).toArgb() else null,
+            colors = when {
+                !colors.seeThrough -> HourButtonColors.Wallpaper
+                colors.isDaylight -> HourButtonColors.Day
+                else -> HourButtonColors.Night
+            },
         )
         AndroidRemoteViews(views, modifier.height(height))
         return

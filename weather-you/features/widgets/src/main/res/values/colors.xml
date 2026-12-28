@@ -10,4 +10,7 @@
     <!-- A tint keeps the opacity of the shape and ignores its own, so see-through shapes carry it. -->
     <color name="widget_soft">#26FFFFFF</color>
     <color name="widget_medium">#66FFFFFF</color>
+    <!-- The picked hour on the sky. -->
+    <color name="widget_picked_day">#123F6D</color>
+    <color name="widget_picked_night">#56689A</color>
 </resources>

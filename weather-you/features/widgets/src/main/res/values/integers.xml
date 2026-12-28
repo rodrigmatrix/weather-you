@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="widget_fade">250</integer>
+    <integer name="widget_fade_out">120</integer>
+    <integer name="widget_fade_in_delay">60</integer>
+</resources>

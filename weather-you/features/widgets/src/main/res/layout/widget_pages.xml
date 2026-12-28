@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One page for each hour on top of each other. Everything on a page is a button, because the home screen
+  can fade a button when it is checked or unchecked. None of them can be tapped.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_pages"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:importantForAccessibility="yes">
+
+    <LinearLayout style="@style/WidgetPage">
+
+        <RadioButton
+            android:id="@+id/widget_now_temperature"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_now_details"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_now_title"
+                style="@style/WidgetPageText" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/widget_now_pin"
+                    style="@style/WidgetPageIcon"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/ic_my_location" />
+
+                <RadioButton
+                    android:id="@+id/widget_now_detail"
+                    style="@style/WidgetPageText.Medium" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/widget_now_trend"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|end">
+
+                <RadioButton
+                    android:id="@+id/widget_now_trend_text"
+                    style="@style/WidgetPageText"
+                    android:background="@drawable/widget_tile_round"
+                    android:gravity="center_vertical"
+                    android:maxLines="2"
+                    android:paddingStart="44dp"
+                    android:paddingEnd="12dp" />
+
+                <RadioButton
+                    android:id="@+id/widget_now_trend_icon"
+                    style="@style/WidgetPageIcon"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="center_vertical"
+                    android:layout_marginStart="8dp" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <RadioButton
+            android:id="@+id/widget_now_icon"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_2"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_2"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_2"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_2"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_2"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_2"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_3"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_3"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_3"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_3"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_3"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_3"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_4"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_4"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_4"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_4"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_4"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_4"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_5"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_5"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_5"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_5"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_5"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_5"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_6"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_6"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_6"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_6"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_6"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_6"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_7"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_7"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_7"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_7"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_7"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_7"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_8"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_8"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_8"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_8"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_8"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_8"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_page_9"
+        style="@style/WidgetPage"
+        android:visibility="gone">
+
+        <RadioButton
+            android:id="@+id/widget_page_temperature_9"
+            style="@style/WidgetPageText" />
+
+        <LinearLayout
+            android:id="@+id/widget_page_details_9"
+            style="@style/WidgetPageDetails">
+
+            <RadioButton
+                android:id="@+id/widget_page_title_9"
+                style="@style/WidgetPageText" />
+
+            <RadioButton
+                android:id="@+id/widget_page_detail_9"
+                style="@style/WidgetPageText.Medium" />
+        </LinearLayout>
+
+        <RadioButton
+            android:id="@+id/widget_page_icon_9"
+            style="@style/WidgetPageIcon" />
+    </LinearLayout>
+</FrameLayout>
