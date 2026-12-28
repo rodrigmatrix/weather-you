@@ -210,6 +210,7 @@ fun ConditionsContent(
                 )
                 ConditionType.Visibility -> Unit
                 ConditionType.Pressure -> Unit
+                ConditionType.CloudCover, ConditionType.AirQuality -> Unit
             }
             val interactionSource by remember { mutableStateOf(MutableInteractionSource()) }
             if (!popupExpanded) {
@@ -243,6 +244,8 @@ fun ConditionsContent(
                                     ConditionType.Humidity -> stringResource(StringR.string.humidity)
                                     ConditionType.Visibility -> stringResource(StringR.string.visibility)
                                     ConditionType.Pressure -> stringResource(StringR.string.pressure)
+                                    ConditionType.CloudCover -> stringResource(StringR.string.cloud_cover)
+                                    ConditionType.AirQuality -> stringResource(StringR.string.air_quality)
                                 },
                                 modifier = Modifier.size(24.dp)
                             )
@@ -286,6 +289,8 @@ fun ConditionsContent(
                                             ConditionType.Humidity -> stringResource(StringR.string.humidity)
                                             ConditionType.Visibility -> stringResource(StringR.string.visibility)
                                             ConditionType.Pressure -> stringResource(StringR.string.pressure)
+                                            ConditionType.CloudCover -> stringResource(StringR.string.cloud_cover)
+                                            ConditionType.AirQuality -> stringResource(StringR.string.air_quality)
                                         },
                                         modifier = Modifier.size(24.dp),
                                     )
@@ -314,6 +319,8 @@ fun ConditionType.getIcon(): Int = when (this) {
     ConditionType.Humidity -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_water_drop
     ConditionType.Visibility -> com.rodrigmatrix.weatheryou.locationdetails.R.drawable.ic_visibility
     ConditionType.Pressure -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_pressure
+    ConditionType.CloudCover -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_weather_partly_cloudy
+    ConditionType.AirQuality -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_weather_windy
 }
 
 @Composable

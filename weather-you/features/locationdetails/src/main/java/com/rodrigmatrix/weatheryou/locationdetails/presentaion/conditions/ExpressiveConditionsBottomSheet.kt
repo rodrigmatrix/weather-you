@@ -49,7 +49,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Masks
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Thermostat
@@ -104,17 +106,20 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveCloudLayers
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveMoonSphere
 import com.rodrigmatrix.weatheryou.components.expressive.displayName
 import com.rodrigmatrix.weatheryou.components.expressive.expressivePressWidth
 import com.rodrigmatrix.weatheryou.components.expressive.illuminationPercent
 import com.rodrigmatrix.weatheryou.components.expressive.rememberExpressivePressGroupState
 import com.rodrigmatrix.weatheryou.components.expressive.smoothCurveValueAt
+import com.rodrigmatrix.weatheryou.components.extensions.getString
 import com.rodrigmatrix.weatheryou.components.focusRing
 import com.rodrigmatrix.weatheryou.components.sheetFocus
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
@@ -135,6 +140,7 @@ import com.rodrigmatrix.weatheryou.core.extensions.speedString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.core.extensions.windDirectionIndicator
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
+import com.rodrigmatrix.weatheryou.domain.R as StringR
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
@@ -155,6 +161,8 @@ private data class ExpressiveSheetPayload(
     val stat2Value: String,
     val insightTitle: String,
     val insightBody: String,
+    /** Fixed ends of the chart. Without them it is stretched between its lowest and highest value. */
+    val chartRange: ClosedFloatingPointRange<Float>? = null,
 )
 
 /**
@@ -474,7 +482,9 @@ fun ExpressiveConditionsSheetContent(
                         containerColor = dropdownContainerColor,
                         onDismissRequest = { expandedMenu = false },
                     ) {
-                        ConditionType.entries.forEach { condition ->
+                        ConditionType.entries.filter { type ->
+                            type != ConditionType.AirQuality || weatherLocation.airQuality != null
+                        }.forEach { condition ->
                             val selected = condition == viewState.type
                             DropdownMenuItem(
                                 text = {
@@ -541,6 +551,15 @@ fun ExpressiveConditionsSheetContent(
                 secondaryTextColor = secondaryTextColor,
                 mutedTextColor = mutedTextColor,
                 dividerColor = dividerColor,
+            )
+            return@Column
+        }
+
+        if (viewState.type == ConditionType.AirQuality) {
+            ExpressiveAirQualityContent(
+                airQuality = weatherLocation.airQuality,
+                tileColor = glassTileColor,
+                tileBorder = glassBorder,
             )
             return@Column
         }
@@ -688,8 +707,8 @@ fun ExpressiveConditionsSheetContent(
                     Spacer(Modifier.height(6.dp))
 
                     // Animated Draw Progress
-                    val minV = payload.chartValues.minOrNull() ?: 0f
-                    val maxV = payload.chartValues.maxOrNull() ?: 1f
+                    val minV = payload.chartRange?.start ?: payload.chartValues.minOrNull() ?: 0f
+                    val maxV = payload.chartRange?.endInclusive ?: payload.chartValues.maxOrNull() ?: 1f
                     val span = (maxV - minV).takeIf { it > 0.01f } ?: 1f
 
                     // First open draws the line in; later day/metric changes morph the current curve
@@ -937,6 +956,38 @@ fun ExpressiveConditionsSheetContent(
 
         Spacer(Modifier.height(12.dp))
 
+        // Cloud heights are only measured for the current moment
+        val hasCloudLayers = with(weatherLocation) { cloudCoverLow > 0.0 || cloudCoverMid > 0.0 || cloudCoverHigh > 0.0 }
+        if (viewState.type == ConditionType.CloudCover && viewState.isCurrentDay && hasCloudLayers) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = glassTileColor,
+                border = glassBorder,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                Column(modifier = Modifier.padding(15.dp)) {
+                    Text(
+                        text = stringResource(StringR.string.cloud_layers),
+                        color = primaryTextColor,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    ExpressiveCloudLayers(
+                        low = weatherLocation.cloudCoverLow,
+                        mid = weatherLocation.cloudCoverMid,
+                        high = weatherLocation.cloudCoverHigh,
+                        primaryColor = primaryTextColor,
+                        mutedColor = secondaryTextColor,
+                        trackColor = colorScheme.onSurface.copy(alpha = 0.12f),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
         // 6. Daily Summary Insight Card
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -1086,6 +1137,55 @@ private fun buildExpressiveSheetPayload(
                 insightBody = "Horizontal visibility stays clear across most of the day with minor reductions during showers.",
             )
         }
+        ConditionType.CloudCover -> {
+            val isToday = location.days.firstOrNull() == day
+            val vals = if (hours.isNotEmpty()) hours.map { it.cloudCover.toFloat() } else listOf(location.cloudCover.toFloat())
+            val clearest = vals.indices.minBy { vals[it] }
+            val cloudiest = vals.indices.maxBy { vals[it] }
+            val average = vals.average().percentageString()
+            ExpressiveSheetPayload(
+                heroValue = if (isToday) location.cloudCover.percentageString() else average,
+                subtitle = if (isToday) {
+                    stringResource(location.currentCondition.getString(location.isDaylight))
+                } else {
+                    stringResource(StringR.string.cloud_day_average)
+                },
+                chartValues = vals,
+                chartLabels = labels,
+                valueFormatter = { it.toDouble().percentageString() },
+                stat1Label = stringResource(StringR.string.cloud_clearest),
+                stat1Value = labels[clearest],
+                stat2Label = stringResource(StringR.string.cloud_cloudiest),
+                stat2Value = labels[cloudiest],
+                insightTitle = stringResource(StringR.string.cloud_cover),
+                insightBody = if (vals[cloudiest] - vals[clearest] < 10f) {
+                    stringResource(StringR.string.cloud_summary_steady, average)
+                } else {
+                    stringResource(
+                        StringR.string.cloud_summary,
+                        labels[clearest],
+                        vals[clearest].toDouble().percentageString(),
+                        labels[cloudiest],
+                        vals[cloudiest].toDouble().percentageString(),
+                    )
+                },
+                chartRange = 0f..100f,
+            )
+        }
+        // Has its own page, see ExpressiveAirQualityContent
+        ConditionType.AirQuality -> ExpressiveSheetPayload(
+            heroValue = "",
+            subtitle = "",
+            chartValues = emptyList(),
+            chartLabels = emptyList(),
+            valueFormatter = { "" },
+            stat1Label = "",
+            stat1Value = "",
+            stat2Label = "",
+            stat2Value = "",
+            insightTitle = "",
+            insightBody = "",
+        )
         ConditionType.SunriseSunset -> {
             val vals = listOf(0f, 22f, 58f, 92f, 100f, 76f, 34f, 0f)
             val sunLabels = listOf("05h", "07h", "10h", "12h", "14h", "16h", "18h", "20h")
@@ -1180,6 +1280,8 @@ private fun ConditionType.toMaterialIcon(): ImageVector = when (this) {
     ConditionType.Pressure -> Icons.Rounded.Speed
     ConditionType.SunriseSunset -> Icons.Rounded.WbTwilight
     ConditionType.Moon -> Icons.Rounded.NightsStay
+    ConditionType.CloudCover -> Icons.Rounded.Cloud
+    ConditionType.AirQuality -> Icons.Rounded.Masks
 }
 
 /**

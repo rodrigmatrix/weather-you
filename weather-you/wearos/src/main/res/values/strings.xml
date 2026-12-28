@@ -5,7 +5,6 @@
     <string name="try_again">Try again</string>
     <string name="location_request_title">Allow location access to check local weather.</string>
     <string name="grant_location_permission">Grant location permission</string>
-    <string name="feels_like">Feels like: %s</string>
     <string name="sunset">Sunset</string>
     <string name="sunrise">Sunrise</string>
     <string name="low">Low</string>
@@ -32,7 +31,19 @@
     <string name="watch_empty_locations">No locations saved yet.</string>
     <string name="watch_hourly">Hourly</string>
     <string name="watch_forecast_5day">5-Day Forecast</string>
-    <string name="watch_air_quality">Air Quality</string>
     <string name="watch_feels_short">Feels %s</string>
     <string name="watch_dew_point_short">Dew %s</string>
+    <string name="watch_peak">Peak</string>
+    <string name="watch_average">Average</string>
+    <string name="watch_rising">Rising</string>
+    <string name="watch_falling">Falling</string>
+    <string name="watch_steady">Steady</string>
+    <string name="watch_first_light">First light</string>
+    <string name="watch_last_light">Last light</string>
+    <string name="watch_day_length">Daylight</string>
+    <string name="watch_illuminated">%s illuminated</string>
+    <string name="watch_current">Right now</string>
+    <string name="watch_max">Highest</string>
+    <string name="watch_min">Lowest</string>
+    <string name="watch_unavailable">This information isn\'t available right now.</string>
 </resources>

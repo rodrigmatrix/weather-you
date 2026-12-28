@@ -5,7 +5,6 @@
     <string name="try_again">Tentar novamente</string>
     <string name="location_request_title">Precisamos de sua localização para verificar a temperatura local</string>
     <string name="grant_location_permission">Permitir uso de localização</string>
-    <string name="feels_like">Sensasão de: %s</string>
     <string name="sunset">Nascer do sol</string>
     <string name="sunrise">Pôr do sol</string>
     <string name="low">Baixo</string>
@@ -14,4 +13,17 @@
     <string name="very_high">Muito alto</string>
     <string name="uv_index">Índice UV</string>
     <string name="no_internet_connect">Sem conexão com a internet</string>
+    <string name="watch_peak">Pico</string>
+    <string name="watch_average">Média</string>
+    <string name="watch_rising">Subindo</string>
+    <string name="watch_falling">Caindo</string>
+    <string name="watch_steady">Estável</string>
+    <string name="watch_first_light">Primeira luz</string>
+    <string name="watch_last_light">Última luz</string>
+    <string name="watch_day_length">Luz do dia</string>
+    <string name="watch_illuminated">%s iluminada</string>
+    <string name="watch_current">Agora</string>
+    <string name="watch_max">Máxima</string>
+    <string name="watch_min">Mínima</string>
+    <string name="watch_unavailable">Essa informação não está disponível agora.</string>
 </resources>

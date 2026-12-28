@@ -46,6 +46,7 @@ fun UvIndex(
     uvIndex: Double,
     modifier: Modifier = Modifier,
     transformation: SurfaceTransformation? = null,
+    onClick: () -> Unit = {},
 ) {
     val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
     val primaryColor = if (isSkyActive) Color.White else MaterialTheme.colorScheme.onSurface
@@ -59,7 +60,7 @@ fun UvIndex(
     val severityRes = uvIndex.roundToInt().coerceIn(0, 10).uvIndexStringRes()
 
     Card(
-        onClick = {},
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (isSkyActive) WearFrostedCardColor else MaterialTheme.colorScheme.surfaceContainer,

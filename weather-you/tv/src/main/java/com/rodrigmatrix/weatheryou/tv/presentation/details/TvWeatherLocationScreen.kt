@@ -316,7 +316,15 @@ fun TvExpressiveWeatherDetailsPane(
             if (airQuality != null) {
                 item(span = { GridItemSpan(2) }, key = "tv_expressive_air_quality") {
                     ExpressiveStaggeredEntrance(index = 4, animationKey = weatherLocation.id) {
-                        ExpressiveAirQualityCard(airQuality = airQuality)
+                        ExpressiveAirQualityCard(
+                            airQuality = airQuality,
+                            onClick = {
+                                firstDay?.let {
+                                    onOpenConditions(it, ConditionType.AirQuality, TemperatureType.Actual)
+                                }
+                            },
+                            modifier = Modifier.tvExpressiveFocusRing(),
+                        )
                     }
                 }
             }
@@ -468,14 +476,12 @@ fun TvExpressiveWeatherDetailsPane(
                     cloudCoverLow = weatherLocation.cloudCoverLow,
                     cloudCoverMid = weatherLocation.cloudCoverMid,
                     cloudCoverHigh = weatherLocation.cloudCoverHigh,
-                    modifier = Modifier
-                        .tvExpressiveFocusRing()
-                        .clip(WeatherYouExpressiveTokens.CardShape)
-                        .clickable {
-                            firstDay?.let {
-                                onOpenConditions(it, ConditionType.Visibility, TemperatureType.Actual)
-                            }
-                        },
+                    onClick = {
+                        firstDay?.let {
+                            onOpenConditions(it, ConditionType.CloudCover, TemperatureType.Actual)
+                        }
+                    },
+                    modifier = Modifier.tvExpressiveFocusRing(),
                 )
             }
 

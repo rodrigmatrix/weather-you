@@ -39,6 +39,12 @@
         </activity>
 
         <activity
+            android:name=".presentation.map.WeatherMapActivity"
+            android:exported="false"
+            android:label="@string/weather_map_title"
+            android:theme="@style/Theme.WeatherYou" />
+
+        <activity
             android:name=".presentation.widget.CurrentWeatherWidgetConfigurationActivity"
             android:theme="@style/Theme.WeatherYou.WidgetSettings"
             android:exported="true">

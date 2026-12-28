@@ -108,7 +108,7 @@ fun WeatherHour(
     }
 }
 
-private fun DateTime.formatShortWatchHour(context: Context): String {
+internal fun DateTime.formatShortWatchHour(context: Context): String {
     return try {
         val localTime = toLocalTime()
         if (DateFormat.is24HourFormat(context)) {

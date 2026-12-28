@@ -58,6 +58,7 @@ fun SunriseSunset(
     modifier: Modifier = Modifier,
     currentTime: DateTime = DateTime.now(),
     transformation: SurfaceTransformation? = null,
+    onClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
@@ -67,34 +68,9 @@ fun SunriseSunset(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val trackColor = if (isSkyActive) {
-        WeatherYouExpressiveTokens.SkyTrack
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
-    }
-
-    val millisPerDay = 86_400_000f
-    val sunriseFrac = remember(sunrise) {
-        (sunrise.millisOfDay / millisPerDay).coerceIn(0.08f, 0.45f)
-    }
-    val sunsetFrac = remember(sunset, sunriseFrac) {
-        (sunset.millisOfDay / millisPerDay).coerceIn(sunriseFrac + 0.14f, 0.92f)
-    }
-    val noonFrac = (sunriseFrac + sunsetFrac) / 2f
-    val halfDay = (sunsetFrac - sunriseFrac) / 2f
-    val cosThreshold = remember(halfDay) { cos(2.0 * PI * halfDay).toFloat() }
-    val normDenom = remember(cosThreshold) { (1f + abs(cosThreshold)).coerceAtLeast(0.01f) }
-    val currentFrac = remember(currentTime) {
-        (currentTime.millisOfDay / millisPerDay).coerceIn(0f, 1f)
-    }
-
-    val reveal = rememberWearReveal(sunrise)
-
-    fun solarElevation(t: Float): Float =
-        ((cos(2.0 * PI * (t - noonFrac)).toFloat() - cosThreshold) / normDenom).coerceIn(-1f, 1f)
 
     Card(
-        onClick = {},
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (isSkyActive) WearFrostedCardColor else MaterialTheme.colorScheme.surfaceContainer,
@@ -126,114 +102,14 @@ fun SunriseSunset(
 
         Spacer(Modifier.height(6.dp))
 
-        Canvas(
+        SunArc(
+            sunrise = sunrise,
+            sunset = sunset,
+            currentTime = currentTime,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(28.dp),
-        ) {
-            val w = size.width
-            // Sun climbs from sunrise to its current position
-            val sunFrac = (sunriseFrac + (currentFrac - sunriseFrac) * reveal.value).coerceIn(0f, 1f)
-            val h = size.height
-            val horizonY = h * 0.60f
-            val amplitude = min(horizonY - 4.dp.toPx(), h - horizonY - 3.dp.toPx()).coerceAtLeast(4f)
-            val padX = 2.dp.toPx()
-            val spanW = (w - padX * 2f).coerceAtLeast(1f)
-
-            val wavePath = Path()
-            val fillPath = Path()
-            val steps = 40
-            for (i in 0..steps) {
-                val t = i.toFloat() / steps
-                val x = padX + t * spanW
-                val y = horizonY - solarElevation(t) * amplitude
-                if (i == 0) {
-                    wavePath.moveTo(x, y)
-                    fillPath.moveTo(x, horizonY)
-                    fillPath.lineTo(x, y)
-                } else {
-                    wavePath.lineTo(x, y)
-                    fillPath.lineTo(x, y)
-                }
-            }
-            fillPath.lineTo(padX + spanW, horizonY)
-            fillPath.close()
-
-            val sunriseX = padX + sunriseFrac * spanW
-            val sunsetX = padX + sunsetFrac * spanW
-
-            clipRect(bottom = horizonY) {
-                drawPath(
-                    path = fillPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFFF4B852).copy(alpha = 0.28f),
-                            Color.Transparent,
-                        ),
-                        startY = horizonY - amplitude,
-                        endY = horizonY,
-                    ),
-                )
-                drawPath(
-                    path = wavePath,
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color(0xFFFDBA74), Color(0xFFFACC15), Color(0xFFF59E0B)),
-                        startX = sunriseX,
-                        endX = sunsetX,
-                    ),
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-
-            clipRect(top = horizonY) {
-                drawPath(
-                    path = wavePath,
-                    color = Color(0xFF64748B).copy(alpha = 0.72f),
-                    style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-
-            drawLine(
-                color = trackColor,
-                start = Offset(0f, horizonY),
-                end = Offset(w, horizonY),
-                strokeWidth = 1.dp.toPx(),
-            )
-            drawCircle(
-                color = Color(0xFFFDBA74),
-                radius = 2.dp.toPx(),
-                center = Offset(sunriseX, horizonY),
-            )
-            drawCircle(
-                color = Color(0xFFF59E0B),
-                radius = 2.dp.toPx(),
-                center = Offset(sunsetX, horizonY),
-            )
-
-            val sunElev = solarElevation(sunFrac)
-            val sunCenter = Offset(
-                x = padX + sunFrac * spanW,
-                y = horizonY - sunElev * amplitude,
-            )
-            if (sunElev >= 0f) {
-                drawCircle(
-                    color = Color(0xFFF4B852).copy(alpha = 0.40f),
-                    radius = 6.5.dp.toPx(),
-                    center = sunCenter,
-                )
-                drawCircle(
-                    color = Color(0xFFFEF08A),
-                    radius = 3.5.dp.toPx(),
-                    center = sunCenter,
-                )
-            } else {
-                drawCircle(
-                    color = Color(0xFF94A3B8),
-                    radius = 3.dp.toPx(),
-                    center = sunCenter,
-                )
-            }
-        }
+        )
 
         Spacer(Modifier.height(6.dp))
 
@@ -279,6 +155,147 @@ fun SunriseSunset(
                     maxLines = 1,
                 )
             }
+        }
+    }
+}
+
+/** Path of the sun over the day, with the sun where it is now. */
+@Composable
+internal fun SunArc(
+    sunrise: DateTime,
+    sunset: DateTime,
+    currentTime: DateTime,
+    modifier: Modifier = Modifier,
+) {
+    val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
+    val trackColor = if (isSkyActive) {
+        WeatherYouExpressiveTokens.SkyTrack
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+
+    val millisPerDay = 86_400_000f
+    val sunriseFrac = remember(sunrise) {
+        (sunrise.millisOfDay / millisPerDay).coerceIn(0.08f, 0.45f)
+    }
+    val sunsetFrac = remember(sunset, sunriseFrac) {
+        (sunset.millisOfDay / millisPerDay).coerceIn(sunriseFrac + 0.14f, 0.92f)
+    }
+    val noonFrac = (sunriseFrac + sunsetFrac) / 2f
+    val halfDay = (sunsetFrac - sunriseFrac) / 2f
+    val cosThreshold = remember(halfDay) { cos(2.0 * PI * halfDay).toFloat() }
+    val normDenom = remember(cosThreshold) { (1f + abs(cosThreshold)).coerceAtLeast(0.01f) }
+    val currentFrac = remember(currentTime) {
+        (currentTime.millisOfDay / millisPerDay).coerceIn(0f, 1f)
+    }
+
+    val reveal = rememberWearReveal(sunrise)
+
+    fun solarElevation(t: Float): Float =
+        ((cos(2.0 * PI * (t - noonFrac)).toFloat() - cosThreshold) / normDenom).coerceIn(-1f, 1f)
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        // Sun climbs from sunrise to its current position
+        val sunFrac = (sunriseFrac + (currentFrac - sunriseFrac) * reveal.value).coerceIn(0f, 1f)
+        val h = size.height
+        val horizonY = h * 0.60f
+        val amplitude = min(horizonY - 4.dp.toPx(), h - horizonY - 3.dp.toPx()).coerceAtLeast(4f)
+        val padX = 2.dp.toPx()
+        val spanW = (w - padX * 2f).coerceAtLeast(1f)
+
+        val wavePath = Path()
+        val fillPath = Path()
+        val steps = 40
+        for (i in 0..steps) {
+            val t = i.toFloat() / steps
+            val x = padX + t * spanW
+            val y = horizonY - solarElevation(t) * amplitude
+            if (i == 0) {
+                wavePath.moveTo(x, y)
+                fillPath.moveTo(x, horizonY)
+                fillPath.lineTo(x, y)
+            } else {
+                wavePath.lineTo(x, y)
+                fillPath.lineTo(x, y)
+            }
+        }
+        fillPath.lineTo(padX + spanW, horizonY)
+        fillPath.close()
+
+        val sunriseX = padX + sunriseFrac * spanW
+        val sunsetX = padX + sunsetFrac * spanW
+
+        clipRect(bottom = horizonY) {
+            drawPath(
+                path = fillPath,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFF4B852).copy(alpha = 0.28f),
+                        Color.Transparent,
+                    ),
+                    startY = horizonY - amplitude,
+                    endY = horizonY,
+                ),
+            )
+            drawPath(
+                path = wavePath,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color(0xFFFDBA74), Color(0xFFFACC15), Color(0xFFF59E0B)),
+                    startX = sunriseX,
+                    endX = sunsetX,
+                ),
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+
+        clipRect(top = horizonY) {
+            drawPath(
+                path = wavePath,
+                color = Color(0xFF64748B).copy(alpha = 0.72f),
+                style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+
+        drawLine(
+            color = trackColor,
+            start = Offset(0f, horizonY),
+            end = Offset(w, horizonY),
+            strokeWidth = 1.dp.toPx(),
+        )
+        drawCircle(
+            color = Color(0xFFFDBA74),
+            radius = 2.dp.toPx(),
+            center = Offset(sunriseX, horizonY),
+        )
+        drawCircle(
+            color = Color(0xFFF59E0B),
+            radius = 2.dp.toPx(),
+            center = Offset(sunsetX, horizonY),
+        )
+
+        val sunElev = solarElevation(sunFrac)
+        val sunCenter = Offset(
+            x = padX + sunFrac * spanW,
+            y = horizonY - sunElev * amplitude,
+        )
+        if (sunElev >= 0f) {
+            drawCircle(
+                color = Color(0xFFF4B852).copy(alpha = 0.40f),
+                radius = 6.5.dp.toPx(),
+                center = sunCenter,
+            )
+            drawCircle(
+                color = Color(0xFFFEF08A),
+                radius = 3.5.dp.toPx(),
+                center = sunCenter,
+            )
+        } else {
+            drawCircle(
+                color = Color(0xFF94A3B8),
+                radius = 3.dp.toPx(),
+                center = sunCenter,
+            )
         }
     }
 }

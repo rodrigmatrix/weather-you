@@ -24,13 +24,10 @@ import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.EditLocationAlt
-import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +38,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -77,10 +73,13 @@ import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
-import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
+import com.rodrigmatrix.weatheryou.components.airquality.level
 import com.rodrigmatrix.weatheryou.components.expressive.displayName
 import com.rodrigmatrix.weatheryou.components.expressive.illuminationPercent
+import com.rodrigmatrix.weatheryou.components.extensions.getString
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.core.extensions.distanceString
+import com.rodrigmatrix.weatheryou.core.extensions.precipitationString
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
 import com.rodrigmatrix.weatheryou.core.extensions.percentageString
 import com.rodrigmatrix.weatheryou.core.extensions.pressureString
@@ -92,14 +91,16 @@ import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.AirQuality
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
-import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
 import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour as DomainWeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.wearos.R
+import com.rodrigmatrix.weatheryou.wearos.presentation.components.WearMetricTile
+import com.rodrigmatrix.weatheryou.wearos.presentation.components.WearSkyBackground
 import com.rodrigmatrix.weatheryou.wearos.presentation.components.WeatherIcon
+import com.rodrigmatrix.weatheryou.wearos.presentation.details.WearDetailSection
 import com.rodrigmatrix.weatheryou.wearos.presentation.components.pager.PagerScreen
 import com.rodrigmatrix.weatheryou.wearos.presentation.home.viewmodel.HomePage
 import com.rodrigmatrix.weatheryou.wearos.presentation.home.viewmodel.HomeViewEffect
@@ -155,6 +156,9 @@ fun HomeScreen(
         onEditLocationsChipClicked = {
             navController.navigate(WeatherYouNavigation.EditLocations.route)
         },
+        onOpenDetails = { location, section ->
+            navController.navigate(WeatherYouNavigation.detailsRoute(location.id, section))
+        },
     )
 
     LaunchedEffect(Unit) {
@@ -181,6 +185,7 @@ fun HomeScreen(
     onAddLocationChipClicked: () -> Unit,
     onSettingsChipClicked: () -> Unit,
     onEditLocationsChipClicked: () -> Unit,
+    onOpenDetails: (WeatherLocation, WearDetailSection) -> Unit,
 ) {
     when {
         locationPermissionState.allPermissionsGranted.not() -> {
@@ -220,6 +225,7 @@ fun HomeScreen(
                             weatherLocation = pageItem.weatherLocation,
                             particleTick = particleTick,
                             onRefresh = onRefreshLocation,
+                            onOpenDetails = { onOpenDetails(pageItem.weatherLocation, it) },
                         )
                     }
                 }
@@ -491,44 +497,13 @@ fun WeatherContent(
     weatherLocation: WeatherLocation,
     particleTick: Long,
     onRefresh: () -> Unit = {},
+    onOpenDetails: (WearDetailSection) -> Unit = {},
 ) {
-    val isRound = LocalConfiguration.current.isScreenRound
-    val enableSky = WeatherYouAppState.appSettings.enableWeatherAnimations
+    val moonPhase = weatherLocation.days.firstOrNull()?.moonPhase ?: MoonPhase.Full
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(if (isRound) Modifier.clip(CircleShape) else Modifier),
-    ) {
-        if (enableSky) {
-            ExpressiveWeatherSkyBackdrop(
-                condition = weatherLocation.currentCondition,
-                isDaylight = weatherLocation.isDaylight,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0x52000000),
-                                Color(0x24000000),
-                                Color(0xA6000000),
-                            ),
-                        ),
-                    ),
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black),
-            )
-        }
-
+    WearSkyBackground(weatherLocation) {
         ScreenScaffold(
             scrollState = listState,
             edgeButton = {
@@ -563,6 +538,7 @@ fun WeatherContent(
                 if (weatherLocation.alerts.isNotEmpty()) {
                     item(key = "alerts_${weatherLocation.id}") {
                         WearAlertsCard(
+                            onClick = { onOpenDetails(WearDetailSection.Alerts) },
                             alerts = weatherLocation.alerts,
                             transformation = SurfaceTransformation(transformationSpec),
                             modifier = Modifier
@@ -576,6 +552,7 @@ fun WeatherContent(
                 if (weatherLocation.hours.isNotEmpty()) {
                     item(key = "hourly_${weatherLocation.id}") {
                         WearHourlyGlanceCard(
+                            onClick = { onOpenDetails(WearDetailSection.Hourly) },
                             hours = weatherLocation.hours.take(4),
                             transformation = SurfaceTransformation(transformationSpec),
                             modifier = Modifier
@@ -589,6 +566,7 @@ fun WeatherContent(
                 if (weatherLocation.days.isNotEmpty()) {
                     item(key = "forecast_${weatherLocation.id}") {
                         WearFiveDayForecastCard(
+                            onClick = { onOpenDetails(WearDetailSection.Daily) },
                             days = weatherLocation.days.take(5),
                             minWeekTemp = weatherLocation.minWeekTemperature,
                             maxWeekTemp = weatherLocation.maxWeekTemperature,
@@ -600,23 +578,70 @@ fun WeatherContent(
                     }
                 }
 
-                // 5. Wind & Humidity Glance Card
-                item(key = "wind_humidity_${weatherLocation.id}") {
-                    WearWindHumidityCard(
-                        windSpeed = weatherLocation.windSpeed,
-                        windDirection = weatherLocation.windDirection,
-                        humidity = weatherLocation.humidity,
-                        dewPoint = weatherLocation.dewPoint,
-                        transformation = SurfaceTransformation(transformationSpec),
+                // 5. Rain, wind, humidity and feels like
+                item(key = "rain_wind_${weatherLocation.id}") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .transformedHeight(this, transformationSpec),
-                    )
+                    ) {
+                        WearMetricTile(
+                            icon = WearDetailSection.Precipitation.icon,
+                            label = stringResource(WearDetailSection.Precipitation.title),
+                            value = weatherLocation.precipitationProbability.percentageString(),
+                            caption = weatherLocation.days.firstOrNull()?.precipitationAmount
+                                ?.precipitationString(weatherLocation.precipitationType).orEmpty(),
+                            onClick = { onOpenDetails(WearDetailSection.Precipitation) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            iconColor = WeatherYouExpressiveTokens.RainBlue,
+                            modifier = Modifier.weight(1f),
+                        )
+                        WearMetricTile(
+                            icon = WearDetailSection.Wind.icon,
+                            label = stringResource(WearDetailSection.Wind.title),
+                            value = weatherLocation.windSpeed.speedString(),
+                            caption = weatherLocation.windDirection.windDirectionIndicator(),
+                            onClick = { onOpenDetails(WearDetailSection.Wind) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                item(key = "humidity_feels_${weatherLocation.id}") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec),
+                    ) {
+                        WearMetricTile(
+                            icon = WearDetailSection.Humidity.icon,
+                            label = stringResource(WearDetailSection.Humidity.title),
+                            value = weatherLocation.humidity.percentageString(),
+                            caption = stringResource(R.string.watch_dew_point_short, weatherLocation.dewPoint.temperatureString()),
+                            onClick = { onOpenDetails(WearDetailSection.Humidity) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            iconColor = WeatherYouExpressiveTokens.RainBlue,
+                            modifier = Modifier.weight(1f),
+                        )
+                        WearMetricTile(
+                            icon = WearDetailSection.FeelsLike.icon,
+                            label = stringResource(WearDetailSection.FeelsLike.title),
+                            value = weatherLocation.feelsLike.temperatureString(),
+                            caption = stringResource(DomainR.string.actual_temperature, weatherLocation.currentWeather.temperatureString()),
+                            onClick = { onOpenDetails(WearDetailSection.FeelsLike) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
 
                 // 6. UV Index Card
                 item(key = "uv_${weatherLocation.id}") {
                     UvIndex(
+                        onClick = { onOpenDetails(WearDetailSection.UvIndex) },
                         uvIndex = weatherLocation.uvIndex,
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
@@ -625,9 +650,41 @@ fun WeatherContent(
                     )
                 }
 
+                // 6b. Clouds and visibility
+                item(key = "clouds_visibility_${weatherLocation.id}") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec),
+                    ) {
+                        WearMetricTile(
+                            icon = WearDetailSection.CloudCover.icon,
+                            label = stringResource(WearDetailSection.CloudCover.title),
+                            value = weatherLocation.cloudCover.percentageString(),
+                            caption = stringResource(
+                                weatherLocation.currentCondition.getString(weatherLocation.isDaylight),
+                            ),
+                            onClick = { onOpenDetails(WearDetailSection.CloudCover) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = Modifier.weight(1f),
+                        )
+                        WearMetricTile(
+                            icon = WearDetailSection.Visibility.icon,
+                            label = stringResource(WearDetailSection.Visibility.title),
+                            value = weatherLocation.visibility.distanceString(),
+                            caption = stringResource(R.string.watch_current),
+                            onClick = { onOpenDetails(WearDetailSection.Visibility) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
                 // 7. Sunrise & Sunset Card
                 item(key = "sun_${weatherLocation.id}") {
                     SunriseSunset(
+                        onClick = { onOpenDetails(WearDetailSection.Sun) },
                         sunrise = weatherLocation.sunrise,
                         sunset = weatherLocation.sunset,
                         currentTime = weatherLocation.currentTime,
@@ -642,6 +699,7 @@ fun WeatherContent(
                 weatherLocation.airQuality?.let { aqi ->
                     item(key = "aqi_${weatherLocation.id}") {
                         WearAirQualityCard(
+                            onClick = { onOpenDetails(WearDetailSection.AirQuality) },
                             airQuality = aqi,
                             transformation = SurfaceTransformation(transformationSpec),
                             modifier = Modifier
@@ -651,17 +709,34 @@ fun WeatherContent(
                     }
                 }
 
-                // 9. Moon & Pressure Card
-                item(key = "moon_pressure_${weatherLocation.id}") {
-                    WearMoonPressureCard(
-                        moonPhase = weatherLocation.days.firstOrNull()?.moonPhase ?: MoonPhase.Full,
-                        pressure = weatherLocation.pressure,
-                        pressureTrend = weatherLocation.pressureTrend,
-                        transformation = SurfaceTransformation(transformationSpec),
+                // 9. Pressure and moon
+                item(key = "pressure_moon_${weatherLocation.id}") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .transformedHeight(this, transformationSpec),
-                    )
+                    ) {
+                        WearMetricTile(
+                            icon = WearDetailSection.Pressure.icon,
+                            label = stringResource(WearDetailSection.Pressure.title),
+                            value = weatherLocation.pressure.pressureString(),
+                            caption = weatherLocation.pressure.pressureUnitString(),
+                            onClick = { onOpenDetails(WearDetailSection.Pressure) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            modifier = Modifier.weight(1f),
+                        )
+                        WearMetricTile(
+                            icon = WearDetailSection.Moon.icon,
+                            label = stringResource(WearDetailSection.Moon.title),
+                            value = "${moonPhase.illuminationPercent()}%",
+                            caption = moonPhase.displayName(),
+                            onClick = { onOpenDetails(WearDetailSection.Moon) },
+                            transformation = SurfaceTransformation(transformationSpec),
+                            iconColor = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -672,11 +747,12 @@ fun WeatherContent(
 private fun WearAlertsCard(
     alerts: List<WeatherAlert>,
     transformation: SurfaceTransformation,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val firstAlert = alerts.first()
     Card(
-        onClick = {},
+        onClick = onClick,
         modifier = modifier,
         colors = CardDefaults.cardColors(
             containerColor = WearAlertCardColor,
@@ -745,6 +821,7 @@ private fun WearAlertsCard(
 private fun WearHourlyGlanceCard(
     hours: List<DomainWeatherHour>,
     transformation: SurfaceTransformation,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
@@ -756,7 +833,7 @@ private fun WearHourlyGlanceCard(
     }
 
     Card(
-        onClick = {},
+        onClick = onClick,
         modifier = modifier,
         colors = CardDefaults.cardColors(
             containerColor = if (isSkyActive) WearFrostedCardColor else MaterialTheme.colorScheme.surfaceContainer,
@@ -808,6 +885,7 @@ private fun WearFiveDayForecastCard(
     minWeekTemp: Double,
     maxWeekTemp: Double,
     transformation: SurfaceTransformation,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
@@ -827,7 +905,7 @@ private fun WearFiveDayForecastCard(
     val weekSpan = (weekMax - weekMin).coerceAtLeast(1.0)
 
     Card(
-        onClick = {},
+        onClick = onClick,
         modifier = modifier,
         colors = CardDefaults.cardColors(
             containerColor = if (isSkyActive) WearFrostedCardColor else MaterialTheme.colorScheme.surfaceContainer,
@@ -960,135 +1038,10 @@ private fun WearFiveDayForecastCard(
 }
 
 @Composable
-private fun WearWindHumidityCard(
-    windSpeed: Double,
-    windDirection: Double,
-    humidity: Double,
-    dewPoint: Double,
-    transformation: SurfaceTransformation,
-    modifier: Modifier = Modifier,
-) {
-    val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
-    val primaryColor = if (isSkyActive) Color.White else MaterialTheme.colorScheme.onSurface
-    val mutedColor = if (isSkyActive) {
-        WeatherYouExpressiveTokens.SkyMutedText
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val dividerColor = if (isSkyActive) WearFrostedCardBorder else MaterialTheme.colorScheme.outlineVariant
-
-    Card(
-        onClick = {},
-        modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSkyActive) WearFrostedCardColor else MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = primaryColor,
-        ),
-        border = if (isSkyActive) BorderStroke(1.dp, WearFrostedCardBorder) else null,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-        transformation = transformation,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Air,
-                        contentDescription = stringResource(DomainR.string.wind),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(11.dp),
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        text = stringResource(DomainR.string.wind),
-                        color = mutedColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = windSpeed.speedString(),
-                    color = primaryColor,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = windDirection.windDirectionIndicator(),
-                    color = mutedColor,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 6.dp)
-                    .width(1.dp)
-                    .height(36.dp)
-                    .background(dividerColor),
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.WaterDrop,
-                        contentDescription = stringResource(DomainR.string.humidity),
-                        tint = WeatherYouExpressiveTokens.RainBlue,
-                        modifier = Modifier.size(11.dp),
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        text = stringResource(DomainR.string.humidity),
-                        color = mutedColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = humidity.percentageString(),
-                    color = primaryColor,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    maxLines = 1,
-                )
-                Text(
-                    text = stringResource(R.string.watch_dew_point_short, dewPoint.temperatureString()),
-                    color = mutedColor,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 10.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun WearAirQualityCard(
     airQuality: AirQuality,
     transformation: SurfaceTransformation,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
@@ -1098,19 +1051,13 @@ private fun WearAirQualityCard(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val (categoryLabel, badgeColor) = when (airQuality.usEpaIndex) {
-        1 -> "Good" to Color(0xFF4ADE80)
-        2 -> "Moderate" to Color(0xFFFACC15)
-        3 -> "Sensitive" to Color(0xFFFB923C)
-        4 -> "Unhealthy" to Color(0xFFF87171)
-        5 -> "Very Unhealthy" to Color(0xFFC084FC)
-        else -> "Hazardous" to Color(0xFFEF4444)
-    }
+    val categoryLabel = stringResource(airQuality.level.title)
+    val badgeColor = airQuality.level.color
     val reveal = rememberWearReveal(airQuality.usEpaIndex)
     val markerFraction = ((airQuality.usEpaIndex - 1).coerceIn(0, 5) / 5f).coerceIn(0.04f, 0.96f)
 
     Card(
-        onClick = {},
+        onClick = onClick,
         modifier = modifier,
         colors = CardDefaults.cardColors(
             containerColor = if (isSkyActive) WearFrostedCardColor else MaterialTheme.colorScheme.surfaceContainer,
@@ -1128,13 +1075,13 @@ private fun WearAirQualityCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Rounded.Air,
-                    contentDescription = stringResource(R.string.watch_air_quality),
+                    contentDescription = stringResource(DomainR.string.air_quality),
                     tint = badgeColor,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(5.dp))
                 Text(
-                    text = stringResource(R.string.watch_air_quality),
+                    text = stringResource(DomainR.string.air_quality),
                     style = MaterialTheme.typography.labelSmall,
                     color = mutedColor,
                     maxLines = 1,
@@ -1197,135 +1144,6 @@ private fun WearAirQualityCard(
                 radius = 3.5.dp.toPx(),
                 center = Offset(dotX, cy),
             )
-        }
-    }
-}
-
-@Composable
-private fun WearMoonPressureCard(
-    moonPhase: MoonPhase,
-    pressure: Double,
-    pressureTrend: PressureTrend,
-    transformation: SurfaceTransformation,
-    modifier: Modifier = Modifier,
-) {
-    val isSkyActive = WeatherYouAppState.appSettings.enableWeatherAnimations
-    val primaryColor = if (isSkyActive) Color.White else MaterialTheme.colorScheme.onSurface
-    val mutedColor = if (isSkyActive) {
-        WeatherYouExpressiveTokens.SkyMutedText
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val dividerColor = if (isSkyActive) WearFrostedCardBorder else MaterialTheme.colorScheme.outlineVariant
-    val trendLabel = when (pressureTrend) {
-        PressureTrend.Rising -> "Rising"
-        PressureTrend.Falling -> "Falling"
-        PressureTrend.Steady -> "Steady"
-    }
-
-    Card(
-        onClick = {},
-        modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSkyActive) WearFrostedCardColor else MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = primaryColor,
-        ),
-        border = if (isSkyActive) BorderStroke(1.dp, WearFrostedCardBorder) else null,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-        transformation = transformation,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.NightsStay,
-                        contentDescription = stringResource(DomainR.string.moon),
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(11.dp),
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        text = stringResource(DomainR.string.moon),
-                        color = mutedColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = moonPhase.displayName(),
-                    color = primaryColor,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "${moonPhase.illuminationPercent()}%",
-                    color = mutedColor,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 10.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    maxLines = 1,
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 6.dp)
-                    .width(1.dp)
-                    .height(38.dp)
-                    .background(dividerColor),
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Speed,
-                        contentDescription = stringResource(DomainR.string.pressure),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(11.dp),
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        text = stringResource(DomainR.string.pressure),
-                        color = mutedColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = "${pressure.pressureString()} ${pressure.pressureUnitString()}",
-                    color = primaryColor,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = trendLabel,
-                    color = mutedColor,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                )
-            }
         }
     }
 }

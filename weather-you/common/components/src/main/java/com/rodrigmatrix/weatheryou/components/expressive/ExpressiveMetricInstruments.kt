@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.R as ComponentsR
+import com.rodrigmatrix.weatheryou.components.airquality.level
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.core.extensions.distanceString
 import com.rodrigmatrix.weatheryou.core.extensions.getHourWithMinutesString
@@ -780,6 +781,7 @@ fun ExpressiveCloudCoverCard(
     cloudCoverMid: Double,
     cloudCoverHigh: Double,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
@@ -795,7 +797,7 @@ fun ExpressiveCloudCoverCard(
         animated = true
     }
 
-    ExpressiveWeatherCard(modifier = modifier) {
+    ExpressiveWeatherCard(onClick = onClick, modifier = modifier) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.cloud_cover),
             leadingIcon = {
@@ -821,35 +823,14 @@ fun ExpressiveCloudCoverCard(
         Spacer(Modifier.height(12.dp))
 
         if (hasAltitudeLayers) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExpressiveCloudLayerRow(
-                    label = stringResource(DomainR.string.cloud_layer_high),
-                    percentage = cloudCoverHigh,
-                    animated = animated,
-                    primaryColor = primaryColor,
-                    mutedColor = mutedColor,
-                    trackColor = trackColor,
-                    barColor = Color(0xFFBAE6FD),
-                )
-                ExpressiveCloudLayerRow(
-                    label = stringResource(DomainR.string.cloud_layer_mid),
-                    percentage = cloudCoverMid,
-                    animated = animated,
-                    primaryColor = primaryColor,
-                    mutedColor = mutedColor,
-                    trackColor = trackColor,
-                    barColor = Color(0xFF93C5FD),
-                )
-                ExpressiveCloudLayerRow(
-                    label = stringResource(DomainR.string.cloud_layer_low),
-                    percentage = cloudCoverLow,
-                    animated = animated,
-                    primaryColor = primaryColor,
-                    mutedColor = mutedColor,
-                    trackColor = trackColor,
-                    barColor = WeatherYouExpressiveTokens.RainBlue,
-                )
-            }
+            ExpressiveCloudLayers(
+                low = cloudCoverLow,
+                mid = cloudCoverMid,
+                high = cloudCoverHigh,
+                primaryColor = primaryColor,
+                mutedColor = mutedColor,
+                trackColor = trackColor,
+            )
         } else {
             val fill by animateFloatAsState(
                 targetValue = if (animated) (cloudCover / 100.0).toFloat().coerceIn(0.04f, 1f) else 0.04f,
@@ -871,6 +852,41 @@ fun ExpressiveCloudCoverCard(
                         .background(WeatherYouExpressiveTokens.RainBlue),
                 )
             }
+        }
+    }
+}
+
+/** How much of the sky is covered at each height. */
+@Composable
+fun ExpressiveCloudLayers(
+    low: Double,
+    mid: Double,
+    high: Double,
+    primaryColor: Color,
+    mutedColor: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    var animated by remember(low, mid, high) { mutableStateOf(false) }
+    LaunchedEffect(low, mid, high) {
+        delay(160L)
+        animated = true
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        listOf(
+            Triple(DomainR.string.cloud_layer_high, high, Color(0xFFBAE6FD)),
+            Triple(DomainR.string.cloud_layer_mid, mid, Color(0xFF93C5FD)),
+            Triple(DomainR.string.cloud_layer_low, low, WeatherYouExpressiveTokens.RainBlue),
+        ).forEach { (label, percentage, barColor) ->
+            ExpressiveCloudLayerRow(
+                label = stringResource(label),
+                percentage = percentage,
+                animated = animated,
+                primaryColor = primaryColor,
+                mutedColor = mutedColor,
+                trackColor = trackColor,
+                barColor = barColor,
+            )
         }
     }
 }
@@ -900,7 +916,9 @@ private fun ExpressiveCloudLayerRow(
             color = mutedColor,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.width(42.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(72.dp),
         )
         Box(
             modifier = Modifier
@@ -1116,19 +1134,14 @@ fun ExpressiveMoonSphere(
 fun ExpressiveAirQualityCard(
     airQuality: AirQuality,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
     val trackColor = WeatherYouExpressiveTokens.trackColor()
 
-    val (label, badgeColor) = when (airQuality.usEpaIndex) {
-        1 -> "Good" to Color(0xFF4ADE80)
-        2 -> "Moderate" to Color(0xFFFACC15)
-        3 -> "Sensitive" to Color(0xFFFB923C)
-        4 -> "Unhealthy" to Color(0xFFF87171)
-        5 -> "Very Unhealthy" to Color(0xFFC084FC)
-        else -> "Hazardous" to Color(0xFFEF4444)
-    }
+    val label = stringResource(airQuality.level.title)
+    val badgeColor = airQuality.level.color
 
     val targetFraction = ((airQuality.usEpaIndex - 1).coerceIn(0, 5) / 5f).coerceIn(0.04f, 0.96f)
     var animated by remember(airQuality.usEpaIndex) { mutableStateOf(false) }
@@ -1142,9 +1155,9 @@ fun ExpressiveAirQualityCard(
         label = "aqiMarker",
     )
 
-    ExpressiveWeatherCard(modifier = modifier) {
+    ExpressiveWeatherCard(onClick = onClick, modifier = modifier) {
         ExpressiveSectionHeader(
-            title = "Air Quality",
+            title = stringResource(DomainR.string.air_quality),
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Air,
@@ -1161,7 +1174,7 @@ fun ExpressiveAirQualityCard(
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = "$label, EPA ${airQuality.usEpaIndex}",
+                        text = label,
                         color = badgeColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                             fontSize = 12.sp,

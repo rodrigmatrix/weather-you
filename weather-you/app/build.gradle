@@ -196,7 +196,7 @@ dependencies {
 
     debugImplementation(libs.composeUiTooling)
     debugImplementation(libs.composeTestManifest)
-    debugImplementation(libs.maplibre.android)
+    implementation(libs.maplibre.android)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.testExtJunit)

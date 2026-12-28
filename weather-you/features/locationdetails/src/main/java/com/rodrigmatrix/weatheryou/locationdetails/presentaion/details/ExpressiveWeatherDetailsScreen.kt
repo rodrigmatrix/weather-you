@@ -559,7 +559,14 @@ fun ExpressiveWeatherDetailsContent(
         if (airQuality != null) {
             item(span = { GridItemSpan(2) }, key = "expressive_air_quality") {
                 ExpressiveStaggeredEntrance(index = 4, animationKey = weatherLocation.id) {
-                    ExpressiveAirQualityCard(airQuality = airQuality)
+                    ExpressiveAirQualityCard(
+                        airQuality = airQuality,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.AirQuality, TemperatureType.Actual)
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -723,6 +730,11 @@ fun ExpressiveWeatherDetailsContent(
                         cloudCoverLow = weatherLocation.cloudCoverLow,
                         cloudCoverMid = weatherLocation.cloudCoverMid,
                         cloudCoverHigh = weatherLocation.cloudCoverHigh,
+                        onClick = {
+                            firstDay?.let {
+                                onOpenConditionsClick(it, ConditionType.CloudCover, TemperatureType.Actual)
+                            }
+                        },
                         modifier = dragModifier,
                     )
 
