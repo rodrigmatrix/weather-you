@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
+  <Metadata key="PREVIEW_TIME" value="10:09:30"/>
+  <UserConfigurations>
+    <ColorConfiguration id="theme" displayName="setting_colors" defaultValue="0">
+      <ColorOption id="0" displayName="color_white" colors="#FFFFFF #A8B6D8"/>
+      <ColorOption id="1" displayName="color_blue" colors="#A8C7FA #A8B6D8"/>
+      <ColorOption id="2" displayName="color_sunny" colors="#FFD27A #C9B78F"/>
+      <ColorOption id="3" displayName="color_mint" colors="#A9EBD2 #9CBFB2"/>
+    </ColorConfiguration>
+  </UserConfigurations>
+  <Scene backgroundColor="#000000">
+    <PartImage x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <Image resource="ring"/>
+    </PartImage>
+    <ComplicationSlot slotId="0" displayName="slot_weather" supportedTypes="SHORT_TEXT EMPTY" x="137" y="72" width="190" height="72">
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.CurrentWeatherComplicationProviderService" primaryProviderType="SHORT_TEXT" defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingRoundBox x="0" y="0" width="190" height="72" cornerRadius="36"/>
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="hasColor"><![CDATA[[COMPLICATION.SMALL_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="hasColor">
+            <PartImage x="0" y="2" width="68" height="68">
+              <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+            </PartImage>
+          </Compare>
+          <Default>
+            <Condition>
+              <Expressions>
+                <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+              </Expressions>
+              <Compare expression="hasMono">
+                <PartImage x="0" y="2" width="68" height="68" tintColor="#FFFFFF">
+                  <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+                </PartImage>
+              </Compare>
+            </Condition>
+          </Default>
+        </Condition>
+        <PartText x="76" y="0" width="114" height="72">
+          <Text align="START" ellipsis="TRUE" maxLines="1">
+            <Font family="sans_bold" size="50" color="#FFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+    </ComplicationSlot>
+    <Condition>
+      <Expressions>
+        <Expression name="is24"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+      </Expressions>
+      <Compare expression="is24">
+        <PartText x="0" y="142" width="450" height="150" alpha="255">
+          <Text align="CENTER" maxLines="1">
+            <Font family="sans_bold" size="134" color="[CONFIGURATION.theme.0]">
+              <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/>
+                <Parameter expression="[MINUTE_Z]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Compare>
+      <Default>
+        <PartText x="0" y="142" width="450" height="150" alpha="255">
+          <Text align="CENTER" maxLines="1">
+            <Font family="sans_bold" size="134" color="[CONFIGURATION.theme.0]">
+              <Template>%d:%s<Parameter expression="[HOUR_1_12]"/>
+                <Parameter expression="[MINUTE_Z]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Default>
+    </Condition>
+    <PartText x="75" y="284" width="300" height="38">
+      <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+        <Font family="sans_medium" size="27" color="[CONFIGURATION.theme.1]">
+          <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+            <Parameter expression="[DAY]"/>
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+    <ComplicationSlot slotId="1" displayName="slot_bottom" supportedTypes="SHORT_TEXT EMPTY" x="142" y="328" width="176" height="46">
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.WindComplicationProviderService" primaryProviderType="SHORT_TEXT" defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingRoundBox x="0" y="0" width="176" height="46" cornerRadius="23"/>
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="hasMono">
+            <PartImage x="4" y="7" width="32" height="32" tintColor="[CONFIGURATION.theme.1]">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="hasTitle"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="hasTitle">
+            <PartText x="42" y="0" width="134" height="46">
+              <Text align="START" ellipsis="TRUE" maxLines="1">
+                <Font family="sans_medium" size="28" color="#FFFFFF">
+                  <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>
+                    <Parameter expression="[COMPLICATION.TITLE]"/>
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="42" y="0" width="134" height="46">
+              <Text align="START" ellipsis="TRUE" maxLines="1">
+                <Font family="sans_medium" size="28" color="#FFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="2" displayName="slot_range" supportedTypes="RANGED_VALUE EMPTY" x="0" y="0" width="450" height="450" isCustomizable="FALSE">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.HighLowComplicationProviderService" primaryProviderType="RANGED_VALUE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
+      <BoundingBox x="0" y="0" width="450" height="450"/>
+      <Complication type="RANGED_VALUE">
+        <Group name="now" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+          <Transform target="angle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)"/>
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Ellipse x="204" y="4" width="42" height="42">
+              <Fill color="#000000"/>
+            </Ellipse>
+            <Ellipse x="211" y="11" width="28" height="28">
+              <Fill color="#FFFFFF"/>
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <PartText x="68" y="378" width="80" height="36">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="sans_medium" size="28" color="#A8C7FA">
+              <Template>%d°<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="302" y="378" width="80" height="36">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="sans_medium" size="28" color="#F4B852">
+              <Template>%d°<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+    </ComplicationSlot>
+  </Scene>
+</WatchFace>

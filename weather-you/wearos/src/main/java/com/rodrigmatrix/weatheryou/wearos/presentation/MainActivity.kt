@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.wearos.presentation
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -57,6 +58,9 @@ import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.wearos.BuildConfig
 import com.rodrigmatrix.weatheryou.wearos.R
 import com.rodrigmatrix.weatheryou.wearos.presentation.navigation.WeatherYouWearNavHost
+import com.rodrigmatrix.weatheryou.wearos.surfaces.PageRequest
+import com.rodrigmatrix.weatheryou.wearos.surfaces.WatchSurfaces
+import com.rodrigmatrix.weatheryou.wearos.surfaces.pageRequest
 import com.rodrigmatrix.weatheryou.wearos.sync.EntitlementRefreshResult
 import com.rodrigmatrix.weatheryou.wearos.sync.refreshEntitlementFromPhone
 import com.rodrigmatrix.weatheryou.wearos.theme.WeatherYouTheme
@@ -65,10 +69,12 @@ import org.koin.android.ext.android.get
 class MainActivity : ComponentActivity() {
 
     private var resumedOnce = false
+    private var requestedPage by mutableStateOf<PageRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) requestedPage = intent.pageRequest()
         val settingsRepository = get<SettingsRepository>()
         val getAppSettingsUseCase = get<GetAppSettingsUseCase>()
         setContent {
@@ -102,13 +108,29 @@ class MainActivity : ComponentActivity() {
                         WatchEntitlementGate(
                             settingsRepository = settingsRepository,
                             content = {
-                                WeatherYouWearNavHost(particleTick = particleTick.toLong())
+                                WeatherYouWearNavHost(
+                                    particleTick = particleTick.toLong(),
+                                    requestedPage = requestedPage,
+                                    onPageOpened = { requestedPage = null },
+                                )
                             },
                         )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedPage = intent.pageRequest()
+    }
+
+    /** New weather, another city or other units may have been picked in the app. */
+    override fun onStop() {
+        super.onStop()
+        WatchSurfaces.redraw(this)
     }
 
     override fun onResume() {

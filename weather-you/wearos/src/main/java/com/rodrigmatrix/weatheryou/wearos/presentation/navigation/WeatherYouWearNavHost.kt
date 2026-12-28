@@ -1,7 +1,9 @@
 package com.rodrigmatrix.weatheryou.wearos.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,6 +22,7 @@ import com.rodrigmatrix.weatheryou.wearos.presentation.home.viewmodel.HomeViewMo
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.AddLocationScreen
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.AddLocationViewModel
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.SearchLocationScreen
+import com.rodrigmatrix.weatheryou.wearos.surfaces.PageRequest
 import com.rodrigmatrix.weatheryou.wearos.presentation.settings.SettingsScreen
 import org.koin.androidx.compose.koinViewModel
 
@@ -28,9 +31,22 @@ import org.koin.androidx.compose.koinViewModel
 fun WeatherYouWearNavHost(
     modifier: Modifier = Modifier,
     particleTick: Long,
+    requestedPage: PageRequest? = null,
+    onPageOpened: () -> Unit = {},
     navController: NavHostController = rememberSwipeDismissableNavController(),
     addLocationViewModel: AddLocationViewModel = koinViewModel<AddLocationViewModel>(),
 ) {
+    // The navigation graph keeps the first value it was built with, a state stays current.
+    val currentRequest by rememberUpdatedState(requestedPage)
+    LaunchedEffect(requestedPage) {
+        if (requestedPage != null) {
+            // Home opens the other pages, so go back there first when the app was left on one of them.
+            if (navController.currentDestination != null) {
+                navController.popBackStack(WeatherYouNavigation.Home.route, inclusive = false)
+            }
+            if (requestedPage.section == null) onPageOpened()
+        }
+    }
     SwipeDismissableNavHost(
         navController = navController,
         startDestination = WeatherYouNavigation.Home.route,
@@ -41,6 +57,16 @@ fun WeatherYouWearNavHost(
                 navController = navController,
                 particleTick = particleTick,
             )
+            val homeState by koinViewModel<HomeViewModel>().viewState.collectAsStateWithLifecycle()
+            // A tile or complication asked for a page of the city it shows.
+            val shownCity = homeState.weatherLocations.run { firstOrNull { it.isCurrentLocation } ?: firstOrNull() }
+            val section = currentRequest?.section
+            LaunchedEffect(section, shownCity?.id) {
+                if (section != null && shownCity != null) {
+                    navController.navigate(WeatherYouNavigation.detailsRoute(shownCity.id, section))
+                    onPageOpened()
+                }
+            }
         }
         composable(WeatherYouNavigation.AddLocation.route) {
             AddLocationScreen(

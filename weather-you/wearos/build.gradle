@@ -92,11 +92,13 @@ dependencies {
     implementation(libs.accompanist.permissions)
     implementation(libs.compose.constraint.layout)
 
-    implementation(libs.androidx.watchface)
     implementation(libs.androidx.watchface.complications.data.source)
     implementation(libs.androidx.watchface.complications.data.source.ktx)
-    implementation(libs.androidx.watchface.complications.rendering)
-    implementation(libs.androidx.watchface.editor)
+
+    implementation(libs.androidx.wear.tiles)
+    implementation(libs.androidx.wear.protolayout)
+    implementation(libs.androidx.wear.protolayout.material3)
+    implementation(libs.workManager)
 
     implementation platform(libs.firebase.bom)
     implementation(libs.firebase.remote.config)
@@ -117,6 +119,7 @@ dependencies {
     debugImplementation(libs.composeUiTooling)
     debugImplementation(libs.composeTestManifest)
 
+    testImplementation(libs.junit)
     androidTestImplementation(libs.composeUiTestJunit)
 }
 

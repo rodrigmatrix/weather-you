@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_colors">Cores</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_sunny">Solar</string>
+    <string name="color_mint">Menta</string>
+    <string name="color_rose">Rosa</string>
+    <string name="color_white">Branco</string>
+    <string name="slot_weather">Clima</string>
+    <string name="slot_high_low">Máxima e mínima</string>
+    <string name="slot_range">Faixa de temperatura</string>
+    <string name="slot_top">Topo</string>
+    <string name="slot_left">Esquerda</string>
+    <string name="slot_right">Direita</string>
+    <string name="slot_bottom">Base</string>
+</resources>

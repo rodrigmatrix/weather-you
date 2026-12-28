@@ -26,4 +26,23 @@
     <string name="watch_max">Máxima</string>
     <string name="watch_min">Mínima</string>
     <string name="watch_unavailable">Essa informação não está disponível agora.</string>
+    <string name="day_weather_complication_label">Clima atual</string>
+    <string name="uv_index_complication_label">Índice UV</string>
+    <string name="precipitation_chance_complication_label">Chance de chuva</string>
+    <string name="high_low_complication_label">Máxima e mínima</string>
+    <string name="surface_open_app">Abra o WeatherYou para ver o clima aqui.</string>
+    <string name="surface_open">Abrir</string>
+    <string name="surface_uv">UV</string>
+    <string name="surface_high_low">Máxima %1$s, mínima %2$s</string>
+    <string name="tile_current_label">Clima agora</string>
+    <string name="tile_current_description">Temperatura e condições neste momento</string>
+    <string name="tile_hourly_label">Próximas horas</string>
+    <string name="tile_hourly_description">Clima das próximas horas</string>
+    <string name="tile_daily_label">Próximos dias</string>
+    <string name="tile_daily_description">Máximas e mínimas dos próximos dias</string>
+    <string name="tile_precipitation_description">Chance de chuva ou neve nas próximas 12 horas</string>
+    <string name="tile_conditions_label">Condições</string>
+    <string name="tile_conditions_description">Vento, umidade, índice UV e qualidade do ar</string>
+    <string name="tile_precipitation_dry">Sem chuva por 12 horas</string>
+    <string name="tile_precipitation_peak">%1$s às %2$s</string>
 </resources>

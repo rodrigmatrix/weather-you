@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
+  <Metadata key="PREVIEW_TIME" value="10:09:30"/>
+  <UserConfigurations>
+    <ColorConfiguration id="theme" displayName="setting_colors" defaultValue="0">
+      <ColorOption id="0" displayName="color_blue" colors="#0D1328 #DCE3FF #1A2B66 #4159A9"/>
+      <ColorOption id="1" displayName="color_sunny" colors="#211600 #FFDF9E #4A2F00 #9A6400"/>
+      <ColorOption id="2" displayName="color_mint" colors="#04201A #BFEBD9 #0B3B2E #1F7A5E"/>
+      <ColorOption id="3" displayName="color_rose" colors="#260F18 #FFD9E2 #5B1530 #B0446A"/>
+    </ColorConfiguration>
+  </UserConfigurations>
+  <Scene backgroundColor="#000000">
+    <PartDraw x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <Rectangle x="0" y="0" width="450" height="450">
+        <Fill color="[CONFIGURATION.theme.0]"/>
+      </Rectangle>
+    </PartDraw>
+    <Group name="petals" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Transform target="angle" value="[SECOND] * 0.5"/>
+      <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.1]">
+        <Variant mode="AMBIENT" target="alpha" value="0"/>
+        <Image resource="cookie"/>
+      </PartImage>
+      <PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.theme.1]" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="150"/>
+        <Image resource="cookie_outline"/>
+      </PartImage>
+    </Group>
+    <Condition>
+      <Expressions>
+        <Expression name="is24"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+      </Expressions>
+      <Compare expression="is24">
+        <PartText x="0" y="152" width="450" height="140" alpha="255">
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+          <Text align="CENTER" maxLines="1">
+            <Font family="sans_black" size="122" color="[CONFIGURATION.theme.2]">
+              <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/>
+                <Parameter expression="[MINUTE_Z]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Compare>
+      <Default>
+        <PartText x="0" y="152" width="450" height="140" alpha="255">
+          <Variant mode="AMBIENT" target="alpha" value="0"/>
+          <Text align="CENTER" maxLines="1">
+            <Font family="sans_black" size="122" color="[CONFIGURATION.theme.2]">
+              <Template>%d:%s<Parameter expression="[HOUR_1_12]"/>
+                <Parameter expression="[MINUTE_Z]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Default>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="is24"><![CDATA[[IS_24_HOUR_MODE]]]></Expression>
+      </Expressions>
+      <Compare expression="is24">
+        <PartText x="0" y="152" width="450" height="140" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255"/>
+          <Text align="CENTER" maxLines="1">
+            <Font family="sans_medium" size="122" color="[CONFIGURATION.theme.1]">
+              <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]"/>
+                <Parameter expression="[MINUTE_Z]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Compare>
+      <Default>
+        <PartText x="0" y="152" width="450" height="140" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255"/>
+          <Text align="CENTER" maxLines="1">
+            <Font family="sans_medium" size="122" color="[CONFIGURATION.theme.1]">
+              <Template>%d:%s<Parameter expression="[HOUR_1_12]"/>
+                <Parameter expression="[MINUTE_Z]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Default>
+    </Condition>
+    <Group name="date" x="75" y="282" width="300" height="36">
+      <PartText x="0" y="0" width="300" height="36">
+        <Variant mode="AMBIENT" target="alpha" value="0"/>
+        <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+          <Font family="sans_medium" size="26" color="[CONFIGURATION.theme.3]">
+            <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+              <Parameter expression="[DAY]"/>
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+      <PartText alpha="0" x="0" y="0" width="300" height="36">
+        <Variant mode="AMBIENT" target="alpha" value="200"/>
+        <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+          <Font family="sans_medium" size="26" color="[CONFIGURATION.theme.1]">
+            <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]"/>
+              <Parameter expression="[DAY]"/>
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+    </Group>
+    <ComplicationSlot slotId="0" displayName="slot_top" supportedTypes="MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY" x="181" y="66" width="88" height="88">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.CurrentWeatherComplicationProviderService" primaryProviderType="MONOCHROMATIC_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"/>
+      <BoundingOval x="0" y="0" width="88" height="88"/>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="4" y="4" width="80" height="80" tintColor="[CONFIGURATION.theme.3]">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="4" y="4" width="80" height="80">
+          <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+        </PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="1" displayName="slot_left" supportedTypes="SHORT_TEXT EMPTY" x="118" y="322" width="106" height="46">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.PrecipitationChanceComplicationProviderService" primaryProviderType="SHORT_TEXT" defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingRoundBox x="0" y="0" width="106" height="46" cornerRadius="23"/>
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="hasMono"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="hasMono">
+            <PartImage x="4" y="8" width="30" height="30" tintColor="[CONFIGURATION.theme.3]">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+          </Compare>
+        </Condition>
+        <Condition>
+          <Expressions>
+            <Expression name="hasTitle"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="hasTitle">
+            <PartText x="40" y="0" width="66" height="46">
+              <Text align="START" ellipsis="TRUE" maxLines="1">
+                <Font family="sans_medium" size="28" color="[CONFIGURATION.theme.2]">
+                  <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]"/>
+                    <Parameter expression="[COMPLICATION.TITLE]"/>
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="40" y="0" width="66" height="46">
+              <Text align="START" ellipsis="TRUE" maxLines="1">
+                <Font family="sans_medium" size="28" color="[CONFIGURATION.theme.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="2" displayName="slot_right" supportedTypes="SHORT_TEXT EMPTY" x="236" y="322" width="96" height="46">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy primaryProvider="WEATHER_APP_ID/com.rodrigmatrix.weatheryou.wearos.complications.CurrentWeatherComplicationProviderService" primaryProviderType="SHORT_TEXT" defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingRoundBox x="0" y="0" width="96" height="46" cornerRadius="23"/>
+      <Complication type="SHORT_TEXT">
+        <PartText x="0" y="0" width="96" height="46">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="sans_bold" size="38" color="[CONFIGURATION.theme.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]"/>
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+    </ComplicationSlot>
+  </Scene>
+</WatchFace>

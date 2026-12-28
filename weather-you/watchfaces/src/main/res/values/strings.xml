@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_colors">Colors</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_sunny">Sunny</string>
+    <string name="color_mint">Mint</string>
+    <string name="color_rose">Rose</string>
+    <string name="color_white">White</string>
+    <string name="slot_weather">Weather</string>
+    <string name="slot_high_low">High and low</string>
+    <string name="slot_range">Temperature range</string>
+    <string name="slot_top">Top</string>
+    <string name="slot_left">Left</string>
+    <string name="slot_right">Right</string>
+    <string name="slot_bottom">Bottom</string>
+</resources>
