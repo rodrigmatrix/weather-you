@@ -27,11 +27,11 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.localNow
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.nextHours
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -160,11 +160,32 @@ class HourTapReceiver : BroadcastReceiver() {
     }
 }
 
-/** Redraws the widget once the picked hour has expired. */
+/**
+ * Redraws the widget once the picked hour has expired. It waits while it runs, because Android puts the app
+ * to sleep before the hour is over and then starts delayed work whenever it suits.
+ */
 internal class PreviewEndWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
-        runCatching { WeatherWidgets.update(applicationContext, inputData.getInt(WIDGET_ID, 0)) }
+        val appWidgetId = inputData.getInt(WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        try {
+            val id = GlanceAppWidgetManager(applicationContext).getGlanceIdBy(appWidgetId)
+            val until = getAppWidgetState(applicationContext, PreferencesGlanceStateDefinition, id)[UntilKey]
+            if (until != null) delay((until - System.currentTimeMillis()).coerceIn(0, PREVIEW_MILLIS))
+            // A widget that is still running only draws again when something it reads has changed.
+            updateAppWidgetState(applicationContext, id) {
+                if ((it[UntilKey] ?: 0) <= System.currentTimeMillis()) {
+                    it.remove(HourKey)
+                    it.remove(UntilKey)
+                }
+            }
+            WeatherWidgets.drawNow(applicationContext, appWidgetId)
+            WeatherWidgets.update(applicationContext, id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("PreviewEndWorker", "Could not go back to now", e)
+        }
         return Result.success()
     }
 
@@ -177,7 +198,6 @@ internal class PreviewEndWorker(context: Context, parameters: WorkerParameters) 
                 return
             }
             val request = OneTimeWorkRequestBuilder<PreviewEndWorker>()
-                .setInitialDelay(PREVIEW_MILLIS + 500, TimeUnit.MILLISECONDS)
                 .setInputData(workDataOf(WIDGET_ID to appWidgetId))
                 .build()
             manager.enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request)
