@@ -91,6 +91,7 @@ import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBac
 import com.rodrigmatrix.weatheryou.components.extensions.getString
 import com.rodrigmatrix.weatheryou.components.extensions.shimmerLoadingAnimation
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
+import com.rodrigmatrix.weatheryou.components.temperature.HighLowTemperature
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
@@ -824,11 +825,12 @@ private fun TvExpressiveLocationCard(
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "H:${weatherLocation.maxTemperature.temperatureString()}  L:${weatherLocation.lowestTemperature.temperatureString()}",
+                        HighLowTemperature(
+                            high = weatherLocation.maxTemperature.temperatureString(),
+                            low = weatherLocation.lowestTemperature.temperatureString(),
                             color = Color(0xCCEBF4FF),
                             style = TvLocationMetaStyle.copy(fontWeight = FontWeight.SemiBold),
-                            maxLines = 1,
+                            spacing = 6.dp,
                         )
                     }
 

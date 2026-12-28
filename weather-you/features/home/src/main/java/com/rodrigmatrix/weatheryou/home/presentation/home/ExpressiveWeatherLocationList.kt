@@ -89,6 +89,7 @@ import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.extensions.getString
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherList
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherLocation
+import com.rodrigmatrix.weatheryou.components.temperature.HighLowTemperature
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
@@ -525,11 +526,11 @@ fun ExpressiveWeatherLocationCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    Text(
-                        text = "H ${weatherLocation.maxTemperature.temperatureString()}\u2003L ${weatherLocation.lowestTemperature.temperatureString()}",
+                    HighLowTemperature(
+                        high = weatherLocation.maxTemperature.temperatureString(),
+                        low = weatherLocation.lowestTemperature.temperatureString(),
                         color = WeatherYouExpressiveTokens.SkyMutedText,
                         style = ExpressiveCardRangeStyle,
-                        maxLines = 1,
                     )
                 }
 

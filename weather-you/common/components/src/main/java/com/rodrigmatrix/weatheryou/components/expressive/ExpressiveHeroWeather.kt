@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.extensions.getString
+import com.rodrigmatrix.weatheryou.components.temperature.HighLowTemperature
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.formatExpressiveLocationName
 import com.rodrigmatrix.weatheryou.core.extensions.getHourString
@@ -298,15 +299,26 @@ fun ExpressiveHeroWeather(
 
         Spacer(Modifier.height(4.dp))
 
-        Text(
-            text = "${stringResource(DomainR.string.feels_like_x, activeFeelsC.temperatureString())}\u2003" +
-                "H ${weatherLocation.maxTemperature.temperatureString()}\u2003" +
-                "L ${weatherLocation.lowestTemperature.temperatureString()}",
-            color = mutedColor,
-            style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        val detailStyle = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 14.sp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth(),
-        )
+        ) {
+            Text(
+                text = stringResource(DomainR.string.feels_like_x, activeFeelsC.temperatureString()),
+                color = mutedColor,
+                style = detailStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            HighLowTemperature(
+                high = weatherLocation.maxTemperature.temperatureString(),
+                low = weatherLocation.lowestTemperature.temperatureString(),
+                color = mutedColor,
+                style = detailStyle,
+            )
+        }
     }
 }

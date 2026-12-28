@@ -28,6 +28,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.rodrigmatrix.weatheryou.components.extensions.getString
+import com.rodrigmatrix.weatheryou.components.temperature.HighLowTemperature
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.formatExpressiveLocationName
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
@@ -132,22 +133,33 @@ fun CurrentConditions(
 
         Spacer(Modifier.height(3.dp))
 
-        Text(
-            text = "H:${weatherLocation.maxTemperature.temperatureString()}\u2003" +
-                "L:${weatherLocation.lowestTemperature.temperatureString()}\u2003" +
-                stringResource(R.string.watch_feels_short, weatherLocation.feelsLike.temperatureString()),
-            color = mutedTextColor,
-            style = TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                fontFeatureSettings = "tnum",
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+        val detailStyle = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontFeatureSettings = "tnum",
         )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            HighLowTemperature(
+                high = weatherLocation.maxTemperature.temperatureString(),
+                low = weatherLocation.lowestTemperature.temperatureString(),
+                color = mutedTextColor,
+                style = detailStyle,
+                spacing = 8.dp,
+            )
+            Text(
+                text = stringResource(R.string.watch_feels_short, weatherLocation.feelsLike.temperatureString()),
+                color = mutedTextColor,
+                style = detailStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
     }
 }
