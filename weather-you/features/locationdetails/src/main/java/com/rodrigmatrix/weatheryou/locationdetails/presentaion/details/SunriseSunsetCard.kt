@@ -16,9 +16,13 @@ fun SunriseSunsetCard(
     sunset: DateTime,
     currentTime: DateTime,
     isDaylight: Boolean,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    WeatherYouCard(modifier) {
+    WeatherYouCard(
+        onClick = onClick,
+        modifier = modifier,
+    ) {
         SunriseSunsetCardContent(
             sunrise = sunrise,
             sunset = sunset,

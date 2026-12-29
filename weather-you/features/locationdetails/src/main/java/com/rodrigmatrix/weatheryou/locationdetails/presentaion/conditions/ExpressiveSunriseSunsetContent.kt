@@ -2,6 +2,7 @@ package com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -68,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -85,6 +87,7 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import com.rodrigmatrix.weatheryou.core.extensions.getFullDate
 import com.rodrigmatrix.weatheryou.core.extensions.getHourWithMinutesString
+import com.rodrigmatrix.weatheryou.domain.R as StringR
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
@@ -131,14 +134,15 @@ private data class SolarCurveModel(
         return (raw / normDenom).coerceIn(-1f, 1f)
     }
 
-    fun phaseAt(millisOfDay: Int): String = when {
-        abs(millisOfDay - noonMillis) <= 25 * MILLIS_PER_MINUTE -> "Solar Noon"
-        millisOfDay in firstLightMillis until sunriseMillis -> "Dawn"
-        millisOfDay in sunriseMillis..(sunriseMillis + 45 * MILLIS_PER_MINUTE) -> "Golden Hour"
-        millisOfDay in (sunsetMillis - 45 * MILLIS_PER_MINUTE)..sunsetMillis -> "Golden Hour"
-        millisOfDay in (sunriseMillis + 45 * MILLIS_PER_MINUTE) until (sunsetMillis - 45 * MILLIS_PER_MINUTE) -> "Daylight"
-        millisOfDay in (sunsetMillis + 1)..lastLightMillis -> "Dusk"
-        else -> "Night"
+    @StringRes
+    fun phaseAt(millisOfDay: Int): Int = when {
+        abs(millisOfDay - noonMillis) <= 25 * MILLIS_PER_MINUTE -> StringR.string.solar_noon
+        millisOfDay in firstLightMillis until sunriseMillis -> StringR.string.dawn
+        millisOfDay in sunriseMillis..(sunriseMillis + 45 * MILLIS_PER_MINUTE) -> StringR.string.golden_hour
+        millisOfDay in (sunsetMillis - 45 * MILLIS_PER_MINUTE)..sunsetMillis -> StringR.string.golden_hour
+        millisOfDay in (sunriseMillis + 45 * MILLIS_PER_MINUTE) until (sunsetMillis - 45 * MILLIS_PER_MINUTE) -> StringR.string.daylight
+        millisOfDay in (sunsetMillis + 1)..lastLightMillis -> StringR.string.dusk
+        else -> StringR.string.night
     }
 }
 
@@ -262,12 +266,12 @@ fun ExpressiveSunriseSunsetContent(
     val activeDateTime = remember(startOfDay, activeMillis) { startOfDay.plusMillis(activeMillis) }
     val activeElevation = model.elevationAt(animatedSunFrac)
     val isAboveHorizon = activeElevation >= 0f
-    val activePhase = model.phaseAt(activeMillis)
+    val activePhase = stringResource(model.phaseAt(activeMillis))
 
     val daylightMillis = (model.sunsetMillis - model.sunriseMillis).coerceAtLeast(0)
     val daylightHours = daylightMillis / MILLIS_PER_HOUR
     val daylightMinutes = (daylightMillis % MILLIS_PER_HOUR) / MILLIS_PER_MINUTE
-    val daylightDurationText = "${daylightHours}h ${daylightMinutes.toString().padStart(2, '0')}m"
+    val daylightDurationText = stringResource(StringR.string.hours_minutes_x_y, daylightHours, daylightMinutes)
     val daylightPercent = ((daylightMillis / MILLIS_PER_DAY) * 100f).roundToInt()
 
     val firstLightTime = remember(startOfDay, model.firstLightMillis) {
@@ -338,13 +342,13 @@ fun ExpressiveSunriseSunsetContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Reset to current time",
+                                contentDescription = stringResource(StringR.string.sun_reset_time),
                                 tint = primaryTextColor,
                                 modifier = Modifier.size(13.dp),
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "Live",
+                                text = stringResource(StringR.string.now),
                                 color = primaryTextColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -366,9 +370,9 @@ fun ExpressiveSunriseSunsetContent(
             val heroContextLabel = if (isScrubbing) {
                 activePhase
             } else if (currentTime.millisOfDay < model.sunsetMillis && currentTime.millisOfDay >= model.sunriseMillis) {
-                "Sunset"
+                stringResource(StringR.string.sunset)
             } else {
-                "Sunrise"
+                stringResource(StringR.string.sunrise)
             }
 
             Row(
@@ -417,7 +421,7 @@ fun ExpressiveSunriseSunsetContent(
             Spacer(Modifier.height(4.dp))
 
             Text(
-                text = "$daylightDurationText of daylight. Drag the sun to see another time.",
+                text = stringResource(StringR.string.sun_daylight_hint, daylightDurationText),
                 color = secondaryTextColor,
                 fontSize = 13.sp,
             )
@@ -481,12 +485,19 @@ fun ExpressiveSunriseSunsetContent(
                     )
                 }
 
+                val chartDescription = stringResource(
+                    StringR.string.sun_chart_description,
+                    sunriseStr,
+                    sunsetStr,
+                    activeTimeStr,
+                    activePhase,
+                )
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(196.dp)
                         .semantics {
-                            contentDescription = "24 hour solar horizon curve. Sunrise at $sunriseStr, sunset at $sunsetStr. Currently showing $activeTimeStr, $activePhase."
+                            contentDescription = chartDescription
                         }
                         .pointerInput(model) {
                             detectTapGestures { offset ->
@@ -812,9 +823,9 @@ fun ExpressiveSunriseSunsetContent(
             SolarMetricGlassTile(
                 icon = Icons.Rounded.WbTwilight,
                 iconTint = SolarStrokeStart,
-                label = "Sunrise",
+                label = stringResource(StringR.string.sunrise),
                 value = sunriseStr,
-                subtitle = "Dawn ${firstLightTime.getHourWithMinutesString(context)}",
+                subtitle = "${stringResource(StringR.string.dawn)} ${firstLightTime.getHourWithMinutesString(context)}",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
                 primaryTextColor = primaryTextColor,
@@ -825,9 +836,9 @@ fun ExpressiveSunriseSunsetContent(
             SolarMetricGlassTile(
                 icon = Icons.Rounded.WbTwilight,
                 iconTint = SolarStrokeEnd,
-                label = "Sunset",
+                label = stringResource(StringR.string.sunset),
                 value = sunsetStr,
-                subtitle = "Dusk ${lastLightTime.getHourWithMinutesString(context)}",
+                subtitle = "${stringResource(StringR.string.dusk)} ${lastLightTime.getHourWithMinutesString(context)}",
                 tileColor = palette.tileGlass,
                 border = glassBorder,
                 primaryTextColor = primaryTextColor,
@@ -848,9 +859,9 @@ fun ExpressiveSunriseSunsetContent(
             SolarMetricGlassTile(
                 icon = Icons.Rounded.WbSunny,
                 iconTint = SolarStrokePeak,
-                label = "Daylight",
+                label = stringResource(StringR.string.daylight),
                 value = daylightDurationText,
-                subtitle = "$daylightPercent% of day",
+                subtitle = stringResource(StringR.string.percent_of_day, "$daylightPercent%"),
                 tileColor = palette.tileGlass,
                 border = glassBorder,
                 primaryTextColor = primaryTextColor,
@@ -861,9 +872,9 @@ fun ExpressiveSunriseSunsetContent(
             SolarMetricGlassTile(
                 icon = Icons.Rounded.Schedule,
                 iconTint = palette.accent,
-                label = "Solar Noon",
+                label = stringResource(StringR.string.solar_noon),
                 value = solarNoonTime.getHourWithMinutesString(context),
-                subtitle = "Peak elevation",
+                subtitle = stringResource(StringR.string.sun_highest),
                 tileColor = palette.tileGlass,
                 border = glassBorder,
                 primaryTextColor = primaryTextColor,

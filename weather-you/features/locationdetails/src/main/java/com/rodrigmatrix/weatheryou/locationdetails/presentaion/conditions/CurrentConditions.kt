@@ -51,9 +51,11 @@ import com.rodrigmatrix.weatheryou.core.extensions.getHourString
 import com.rodrigmatrix.weatheryou.core.extensions.getLocalTime
 import com.rodrigmatrix.weatheryou.core.extensions.percentageString
 import com.rodrigmatrix.weatheryou.core.extensions.precipitationString
+import com.rodrigmatrix.weatheryou.core.extensions.speedString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.core.extensions.toTemperatureString
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
+import com.rodrigmatrix.weatheryou.domain.model.DayPartForecast
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
@@ -150,6 +152,85 @@ fun ConditionsContent(
         PrecipitationContent(
             day = viewState.day!!,
             onPopupStateChange = onPopupStateChange,
+        )
+
+        if (day.daytimeForecast != null || day.overnightForecast != null) {
+            Spacer(Modifier.height(20.dp))
+            HorizontalDivider(
+                color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.12f),
+            )
+            Spacer(Modifier.height(16.dp))
+            DayPartBreakdownSection(
+                daytimeForecast = day.daytimeForecast,
+                overnightForecast = day.overnightForecast,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DayPartBreakdownSection(
+    daytimeForecast: DayPartForecast?,
+    overnightForecast: DayPartForecast?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        daytimeForecast?.let { part ->
+            DayPartRow(
+                title = stringResource(R.string.daytime),
+                part = part,
+                isDaylight = true,
+            )
+        }
+        if (daytimeForecast != null && overnightForecast != null) {
+            Spacer(Modifier.height(12.dp))
+        }
+        overnightForecast?.let { part ->
+            DayPartRow(
+                title = stringResource(R.string.overnight),
+                part = part,
+                isDaylight = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DayPartRow(
+    title: String,
+    part: DayPartForecast,
+    isDaylight: Boolean,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        WeatherIcon(
+            weatherCondition = part.weatherCondition,
+            isDaylight = isDaylight,
+            alwaysStatic = true,
+            modifier = Modifier.size(32.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = WeatherYouTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = WeatherYouTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = "${stringResource(R.string.humidity)}: ${part.humidity.percentageString()}  •  ${stringResource(R.string.wind)}: ${part.windSpeed.speedString()}",
+                style = WeatherYouTheme.typography.bodySmall,
+                color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+            )
+        }
+        Text(
+            text = "${part.temperatureMax.temperatureString()} / ${part.temperatureMin.temperatureString()}",
+            style = WeatherYouTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = WeatherYouTheme.colorScheme.onBackground,
         )
     }
 }
@@ -489,7 +570,7 @@ fun PopupCondition(
             }
             if (actualTemperature != null) {
                 Text(
-                    text = "Actual: " + actualTemperature.temperatureString(),
+                    text = stringResource(R.string.actual_temperature, actualTemperature.temperatureString()),
                     style = WeatherYouTheme.typography.bodySmall,
                     color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                 )

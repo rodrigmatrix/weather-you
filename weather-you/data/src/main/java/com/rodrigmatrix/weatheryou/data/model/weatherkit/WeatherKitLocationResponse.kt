@@ -14,4 +14,6 @@ data class WeatherKitLocationResponse(
     val forecastHourly: ForecastHourly? = ForecastHourly(),
     @SerialName("forecastNextHour")
     val forecastNextHour: ForecastNextHour? = ForecastNextHour(),
+    @SerialName("weatherAlerts")
+    val weatherAlerts: WeatherAlertCollection? = null,
 )

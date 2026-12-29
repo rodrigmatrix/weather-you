@@ -19,6 +19,8 @@ enum class ConditionType {
     Humidity,
     Visibility,
     Pressure,
+    SunriseSunset,
+    Moon,
     CloudCover,
     AirQuality,
 }

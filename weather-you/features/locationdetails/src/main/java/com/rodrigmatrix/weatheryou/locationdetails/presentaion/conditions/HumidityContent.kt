@@ -2,13 +2,14 @@ package com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions
 
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,28 +20,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.rodrigmatrix.weatheryou.components.details.extensions.uvIndexAlertStringRes
-import com.rodrigmatrix.weatheryou.components.details.extensions.uvIndexStringRes
-import com.rodrigmatrix.weatheryou.components.details.getUvIndexGradient
-import com.rodrigmatrix.weatheryou.components.details.toUvIndexGradientList
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherLocation
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.weatherTextColor
-import com.rodrigmatrix.weatheryou.core.extensions.getDateTimeFromTimezone
 import com.rodrigmatrix.weatheryou.core.extensions.getHourString
-import com.rodrigmatrix.weatheryou.core.extensions.getLocalTime
+import com.rodrigmatrix.weatheryou.core.extensions.percentageString
+import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
+import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import ir.ehsannarmani.compose_charts.LineChart
-import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
-import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import ir.ehsannarmani.compose_charts.PopupValue
 import ir.ehsannarmani.compose_charts.models.AnimationMode
 import ir.ehsannarmani.compose_charts.models.DrawStyle
@@ -50,7 +45,6 @@ import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.Line
 import ir.ehsannarmani.compose_charts.models.PopupProperties
 import ir.ehsannarmani.compose_charts.models.StrokeStyle
-import org.joda.time.DateTime
 
 @Composable
 fun HumidityContent(
@@ -60,23 +54,34 @@ fun HumidityContent(
     onPopupStateChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var uvIndexPopup: PopupValue? by remember { mutableStateOf(null) }
-    val now = weatherLocation.timeZone.getDateTimeFromTimezone().getLocalTime()
-    val currentUvIndex = day.hours.find { it.dateTime.hourOfDay == now.hourOfDay }?.uvIndex?.toInt() ?: 1
-    Column {
-        if (uvIndexPopup != null) {
-            PopupUvIndex(
-                popup = uvIndexPopup!!,
-                hour = day.hours[uvIndexPopup!!.dataIndex],
+    var humidityPopup: PopupValue? by remember { mutableStateOf(null) }
+    val isToday = weatherLocation.days.indexOf(day) == 0
+    val selectedHour = humidityPopup?.let { day.hours.getOrNull(it.dataIndex) }
+
+    Column(modifier = modifier) {
+        if (humidityPopup != null && selectedHour != null) {
+            PopupHumidity(
+                popup = humidityPopup!!,
+                hour = selectedHour,
             )
         } else {
-            if (weatherLocation.days.indexOf(day) == 0) {
-                ConditionHeader(
-                    uvIndex = currentUvIndex,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+            if (isToday) {
+                HumidityHeader(
+                    humidityText = weatherLocation.humidity.percentageString(),
+                    subtitle = stringResource(
+                        R.string.the_dew_point_is_x,
+                        weatherLocation.dewPoint.temperatureString(),
+                    ),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             } else {
-                Spacer(Modifier.height(40.dp))
+                val minHumidity = day.hours.minOfOrNull { it.humidity } ?: day.humidity
+                val maxHumidity = day.hours.maxOfOrNull { it.humidity } ?: day.humidity
+                HumidityHeader(
+                    humidityText = "${minHumidity.percentageString()} - ${maxHumidity.percentageString()}",
+                    subtitle = stringResource(R.string.humidity),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
             }
         }
         Spacer(Modifier.height(40.dp))
@@ -87,7 +92,7 @@ fun HumidityContent(
             HumidityChart(
                 day = day,
                 onPopupDisplay = {
-                    uvIndexPopup = it
+                    humidityPopup = it
                     onPopupStateChange(it != null)
                 },
             )
@@ -95,15 +100,33 @@ fun HumidityContent(
 
         Spacer(Modifier.height(20.dp))
 
-        if (weatherLocation.days.indexOf(day) == 0) {
-            Text(
-                text = stringResource(
-                    (currentUvIndex).uvIndexAlertStringRes()
-                ),
-                color = WeatherYouTheme.colorScheme.weatherTextColor,
-                style = WeatherYouTheme.typography.bodyLarge,
-                modifier = Modifier.padding(horizontal = 16.dp),
+        if (day.hours.isNotEmpty()) {
+            val minHumidity = day.hours.minOf { it.humidity }
+            val maxHumidity = day.hours.maxOf { it.humidity }
+            val avgHumidity = day.hours.map { it.humidity }.average()
+            HorizontalDivider(
+                color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.12f),
             )
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                ConditionStatItem(
+                    label = stringResource(R.string.low),
+                    value = minHumidity.percentageString(),
+                )
+                ConditionStatItem(
+                    label = stringResource(R.string.high),
+                    value = maxHumidity.percentageString(),
+                )
+                ConditionStatItem(
+                    label = stringResource(R.string.humidity),
+                    value = avgHumidity.percentageString(),
+                )
+            }
         }
 
         Spacer(Modifier.height(20.dp))
@@ -116,18 +139,31 @@ private fun HumidityChart(
     onPopupDisplay: (PopupValue?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val primaryColor = WeatherYouTheme.colorScheme.primary
+    val tertiaryColor = WeatherYouTheme.colorScheme.tertiary
+    val backgroundColor = WeatherYouTheme.colorScheme.background
+    val values = remember(day) {
+        day.hours.map { it.humidity }.ifEmpty { listOf(day.humidity) }
+    }
     LineChart(
         modifier = modifier
             .height(200.dp)
             .padding(horizontal = 22.dp),
-        data = remember(day) {
+        data = remember(day, primaryColor, tertiaryColor) {
             listOf(
                 Line(
                     label = "",
                     drawStyle = DrawStyle.Stroke(8.dp),
-                    values = day.hours.map { it.humidity },
-                    color = Brush.radialGradient(
-                        day.hours.map { it.humidity }.toUvIndexGradientList()
+                    values = values,
+                    color = Brush.horizontalGradient(
+                        listOf(
+                            primaryColor.copy(alpha = 0.8f),
+                            tertiaryColor,
+                        )
+                    ),
+                    colors = listOf(
+                        primaryColor.copy(alpha = 0.45f),
+                        Color.Transparent,
                     ),
                     curvedEdges = true,
                     strokeAnimationSpec = tween(300, easing = EaseInOutCubic),
@@ -141,14 +177,14 @@ private fun HumidityChart(
                 color = WeatherYouTheme.colorScheme.onBackground
             ),
             contentBuilder = {
-                it.toInt().toString()
+                it.percentageString()
             }
         ),
         labelHelperProperties = LabelHelperProperties(enabled = false),
         minValue = 0.0,
         maxValue = 100.0,
         popupProperties = PopupProperties(
-            containerColor = WeatherYouTheme.colorScheme.background,
+            containerColor = backgroundColor,
             circleColor = Color.White,
             showCircle = true,
         ),
@@ -166,7 +202,7 @@ private fun HumidityChart(
 }
 
 @Composable
-private fun PopupUvIndex(
+private fun PopupHumidity(
     popup: PopupValue,
     hour: WeatherHour,
     modifier: Modifier = Modifier,
@@ -174,55 +210,83 @@ private fun PopupUvIndex(
     val context = LocalContext.current
     ChartPopupHeader(
         popupValue = popup,
+        modifier = modifier,
     ) {
-        Column {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = hour.dateTime.getHourString(context),
                 style = WeatherYouTheme.typography.bodySmall,
                 color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.8f),
             )
-            ConditionHeader(
-                uvIndex = popup.value.toInt(),
+            Text(
+                text = hour.humidity.percentageString(),
+                style = WeatherYouTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = WeatherYouTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = "${stringResource(R.string.dew_point)}: ${hour.dewPoint.temperatureString()}",
+                style = WeatherYouTheme.typography.bodySmall,
+                color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.8f),
             )
         }
     }
 }
 
 @Composable
-private fun ConditionHeader(
-    uvIndex: Int,
+private fun HumidityHeader(
+    humidityText: String,
+    subtitle: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
-    ) {
+    Column(modifier = modifier) {
         Text(
-            text = uvIndex.toString(),
+            text = humidityText,
             style = WeatherYouTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = WeatherYouTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.width(4.dp))
         Text(
-            text = stringResource(uvIndex.uvIndexStringRes()),
-            style = WeatherYouTheme.typography.headlineMedium,
+            text = subtitle,
+            style = WeatherYouTheme.typography.bodyMedium,
+            color = WeatherYouTheme.colorScheme.weatherTextColor,
+        )
+    }
+}
+
+@Composable
+internal fun ConditionStatItem(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            style = WeatherYouTheme.typography.bodySmall,
+            color = WeatherYouTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+        )
+        Text(
+            text = value,
+            style = WeatherYouTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = WeatherYouTheme.colorScheme.onBackground,
         )
     }
 }
 
-
 @Preview
 @Composable
 fun HumidityContentPreview() {
-    HumidityContent(
-        viewState = ConditionsViewState(),
-        weatherLocation = PreviewWeatherLocation,
-        onPopupStateChange = { },
-        day = PreviewWeatherLocation.days.first(),
-    )
+    WeatherYouTheme {
+        HumidityContent(
+            viewState = ConditionsViewState(),
+            weatherLocation = PreviewWeatherLocation,
+            onPopupStateChange = { },
+            day = PreviewWeatherLocation.days.first(),
+        )
+    }
 }
-
-

@@ -15,4 +15,16 @@ object WeatherYouRemoteConfigKeys {
     const val AD_NATIVE_PLACEMENT = "ad_native_placement"
     const val NATIVE_AD_UNIT_ID = "native_ad_unit_id"
     const val TV_SHOW_UPGRADE_BANNER = "tv_show_upgrade_banner"
+
+    /**
+     * Kill switch for the TV-native sponsored card. Only the literal boolean `true` enables
+     * remote campaigns; unset/false keeps TV ad-free.
+     */
+    const val TV_SHOW_ADS = "tv_show_ads"
+
+    /**
+     * JSON array of TV ad campaigns rendered by the TV-native ad slot. See
+     * `TvAdCampaignsParser` in the `:tv` module for the schema.
+     */
+    const val TV_AD_CAMPAIGNS = "tv_ad_campaigns"
 }

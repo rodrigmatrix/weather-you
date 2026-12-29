@@ -141,7 +141,7 @@ fun SunriseSunsetCardContent(
 }
 
 @Composable
-private fun SunriseSunsetVisualizer(
+fun SunriseSunsetVisualizer(
     sunriseHour: Int,
     sunsetHour: Int,
     currentHour: Int,

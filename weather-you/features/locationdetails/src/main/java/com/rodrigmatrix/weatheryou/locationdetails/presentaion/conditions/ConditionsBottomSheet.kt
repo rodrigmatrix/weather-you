@@ -77,6 +77,19 @@ fun ConditionsBottomSheet(
     onTemperatureTypeChange: (TemperatureType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
+        ExpressiveConditionsBottomSheet(
+            viewState = viewState,
+            bottomSheetState = bottomSheetState,
+            scrollState = scrollState,
+            onDismissRequest = onDismissRequest,
+            onTypeChange = onTypeChange,
+            onClick = onClick,
+            onTemperatureTypeChange = onTemperatureTypeChange,
+            modifier = modifier,
+        )
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         dragHandle = { },
@@ -208,8 +221,27 @@ fun ConditionsContent(
                     },
                     weatherLocation = weatherLocation,
                 )
-                ConditionType.Visibility -> Unit
-                ConditionType.Pressure -> Unit
+                ConditionType.Visibility -> VisibilityContent(
+                    day = day,
+                    viewState = viewState,
+                    onPopupStateChange = {
+                        popupExpanded = it
+                    },
+                    weatherLocation = weatherLocation,
+                )
+                ConditionType.Pressure -> PressureContent(
+                    day = day,
+                    viewState = viewState,
+                    onPopupStateChange = {
+                        popupExpanded = it
+                    },
+                    weatherLocation = weatherLocation,
+                )
+                ConditionType.SunriseSunset,
+                ConditionType.Moon -> SunriseSunsetContent(
+                    day = day,
+                    weatherLocation = weatherLocation,
+                )
                 ConditionType.CloudCover, ConditionType.AirQuality -> Unit
             }
             val interactionSource by remember { mutableStateOf(MutableInteractionSource()) }
@@ -236,17 +268,7 @@ fun ConditionsContent(
                         ) {
                             Icon(
                                 painterResource(viewState.type.getIcon()),
-                                when (viewState.type) {
-                                    ConditionType.Conditions -> stringResource(StringR.string.conditions)
-                                    ConditionType.UvIndex -> stringResource(StringR.string.uv_index)
-                                    ConditionType.Wind -> stringResource(StringR.string.wind)
-                                    ConditionType.Precipitation -> stringResource(StringR.string.precipitation)
-                                    ConditionType.Humidity -> stringResource(StringR.string.humidity)
-                                    ConditionType.Visibility -> stringResource(StringR.string.visibility)
-                                    ConditionType.Pressure -> stringResource(StringR.string.pressure)
-                                    ConditionType.CloudCover -> stringResource(StringR.string.cloud_cover)
-                                    ConditionType.AirQuality -> stringResource(StringR.string.air_quality)
-                                },
+                                contentDescription = viewState.type.getTitle(),
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(Modifier.width(8.dp))
@@ -264,16 +286,11 @@ fun ConditionsContent(
                             expandedMenu = false
                         },
                     ) {
-                        listOf(
-                            ConditionType.Conditions,
-                            ConditionType.UvIndex,
-                            ConditionType.Wind,
-                            ConditionType.Precipitation
-                        ).forEach {
+                        ConditionType.entries.forEach {
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = it.name,
+                                        text = it.getTitle(),
                                         style = WeatherYouTheme.typography.bodyMedium,
                                         color = WeatherYouTheme.colorScheme.onSurface,
                                     )
@@ -281,17 +298,7 @@ fun ConditionsContent(
                                 leadingIcon = {
                                     Icon(
                                         painterResource(it.getIcon()),
-                                        when (it) {
-                                            ConditionType.Conditions -> stringResource(StringR.string.conditions)
-                                            ConditionType.UvIndex -> stringResource(StringR.string.uv_index)
-                                            ConditionType.Wind -> stringResource(StringR.string.wind)
-                                            ConditionType.Precipitation -> stringResource(StringR.string.precipitation)
-                                            ConditionType.Humidity -> stringResource(StringR.string.humidity)
-                                            ConditionType.Visibility -> stringResource(StringR.string.visibility)
-                                            ConditionType.Pressure -> stringResource(StringR.string.pressure)
-                                            ConditionType.CloudCover -> stringResource(StringR.string.cloud_cover)
-                                            ConditionType.AirQuality -> stringResource(StringR.string.air_quality)
-                                        },
+                                        contentDescription = it.getTitle(),
                                         modifier = Modifier.size(24.dp),
                                     )
                                 },
@@ -311,6 +318,23 @@ fun ConditionsContent(
 }
 
 @Composable
+fun ConditionType.getTitle(): String = stringResource(
+    when (this) {
+        ConditionType.Conditions -> StringR.string.conditions
+        ConditionType.UvIndex -> StringR.string.uv_index
+        ConditionType.Wind -> StringR.string.wind
+        ConditionType.Precipitation -> StringR.string.precipitation
+        ConditionType.Humidity -> StringR.string.humidity
+        ConditionType.Visibility -> StringR.string.visibility
+        ConditionType.Pressure -> StringR.string.pressure
+        ConditionType.SunriseSunset -> StringR.string.sunrise_sunset
+        ConditionType.Moon -> StringR.string.moon
+        ConditionType.CloudCover -> StringR.string.cloud_cover
+        ConditionType.AirQuality -> StringR.string.air_quality
+    }
+)
+
+@Composable
 fun ConditionType.getIcon(): Int = when (this) {
     ConditionType.Conditions -> R.drawable.ic_thermostat
     ConditionType.UvIndex -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_sunny
@@ -319,6 +343,8 @@ fun ConditionType.getIcon(): Int = when (this) {
     ConditionType.Humidity -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_water_drop
     ConditionType.Visibility -> com.rodrigmatrix.weatheryou.locationdetails.R.drawable.ic_visibility
     ConditionType.Pressure -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_pressure
+    ConditionType.SunriseSunset -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_sunny
+    ConditionType.Moon -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_weather_night
     ConditionType.CloudCover -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_weather_partly_cloudy
     ConditionType.AirQuality -> com.rodrigmatrix.weatheryou.weathericons.R.drawable.ic_weather_windy
 }

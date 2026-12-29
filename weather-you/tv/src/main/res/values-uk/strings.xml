@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_ad_sponsored">Реклама</string>
+    <string name="tv_ad_hide">Приховати рекламу</string>
+    <string name="tv_ad_learn_more">Докладніше</string>
+</resources>

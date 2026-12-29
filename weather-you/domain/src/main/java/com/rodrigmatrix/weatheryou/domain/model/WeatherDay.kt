@@ -26,4 +26,11 @@ data class WeatherDay(
     val humidity: Double,
     val sunrise: DateTime,
     val sunset: DateTime,
+    val moonrise: DateTime? = null,
+    val moonset: DateTime? = null,
+    val maxUvIndex: Double = 0.0,
+    val windSpeedMax: Double = 0.0,
+    val windGustSpeedMax: Double = 0.0,
+    val daytimeForecast: DayPartForecast? = null,
+    val overnightForecast: DayPartForecast? = null,
 )

@@ -113,8 +113,10 @@ import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.Condit
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.ExpressiveConditionsOverlay
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.conditions.TemperatureType
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.ExpressiveWeatherAlertsOverlay
+import com.rodrigmatrix.weatheryou.tv.components.TvAdCard
 import com.rodrigmatrix.weatheryou.tv.components.TvCard
 import com.rodrigmatrix.weatheryou.tv.components.TvUpgradeBannerCard
+import com.rodrigmatrix.weatheryou.tv.components.rememberTvAdSlot
 import com.rodrigmatrix.weatheryou.tv.presentation.details.TvExpressiveWeatherDetailsPane
 import com.rodrigmatrix.weatheryou.tv.presentation.details.TvWeatherDetailsScreen
 import com.rodrigmatrix.weatheryou.tv.presentation.navigation.TvRoutes
@@ -629,6 +631,7 @@ private fun TvExpressiveLocationsRail(
             }
         }
 
+        val adSlot = rememberTvAdSlot(onOpenAbout = onUpgradeClick)
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 18.dp),
@@ -636,10 +639,7 @@ private fun TvExpressiveLocationsRail(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            items(
-                items = locationsList,
-                key = { it.id },
-            ) { weatherLocation ->
+            val locationCard: @Composable (WeatherLocation) -> Unit = { weatherLocation ->
                 val isSelected = selectedLocation?.id == weatherLocation.id
                 TvExpressiveLocationCard(
                     weatherLocation = weatherLocation,
@@ -653,6 +653,30 @@ private fun TvExpressiveLocationsRail(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+
+            val firstLocation = locationsList.firstOrNull()
+            if (firstLocation != null) {
+                item(key = firstLocation.id) { locationCard(firstLocation) }
+            }
+
+            // Sponsored card sits right below the first city so it is visible without scrolling.
+            if (adSlot != null) {
+                item(key = "tv_ad_card") {
+                    TvAdCard(
+                        campaign = adSlot.campaign,
+                        onClick = adSlot.onClick,
+                        onDismiss = adSlot.onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            items(
+                items = locationsList.drop(1),
+                key = { it.id },
+            ) { weatherLocation ->
+                locationCard(weatherLocation)
             }
 
             item(key = "tv_upgrade_banner") {
@@ -1235,6 +1259,7 @@ private fun WeatherLocationsList(
     onUpgradeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val adSlot = rememberTvAdSlot(onOpenAbout = onUpgradeClick)
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
@@ -1267,6 +1292,18 @@ private fun WeatherLocationsList(
                         isRefreshingLocations = false,
                     )
                 }
+            }
+        }
+        if (adSlot != null) {
+            item(key = "tv_ad_card") {
+                TvAdCard(
+                    campaign = adSlot.campaign,
+                    onClick = adSlot.onClick,
+                    onDismiss = adSlot.onDismiss,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .fillMaxWidth(),
+                )
             }
         }
         item(key = "tv_upgrade_banner") {
