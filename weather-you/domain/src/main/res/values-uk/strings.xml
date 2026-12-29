@@ -327,7 +327,6 @@
     <string name="menu_collapsed">Згорнуто</string>
     <string name="menu_expand">Розгорнути меню</string>
     <string name="menu_collapse">Згорнути меню</string>
-    <string name="weather">Погода</string>
     <string name="background_location_title">Доступ до місцезнаходження у фоні</string>
     <string name="background_location_description">Дозвольте постійний доступ до місцезнаходження, щоб віджети й попередження оновлювалися. Це необовʼязково, але без нього вони можуть працювати гірше.</string>
     <string name="dont_allow">Не дозволяти</string>

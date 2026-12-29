@@ -321,7 +321,6 @@
     <string name="menu_collapsed">Contraído</string>
     <string name="menu_expand">Expandir menú</string>
     <string name="menu_collapse">Contraer menú</string>
-    <string name="weather">Clima</string>
     <string name="background_location_title">Acceso a la ubicación en segundo plano</string>
     <string name="background_location_description">Permite el acceso a la ubicación todo el tiempo para mantener al día los widgets y las alertas. Es opcional, pero sin ello esas funciones pueden no ir bien.</string>
     <string name="dont_allow">No permitir</string>

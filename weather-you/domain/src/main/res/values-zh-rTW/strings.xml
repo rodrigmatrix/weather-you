@@ -329,7 +329,6 @@
     <string name="menu_collapsed">已收合</string>
     <string name="menu_expand">展開選單</string>
     <string name="menu_collapse">收合選單</string>
-    <string name="weather">天氣</string>
     <string name="background_location_title">背景位置存取</string>
     <string name="background_location_description">請允許隨時存取位置，讓小工具與天氣警報保持最新。此為選用，但未允許時這些功能可能無法正常運作。</string>
     <string name="dont_allow">不允許</string>

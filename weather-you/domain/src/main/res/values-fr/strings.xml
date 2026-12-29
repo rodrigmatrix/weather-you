@@ -318,7 +318,6 @@
     <string name="menu_collapsed">Réduit</string>
     <string name="menu_expand">Développer le menu</string>
     <string name="menu_collapse">Réduire le menu</string>
-    <string name="weather">Météo</string>
     <string name="background_location_title">Accès à la position en arrière-plan</string>
     <string name="background_location_description">Autorisez l’accès permanent à la position pour garder les widgets et les alertes à jour. C’est facultatif, mais ces fonctions peuvent mal marcher sans cela.</string>
     <string name="dont_allow">Ne pas autoriser</string>

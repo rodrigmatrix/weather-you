@@ -1,7 +1,6 @@
 package com.rodrigmatrix.weatheryou.home.presentation.home
 
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressivePressGroupState
-import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.expressive.rememberExpressivePressGroupState
 import android.content.res.Configuration
 import android.os.Build
@@ -186,13 +185,11 @@ fun ExpressiveWeatherLocationList(
         state = listState,
         modifier = modifier,
     ) {
-        item(key = "expressive_header") {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        item(key = "top_spacer") {
+            // The grid spacing below this item adds the rest of the gap above the first card.
+            Column {
                 Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                Spacer(Modifier.height(16.dp))
-                ExpressiveLocationHeader(
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                )
+                Spacer(Modifier.height(4.dp))
             }
         }
 
@@ -293,20 +290,6 @@ fun ExpressiveWeatherLocationList(
             }
         }
     }
-}
-
-@Composable
-fun ExpressiveLocationHeader(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(DomainR.string.weather),
-        color = if (LocalSharedSky.current != null) Color.White else WeatherYouTheme.colorScheme.onBackground,
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.8).sp,
-        modifier = modifier.fillMaxWidth(),
-    )
 }
 
 /**
@@ -824,7 +807,6 @@ private fun ExpressiveWeatherLocationCardsPreview() {
                 .background(WeatherYouTheme.colorScheme.background)
                 .padding(16.dp),
         ) {
-            ExpressiveLocationHeader()
             ExpressiveWeatherLocationCard(
                 weatherLocation = PreviewWeatherLocation.copy(
                     name = "San Francisco",

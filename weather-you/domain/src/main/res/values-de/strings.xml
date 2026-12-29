@@ -319,7 +319,6 @@
     <string name="menu_collapsed">Eingeklappt</string>
     <string name="menu_expand">Menü ausklappen</string>
     <string name="menu_collapse">Menü einklappen</string>
-    <string name="weather">Wetter</string>
     <string name="background_location_title">Standortzugriff im Hintergrund</string>
     <string name="background_location_description">Erlaube den Standortzugriff immer, damit Widgets und Wetterwarnungen aktuell bleiben. Das ist optional, aber ohne diese Erlaubnis funktionieren sie eventuell nicht richtig.</string>
     <string name="dont_allow">Nicht zulassen</string>

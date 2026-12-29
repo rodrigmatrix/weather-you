@@ -327,7 +327,6 @@
     <string name="menu_collapsed">Свёрнуто</string>
     <string name="menu_expand">Развернуть меню</string>
     <string name="menu_collapse">Свернуть меню</string>
-    <string name="weather">Погода</string>
     <string name="background_location_title">Доступ к местоположению в фоне</string>
     <string name="background_location_description">Разрешите постоянный доступ к местоположению, чтобы виджеты и предупреждения обновлялись. Это необязательно, но без него они могут работать хуже.</string>
     <string name="dont_allow">Не разрешать</string>

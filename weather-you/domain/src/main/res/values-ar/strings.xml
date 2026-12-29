@@ -329,7 +329,6 @@
     <string name="menu_collapsed">مصغّر</string>
     <string name="menu_expand">توسيع القائمة</string>
     <string name="menu_collapse">تصغير القائمة</string>
-    <string name="weather">الطقس</string>
     <string name="background_location_title">الوصول إلى الموقع في الخلفية</string>
     <string name="background_location_description">اسمح بالوصول إلى الموقع طوال الوقت لإبقاء الأدوات والتنبيهات محدّثة. هذا اختياري، لكن قد لا تعمل هذه الميزات جيدًا من دونه.</string>
     <string name="dont_allow">عدم السماح</string>

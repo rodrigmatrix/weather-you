@@ -366,7 +366,6 @@
     <string name="menu_collapsed">Collapsed</string>
     <string name="menu_expand">Expand menu</string>
     <string name="menu_collapse">Collapse menu</string>
-    <string name="weather">Weather</string>
     <string name="background_location_title">Background location access</string>
     <string name="background_location_description">Allow location access all the time so widgets and weather alerts stay up to date. This is optional, but those features may not work well without it.</string>
     <string name="dont_allow">Don’t allow</string>

@@ -329,7 +329,6 @@
     <string name="menu_collapsed">Recolhido</string>
     <string name="menu_expand">Expandir menu</string>
     <string name="menu_collapse">Recolher menu</string>
-    <string name="weather">Clima</string>
     <string name="background_location_title">Acesso à localização em segundo plano</string>
     <string name="background_location_description">Permita o acesso à localização o tempo todo para manter os widgets e os alertas atualizados. É opcional, mas esses recursos podem não funcionar bem sem isso.</string>
     <string name="dont_allow">Não permitir</string>

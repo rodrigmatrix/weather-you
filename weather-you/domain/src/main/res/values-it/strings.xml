@@ -323,7 +323,6 @@
     <string name="menu_collapsed">Compresso</string>
     <string name="menu_expand">Espandi menu</string>
     <string name="menu_collapse">Comprimi menu</string>
-    <string name="weather">Meteo</string>
     <string name="background_location_title">Accesso alla posizione in background</string>
     <string name="background_location_description">Consenti l’accesso alla posizione sempre per tenere aggiornati widget e allerte. È facoltativo, ma senza queste funzioni potrebbero non andare bene.</string>
     <string name="dont_allow">Non consentire</string>
