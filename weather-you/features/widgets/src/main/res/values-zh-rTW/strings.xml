@@ -27,6 +27,7 @@
     <string name="widget_look_sky">天空</string>
     <string name="widget_look_wallpaper">桌布</string>
     <string name="widget_city">城市</string>
+    <string name="widget_show_city">顯示城市名稱</string>
     <string name="widget_save">儲存</string>
     <string name="widget_forecast_name">天氣預報</string>
     <string name="widget_forecast_description">目前、未來數小時與數天的天氣。放大即可顯示更多</string>

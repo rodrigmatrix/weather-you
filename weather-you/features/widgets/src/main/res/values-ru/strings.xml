@@ -27,6 +27,7 @@
     <string name="widget_look_sky">Небо</string>
     <string name="widget_look_wallpaper">Обои</string>
     <string name="widget_city">Город</string>
+    <string name="widget_show_city">Показывать название города</string>
     <string name="widget_save">Сохранить</string>
     <string name="widget_forecast_name">Прогноз</string>
     <string name="widget_forecast_description">Погода сейчас, в ближайшие часы и дни. Чем больше виджет, тем больше данных</string>

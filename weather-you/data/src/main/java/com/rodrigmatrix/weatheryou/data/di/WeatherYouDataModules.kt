@@ -109,6 +109,7 @@ object WeatherYouDataModules {
         factory { GetRemoteConfigLongUseCase(remoteConfigRepository = get()) }
         factory { GetWidgetTemperatureUseCase(weatherRepository = get()) }
         factory { SetWidgetLocationUseCase(weatherRepository = get()) }
+        factory { GetWidgetCityUseCase(weatherRepository = get()) }
         factory { DeleteWidgetLocationUseCase(weatherRepository = get()) }
         factory { GetLocationSizeUseCase(weatherRepository = get()) }
         factory { GetLocationsUseCase(weatherRepository = get()) }

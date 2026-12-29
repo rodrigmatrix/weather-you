@@ -20,6 +20,10 @@ interface WidgetDataDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setWidgetData(weatherWidgetLocationEntity: WeatherWidgetLocationEntity)
 
+    /** Does nothing when the widget already has a city. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun setDefaultWidgetData(weatherWidgetLocationEntity: WeatherWidgetLocationEntity)
+
     @Query("DELETE FROM weatherWidgetLocationCache WHERE id LIKE :widgetId")
     suspend fun deleteWidgetData(widgetId: String)
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -106,6 +107,31 @@ fun Modifier.expressivePressWidth(
     val width = (base + state.widthDelta(index, count, expand.toPx()).roundToInt()).coerceAtLeast(0)
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(width, placeable.height) { placeable.place(0, 0) }
+}
+
+/** Grows while pressed and holds that size, for a control that stands alone. */
+@Composable
+fun Modifier.expressivePressGrow(interactionSource: InteractionSource, grow: Float): Modifier {
+    val state = rememberExpressivePressGroupState()
+    state.TrackPress(Unit, interactionSource)
+    return expressivePressGrow(state, Unit, emptyList(), grow)
+}
+
+/**
+ * Grows item [key] of a list or grid while it is pressed. The items in [neighbours] shrink a little
+ * to make room. Read while drawing only, so pressing never recomposes.
+ */
+fun Modifier.expressivePressGrow(
+    state: ExpressivePressGroupState,
+    key: Any,
+    neighbours: List<Any>,
+    grow: Float,
+): Modifier = graphicsLayer {
+    var pressedNeighbours = 0f
+    neighbours.forEach { pressedNeighbours += state.press(it) }
+    val scale = 1f + grow * (state.press(key) - pressedNeighbours / 2)
+    scaleX = scale
+    scaleY = scale
 }
 
 /** Where a card sits in a row of cards that share press motion. */

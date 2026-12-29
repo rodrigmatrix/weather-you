@@ -11,16 +11,10 @@ import android.graphics.Shader
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
-import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-private const val COOKIE_SIDES = 9
-private const val COOKIE_DEPTH = 0.055f
 private val barColors = intArrayOf(0xFF5ACAF5.toInt(), 0xFFFFD25A.toInt())
 
 private fun Paint.vertical(colors: List<Color>, height: Float) = apply {
@@ -36,25 +30,7 @@ internal fun skyBitmap(colors: List<Color>, width: Int, height: Int, radius: Flo
     return bitmap
 }
 
-/** The scalloped shape of the city bubbles on the maps. */
-private fun cookiePath(size: Float): Path {
-    val center = size / 2f
-    val radius = center / (1 + COOKIE_DEPTH)
-    val path = Path()
-    for (degree in 0 until 360) {
-        val angle = degree * PI / 180
-        val distance = radius * (1 + COOKIE_DEPTH * cos(COOKIE_SIDES * angle))
-        val x = (center + distance * sin(angle)).toFloat()
-        val y = (center - distance * cos(angle)).toFloat()
-        if (degree == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
-    return path
-}
-
 /** Fills [size] as far as the shape allows and centers it. */
-private fun polygonPath(polygon: RoundedPolygon, size: Float): Path = polygon.toPath(Path()).fitted(size)
-
 internal fun Path.fitted(size: Float): Path {
     val path = this
     val bounds = RectF().also { path.computeBounds(it, true) }
@@ -75,7 +51,7 @@ fun shapeBitmap(shape: WidgetShape, size: Int, colors: List<Color>? = null): Bit
     val side = bitmap.width.toFloat()
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     if (colors == null) paint.color = android.graphics.Color.WHITE else paint.vertical(colors, side)
-    Canvas(bitmap).drawPath(shape.polygon?.let { polygonPath(it, side) } ?: cookiePath(side), paint)
+    Canvas(bitmap).drawPath(shape.polygon.toPath(Path()).fitted(side), paint)
     return bitmap
 }
 

@@ -24,6 +24,7 @@ import com.rodrigmatrix.weatheryou.data.remote.inmet.InmetAlertsDataSource
 import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
 import com.rodrigmatrix.weatheryou.domain.model.CurrentLocation
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import com.rodrigmatrix.weatheryou.domain.model.WidgetCity
 import com.rodrigmatrix.weatheryou.domain.repository.SearchRepository
 import com.rodrigmatrix.weatheryou.domain.repository.WeatherRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -199,6 +200,19 @@ class WeatherRepositoryImpl(
         )
     }
 
+    /** Finding a default can take a while, and a city chosen in the meantime wins. */
+    private suspend fun saveDefaultLocation(weatherLocation: WeatherLocation, widgetId: String) {
+        weatherLocalDataSource.saveDefaultWidgetLocation(
+            weatherLocation.toWeatherWidgetLocationEntity().copy(id = widgetId)
+        ).firstOrNull()
+    }
+
+    override fun getWidgetCity(widgetId: String): Flow<WidgetCity?> {
+        return weatherLocalDataSource.getWidgetLocation(widgetId).map { widget ->
+            widget?.let { WidgetCity(it.latitude, it.longitude, it.isCurrentLocation) }
+        }
+    }
+
     override fun deleteWidgetWeather(widgetId: String): Flow<Unit> {
         return weatherLocalDataSource.deleteWidgetLocation(widgetId)
     }
@@ -270,7 +284,7 @@ class WeatherRepositoryImpl(
                 widgetId = widgetId,
                 forceUpdate = true,
             )?.let { weather ->
-                setSavedLocation(weather, widgetId).firstOrNull()
+                saveDefaultLocation(weather, widgetId)
                 return weather
             }
         }
@@ -288,7 +302,7 @@ class WeatherRepositoryImpl(
             name = location.name,
         )
         if (weather != null && !canLocate) {
-            setSavedLocation(weather, widgetId).firstOrNull()
+            saveDefaultLocation(weather, widgetId)
         }
         return weather
     }

@@ -27,6 +27,7 @@
     <string name="widget_look_sky">Himmel</string>
     <string name="widget_look_wallpaper">Hintergrund</string>
     <string name="widget_city">Stadt</string>
+    <string name="widget_show_city">Stadtnamen anzeigen</string>
     <string name="widget_save">Speichern</string>
     <string name="widget_forecast_name">Vorhersage</string>
     <string name="widget_forecast_description">Wetter jetzt, in den nächsten Stunden und Tagen. Zeigt mehr, wenn du es vergrößerst</string>
