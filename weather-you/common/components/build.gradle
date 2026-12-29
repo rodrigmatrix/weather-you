@@ -72,4 +72,6 @@ dependencies {
 
     debugImplementation(libs.composeUiTooling)
     debugImplementation(libs.composeTestManifest)
+
+    testImplementation(libs.junit)
 }

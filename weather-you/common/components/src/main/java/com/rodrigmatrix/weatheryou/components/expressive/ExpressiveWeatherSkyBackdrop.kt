@@ -1,18 +1,18 @@
 package com.rodrigmatrix.weatheryou.components.expressive
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -32,9 +32,11 @@ import androidx.compose.ui.unit.dp
 import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
+import kotlin.coroutines.coroutineContext
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.flow.first
 
 private enum class SkyVisualKind {
     ClearDay,
@@ -115,39 +117,33 @@ fun ExpressiveWeatherSkyBackdrop(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "expressiveSkyClock")
-    val fastCycle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "fastSkyCycle",
-    )
-    val slowCycle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "slowSkyCycle",
-    )
-    val pulseCycle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6400, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pulseSkyCycle",
-    )
+    // Seconds since the sky appeared. It only ever grows: a clock that started over would move every
+    // cloud and raindrop back to where it began, in the middle of the screen.
+    val clock = remember { mutableDoubleStateOf(0.0) }
+    if (animate) {
+        LaunchedEffect(Unit) {
+            val motion = coroutineContext[MotionDurationScale]
+            var last = withInfiniteAnimationFrameNanos { it }
+            while (true) {
+                if (motion?.scaleFactor == 0f) {
+                    // Holds still while animations are off, and goes on when they are turned back on.
+                    snapshotFlow { motion.scaleFactor }.first { it != 0f }
+                    last = withInfiniteAnimationFrameNanos { it }
+                }
+                withInfiniteAnimationFrameNanos { now ->
+                    // Coming back from the background continues where the sky was left.
+                    clock.doubleValue += ((now - last) / 1e9).coerceIn(0.0, MAX_FRAME_SECONDS)
+                    last = now
+                }
+            }
+        }
+    }
 
     Canvas(modifier = modifier.fillMaxSize()) {
-        val fast = if (animate) fastCycle else 0.35f
-        val slow = if (animate) slowCycle else 0.25f
-        val pulse = if (animate) pulseCycle else 0.5f
+        val seconds = clock.doubleValue
+        val fast = if (animate) seconds / FAST_CYCLE_SECONDS else 0.35
+        val slow = if (animate) seconds / SLOW_CYCLE_SECONDS else 0.25
+        val pulse = if (animate) pingPong(seconds / PULSE_CYCLE_SECONDS) else 0.5f
 
         // Base atmospheric vertical sky gradient
         drawRect(
@@ -173,7 +169,7 @@ fun ExpressiveWeatherSkyBackdrop(
             SkyVisualKind.Thunderstorm -> {
                 drawCloudBands(slow, isDaylight = false, density = 0.78f, cloudSprites = cloudSprites, stormy = true)
                 drawRainStreaks(fast, seeds, heavy = true)
-                drawLightningBloom(fast)
+                drawLightningBloom(wrap(fast, 1f))
             }
             SkyVisualKind.Snow -> {
                 drawCloudBands(slow, isDaylight = isDaylight, density = 0.50f, cloudSprites = cloudSprites)
@@ -199,6 +195,35 @@ fun ExpressiveWeatherSkyBackdrop(
     }
 }
 
+private const val FAST_CYCLE_SECONDS = 3.6
+private const val SLOW_CYCLE_SECONDS = 18.0
+private const val PULSE_CYCLE_SECONDS = 6.4
+private const val MAX_FRAME_SECONDS = 0.1
+
+/** [value] brought into 0..[span], also when it is negative. Double keeps it exact after hours. */
+internal fun wrap(value: Double, span: Float): Float = value.mod(span.toDouble()).toFloat()
+
+/**
+ * Left edge of a cloud, in screen widths. It travels from fully off the left side to fully off the
+ * right one before it starts again, so nobody sees it jump.
+ */
+internal fun cloudLeft(cycles: Double, start: Float, width: Float, speed: Float): Float =
+    wrap(start - 0.52f + width + cycles * speed, 1f + width) - width
+
+/** How far a wind ribbon reaches to the left and to the right of its middle, in pixels. */
+internal const val RIBBON_BEFORE = 120f
+internal const val RIBBON_AFTER = 140f
+private const val RIBBON_STROKE = 2.2f
+
+/** Middle of a wind ribbon, in pixels. Like the clouds, it starts and ends fully off the screen. */
+internal fun ribbonShift(cycles: Double, screenWidth: Float): Float =
+    wrap(cycles, 1f) * (screenWidth + RIBBON_BEFORE + RIBBON_AFTER + 2 * RIBBON_STROKE) - RIBBON_AFTER - RIBBON_STROKE
+
+/** Goes from 0 to 1 and back, one way per cycle. */
+internal fun pingPong(cycles: Double): Float = wrap(cycles, 2f).let { if (it > 1f) 2f - it else it }
+
+private fun wave(cycles: Double, phase: Float): Float = sin(wrap(cycles, 1f) * 2f * PI.toFloat() + phase)
+
 private fun DrawScope.drawSolarGlow(pulse: Float, alphaScale: Float = 1f) {
     val cx = size.width * 0.84f
     val cy = size.height * 0.14f
@@ -218,12 +243,12 @@ private fun DrawScope.drawSolarGlow(pulse: Float, alphaScale: Float = 1f) {
     )
 }
 
-private fun DrawScope.drawClearDay(pulse: Float, slow: Float, seeds: List<SkyParticleSeed>) {
+private fun DrawScope.drawClearDay(pulse: Float, slow: Double, seeds: List<SkyParticleSeed>) {
     drawSolarGlow(pulse, alphaScale = 1f)
     // Gentle sunlit atmospheric motes
     seeds.take(16).forEach { s ->
-        val x = ((s.x + slow * 0.12f * s.speed) % 1f) * size.width
-        val y = s.y * size.height * 0.55f + sin(slow * 2f * PI.toFloat() + s.phase) * 10f
+        val x = wrap(s.x + slow * 0.12f * s.speed, 1f) * size.width
+        val y = s.y * size.height * 0.55f + wave(slow, s.phase) * 10f
         drawCircle(
             color = Color.White.copy(alpha = 0.12f + 0.08f * sin(pulse * PI.toFloat() + s.phase).coerceAtLeast(0f)),
             radius = 2.2f * s.size,
@@ -232,7 +257,7 @@ private fun DrawScope.drawClearDay(pulse: Float, slow: Float, seeds: List<SkyPar
     }
 }
 
-private fun DrawScope.drawClearNight(pulse: Float, slow: Float, seeds: List<SkyParticleSeed>) {
+private fun DrawScope.drawClearNight(pulse: Float, slow: Double, seeds: List<SkyParticleSeed>) {
     // Subtle moonlit horizon bloom
     val mx = size.width * 0.82f
     val my = size.height * 0.16f
@@ -263,7 +288,7 @@ private fun DrawScope.drawStars(pulse: Float, seeds: List<SkyParticleSeed>, coun
 }
 
 private fun DrawScope.drawCloudBands(
-    slow: Float,
+    slow: Double,
     isDaylight: Boolean,
     density: Float,
     cloudSprites: List<ImageBitmap>,
@@ -319,7 +344,7 @@ private fun DrawScope.drawCloudBands(
     clouds.forEach { cloud ->
         val sprite = cloudSprites[cloud.spriteIndex % cloudSprites.size]
         val aspect = sprite.height.toFloat() / sprite.width.toFloat().coerceAtLeast(1f)
-        val wrapX = ((cloud.startX + slow * cloud.speed) % 1.92f) - 0.52f
+        val wrapX = cloudLeft(slow, cloud.startX, cloud.widthFrac, cloud.speed)
         val dstW = (size.width * cloud.widthFrac).roundToInt().coerceAtLeast(1)
         val dstH = (dstW * aspect * cloud.heightScale).roundToInt().coerceAtLeast(1)
         val leftPx = (wrapX * size.width).roundToInt()
@@ -352,7 +377,7 @@ private fun DrawScope.drawCloudBands(
     }
 }
 
-private fun DrawScope.drawRainStreaks(fast: Float, seeds: List<SkyParticleSeed>, heavy: Boolean) {
+private fun DrawScope.drawRainStreaks(fast: Double, seeds: List<SkyParticleSeed>, heavy: Boolean) {
     // Subtle wet atmospheric mist near bottom horizon
     drawRect(
         brush = Brush.verticalGradient(
@@ -365,8 +390,8 @@ private fun DrawScope.drawRainStreaks(fast: Float, seeds: List<SkyParticleSeed>,
     // Layer 1: Mid-distance density-scaled rain droplets (clean tapered strokes, no thin 1px hairlines)
     val farCount = if (heavy) 38 else 26
     seeds.take(farCount).forEach { s ->
-        val progress = (s.y + fast * (1.45f + s.speed * 0.85f)) % 1.18f - 0.09f
-        val x = ((s.x - fast * 0.14f + 1f) % 1f) * size.width
+        val progress = wrap(s.y + fast * (1.45f + s.speed * 0.85f), 1.18f) - 0.09f
+        val x = wrap(s.x - fast * 0.14f, 1f) * size.width
         val y = progress * size.height
         val length = ((14f + s.size * 10f) * if (heavy) 1.2f else 1f).dp.toPx()
         val slant = length * 0.17f
@@ -392,8 +417,8 @@ private fun DrawScope.drawRainStreaks(fast: Float, seeds: List<SkyParticleSeed>,
     // Layer 2: Crisp foreground raindrops with full-bodied density-scaled tapered tails & droplet heads
     val nearCount = if (heavy) 30 else 20
     seeds.take(nearCount).forEachIndexed { idx, s ->
-        val progress = ((s.y + 0.37f + fast * (2.2f + s.speed * 1.25f)) % 1.22f) - 0.11f
-        val x = ((s.x + idx * 0.07f - fast * 0.22f + 2f) % 1f) * size.width
+        val progress = wrap(s.y + 0.37f + fast * (2.2f + s.speed * 1.25f), 1.22f) - 0.11f
+        val x = wrap(s.x + idx * 0.07f - fast * 0.22f, 1f) * size.width
         val y = progress * size.height
         val length = ((22f + s.size * 14f) * if (heavy) 1.25f else 1f).dp.toPx()
         val slant = length * 0.19f
@@ -500,11 +525,11 @@ private fun DrawScope.drawLightningBloom(fast: Float) {
     drawPath(fork2, color = Color.White.copy(alpha = 0.75f * intensity), style = forkCore)
 }
 
-private fun DrawScope.drawSnowflakes(fast: Float, slow: Float, seeds: List<SkyParticleSeed>) {
+private fun DrawScope.drawSnowflakes(fast: Double, slow: Double, seeds: List<SkyParticleSeed>) {
     // Layer 1: Distant fine drifting flurries
     seeds.take(30).forEach { s ->
-        val progress = (s.y + slow * (0.9f + s.speed * 0.6f)) % 1.08f - 0.04f
-        val sway = sin(fast * 2f * PI.toFloat() + s.phase) * 14f * s.size
+        val progress = wrap(s.y + slow * (0.9f + s.speed * 0.6f), 1.08f) - 0.04f
+        val sway = wave(fast, s.phase) * 14f * s.size
         val x = (s.x * size.width + sway + size.width) % size.width
         val y = progress * size.height
         drawCircle(
@@ -516,8 +541,8 @@ private fun DrawScope.drawSnowflakes(fast: Float, slow: Float, seeds: List<SkyPa
 
     // Layer 2: Mid & foreground soft-glowing bokeh snowflakes
     seeds.drop(14).take(24).forEachIndexed { idx, s ->
-        val progress = ((s.y + idx * 0.09f + slow * (1.45f + s.speed * 0.85f)) % 1.12f) - 0.06f
-        val sway = sin(fast * 2f * PI.toFloat() * 0.85f + s.phase) * 28f * s.size
+        val progress = wrap(s.y + idx * 0.09f + slow * (1.45f + s.speed * 0.85f), 1.12f) - 0.06f
+        val sway = wave(fast * 0.85f, s.phase) * 28f * s.size
         val x = ((s.x * 1.13f + idx * 0.05f) % 1f * size.width + sway + size.width) % size.width
         val y = progress * size.height
         val radius = (3.8f + s.size * 3.8f)
@@ -540,23 +565,23 @@ private fun DrawScope.drawSnowflakes(fast: Float, slow: Float, seeds: List<SkyPa
     }
 }
 
-private fun DrawScope.drawWindRibbons(fast: Float, isDaylight: Boolean) {
+private fun DrawScope.drawWindRibbons(fast: Double, isDaylight: Boolean) {
     val color = if (isDaylight) Color.White.copy(alpha = 0.22f) else Color(0xFFBBD6FF).copy(alpha = 0.18f)
     for (i in 0 until 5) {
         val baseY = size.height * (0.14f + i * 0.13f)
-        val shift = ((fast + i * 0.21f) % 1f) * size.width * 1.4f - size.width * 0.2f
+        val shift = ribbonShift(fast + i * 0.21f, size.width)
         val path = Path().apply {
-            moveTo(shift - 120f, baseY)
+            moveTo(shift - RIBBON_BEFORE, baseY)
             cubicTo(
                 shift - 40f, baseY - 18f,
                 shift + 40f, baseY + 18f,
-                shift + 140f, baseY - 6f,
+                shift + RIBBON_AFTER, baseY - 6f,
             )
         }
         drawPath(
             path = path,
             color = color,
-            style = Stroke(width = 2.2f, cap = StrokeCap.Round),
+            style = Stroke(width = RIBBON_STROKE, cap = StrokeCap.Round),
         )
     }
 }
