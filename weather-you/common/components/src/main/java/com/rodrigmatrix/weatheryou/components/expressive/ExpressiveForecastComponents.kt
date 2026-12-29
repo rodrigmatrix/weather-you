@@ -1,5 +1,7 @@
 package com.rodrigmatrix.weatheryou.components.expressive
 
+import java.util.Locale
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -172,9 +174,9 @@ fun ExpressiveNextHourRainCard(
                 )
             },
             trailingAction = {
-                val summaryText = nextHourForecast.summary.firstOrNull()?.condition
-                    ?.replaceFirstChar { it.uppercase() }
-                    ?: stringResource(DomainR.string.next_hour_now)
+                val summaryText = stringResource(
+                    nextHourConditionLabel(nextHourForecast.summary.firstOrNull()?.condition),
+                )
                 Text(
                     text = summaryText,
                     color = accentColor,
@@ -224,7 +226,12 @@ fun ExpressiveNextHourRainCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            listOf("Now", "20m", "40m", "60m").forEach { label ->
+            listOf(
+                stringResource(DomainR.string.next_hour_now),
+                stringResource(DomainR.string.minutes_x, 20),
+                stringResource(DomainR.string.minutes_x, 40),
+                stringResource(DomainR.string.minutes_x, 60),
+            ).forEach { label ->
                 Text(
                     text = label,
                     color = mutedColor,
@@ -918,9 +925,9 @@ fun ExpressiveTenDayForecastCard(
                     label = "tenDayTrailing",
                 ) { activeLens ->
                     val label = when (activeLens) {
-                        ExpressiveForecastLens.Conditions -> "Low / High"
-                        ExpressiveForecastLens.Precipitation -> "Rain chance"
-                        ExpressiveForecastLens.Wind -> "Wind Range"
+                        ExpressiveForecastLens.Conditions -> stringResource(DomainR.string.min_max)
+                        ExpressiveForecastLens.Precipitation -> stringResource(DomainR.string.rain_chance)
+                        ExpressiveForecastLens.Wind -> stringResource(DomainR.string.wind_range)
                     }
                     Text(
                         text = label,
@@ -1259,4 +1266,15 @@ private fun windSpeedColor(speed: Double): Color = when {
     speed >= 24.0 -> Color(0xFFFACC15)
     speed >= 12.0 -> Color(0xFF2DD4BF)
     else -> Color(0xFF34D399)
+}
+
+/** Apple Weather sends the next hour as an English code. */
+@StringRes
+private fun nextHourConditionLabel(condition: String?): Int = when (condition?.lowercase(Locale.ROOT)) {
+    null, "" -> DomainR.string.next_hour_now
+    "clear" -> DomainR.string.condition_clear
+    "rain" -> DomainR.string.condition_rain
+    "snow" -> DomainR.string.condition_snow
+    "hail" -> DomainR.string.condition_hail
+    else -> DomainR.string.precipitation
 }

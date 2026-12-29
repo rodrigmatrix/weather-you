@@ -298,7 +298,7 @@ fun ExpressiveWeatherLocationList(
 @Composable
 fun ExpressiveLocationHeader(modifier: Modifier = Modifier) {
     Text(
-        text = "Weather",
+        text = stringResource(DomainR.string.weather),
         color = if (LocalSharedSky.current != null) Color.White else WeatherYouTheme.colorScheme.onBackground,
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,

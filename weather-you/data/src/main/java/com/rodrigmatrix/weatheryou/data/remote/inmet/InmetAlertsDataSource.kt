@@ -1,8 +1,10 @@
 package com.rodrigmatrix.weatheryou.data.remote.inmet
 
 import android.util.Log
+import androidx.annotation.StringRes
 import com.rodrigmatrix.weatheryou.data.model.inmet.InmetAlertItem
 import com.rodrigmatrix.weatheryou.data.service.InmetAlertsService
+import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,6 +31,7 @@ import java.util.Locale
 class InmetAlertsDataSource(
     private val inmetAlertsService: InmetAlertsService,
     private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true },
+    private val getString: (Int) -> String,
 ) {
     private val fetchMutex = Mutex()
     @Volatile
@@ -64,7 +67,7 @@ class InmetAlertsDataSource(
                     parsed.polygons.any { ringGroup -> containsPoint(ringGroup, longitude, latitude) }
             }
             .sortedByDescending { it.severityRank }
-            .map { it.toWeatherAlert(targetZone) }
+            .map { it.toWeatherAlert(targetZone, getString) }
             .distinctBy { "${it.description.lowercase(Locale.US)}|${it.effectiveTime?.millis ?: 0L}" }
             .toList()
     }
@@ -218,9 +221,9 @@ class InmetAlertsDataSource(
         val detailsUrl: String,
         val polygons: List<List<List<Pair<Double, Double>>>>,
     ) {
-        fun toWeatherAlert(targetZone: DateTimeZone): WeatherAlert {
+        fun toWeatherAlert(targetZone: DateTimeZone, getString: (Int) -> String): WeatherAlert {
             val isPortuguese = Locale.getDefault().language.equals("pt", ignoreCase = true)
-            val description = if (isPortuguese) rawDescription else translateEvent(rawDescription)
+            val description = if (isPortuguese) rawDescription else eventName(rawDescription)?.let(getString) ?: rawDescription
             val severity = if (isPortuguese) rawSeverity else translateSeverity(rawSeverity)
             val responses = (risks + instructions).distinct()
             return WeatherAlert(
@@ -257,21 +260,22 @@ class InmetAlertsDataSource(
         private val INMET_TIMEZONE: DateTimeZone = DateTimeZone.forID("America/Sao_Paulo")
         private val INMET_DATE_FORMAT = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm")
 
-        private fun translateEvent(raw: String): String = when (raw.lowercase(Locale.ROOT)) {
-            "onda de calor" -> "Heat Wave"
-            "onda de frio" -> "Cold Wave"
-            "tempestade" -> "Storm"
-            "chuvas intensas" -> "Heavy Rain"
-            "acumulado de chuva" -> "Heavy Rainfall"
-            "baixa umidade" -> "Low Humidity"
-            "vendaval" -> "Gale Winds"
-            "ventos costeiros" -> "Coastal Winds"
-            "declínio de temperatura" -> "Temperature Drop"
-            "geada" -> "Frost"
-            "granizo" -> "Hail"
-            "ressaca" -> "Coastal Surge"
-            "neve" -> "Snow"
-            else -> raw
+        @StringRes
+        private fun eventName(raw: String): Int? = when (raw.lowercase(Locale.ROOT)) {
+            "onda de calor" -> R.string.alert_heat_wave
+            "onda de frio" -> R.string.alert_cold_wave
+            "tempestade" -> R.string.alert_storm
+            "chuvas intensas" -> R.string.condition_heavy_rain
+            "acumulado de chuva" -> R.string.alert_heavy_rainfall
+            "baixa umidade" -> R.string.alert_low_humidity
+            "vendaval" -> R.string.alert_gale
+            "ventos costeiros" -> R.string.alert_coastal_winds
+            "declínio de temperatura" -> R.string.alert_temperature_drop
+            "geada" -> R.string.alert_frost
+            "granizo" -> R.string.condition_hail
+            "ressaca" -> R.string.alert_coastal_surge
+            "neve" -> R.string.condition_snow
+            else -> null
         }
 
         private fun translateSeverity(raw: String): String {

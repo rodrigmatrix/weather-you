@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_york">紐約</string>
+    <string name="vancouver">溫哥華</string>
+    <string name="los_angeles">洛杉磯</string>
+    <string name="toronto">多倫多</string>
+    <string name="rio_de_janeiro">里約熱內盧</string>
+    <string name="paris">巴黎</string>
+    <string name="london">倫敦</string>
+    <string name="hong_kong">香港</string>
+    <string name="seoul">首爾</string>
+    <string name="new_delhi">新德里</string>
+    <string name="sydney">雪梨</string>
+    <string name="tokyo">東京</string>
+</resources>

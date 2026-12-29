@@ -2,11 +2,13 @@
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en"/>
     <locale android:name="ar"/>
-    <locale android:name="fr"/>
     <locale android:name="de"/>
+    <locale android:name="es"/>
+    <locale android:name="fr"/>
     <locale android:name="it"/>
     <locale android:name="ja"/>
     <locale android:name="pt"/>
-    <locale android:name="es"/>
-    <locale android:name="zh_TW"/>
+    <locale android:name="ru"/>
+    <locale android:name="uk"/>
+    <locale android:name="zh-TW"/>
 </locale-config>

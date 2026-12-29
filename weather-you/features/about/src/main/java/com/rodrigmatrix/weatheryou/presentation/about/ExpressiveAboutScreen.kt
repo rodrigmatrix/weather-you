@@ -98,6 +98,7 @@ import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as Strings
+import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.presentation.about.model.SocialNetwork
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -141,9 +142,9 @@ fun ExpressiveAboutScreen(
                 ?.substringBefore("_")
                 ?.trim()
                 ?.takeIf { it.isNotBlank() }
-                ?.let { "Version $it (${PackageInfoCompat.getLongVersionCode(info)})" }
+                ?.let { "$it (${PackageInfoCompat.getLongVersionCode(info)})" }
         }.getOrNull().orEmpty()
-    }
+    }.takeIf { it.isNotEmpty() }?.let { stringResource(Strings.string.about_version, it) }.orEmpty()
 
     val openUrl: (String) -> Unit = { url ->
         runCatching {
@@ -180,9 +181,11 @@ fun ExpressiveAboutScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                     modifier = Modifier.weight(1.15f),
                 ) {
-                    AboutStaggeredSection(index = 1) {
-                        TvWeatherYouPlusHeroCard(isTvLayout = true)
-                        donationContent()
+                    if (PLUS_AVAILABLE) {
+                        AboutStaggeredSection(index = 1) {
+                            TvWeatherYouPlusHeroCard(isTvLayout = true)
+                            donationContent()
+                        }
                     }
                     AboutStaggeredSection(index = 2) {
                         DeveloperInfoCard(
@@ -313,7 +316,7 @@ private fun AboutHero(appName: String, versionName: String, modifier: Modifier =
 @Composable
 private fun AboutCards(donationContent: @Composable () -> Unit, openUrl: (String) -> Unit) {
     val colors = WeatherYouTheme.colorScheme
-    AboutStaggeredSection(index = 1) { donationContent() }
+    if (PLUS_AVAILABLE) AboutStaggeredSection(index = 1) { donationContent() }
     AboutStaggeredSection(index = 2) { DeveloperRow() }
     AboutStaggeredSection(index = 3) { SocialButtons(openUrl) }
     AboutStaggeredSection(index = 4) {
@@ -477,7 +480,7 @@ private fun AboutProjectAndDataGroup(
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         AboutSegmentedDrawableRow(
-            title = "WeatherYou Open Source",
+            title = stringResource(Strings.string.about_open_source),
             subtitle = "github.com/rodrigmatrix/WeatherYou",
             iconRes = R.drawable.ic_github,
             iconContainerColor = colors.primaryContainer,

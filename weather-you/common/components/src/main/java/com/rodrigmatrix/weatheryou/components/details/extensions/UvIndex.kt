@@ -7,7 +7,8 @@ fun Int.uvIndexStringRes(): Int {
         in 0..2 -> R.string.low
         in 3..5 -> R.string.moderate
         in 6..7 -> R.string.high
-        in 8..Int.MAX_VALUE -> R.string.very_high
+        in 8..10 -> R.string.very_high
+        in 11..Int.MAX_VALUE -> R.string.extreme
         else -> R.string.low
     }
 }

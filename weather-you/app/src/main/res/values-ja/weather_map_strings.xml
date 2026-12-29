@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">天気マップ</string>
+    <string name="weather_map_open">マップを開く</string>
+    <string name="weather_map_card_precipitation">降水マップ</string>
+    <string name="weather_map_card_temperature">気温マップ</string>
+    <string name="weather_map_card_wind">風マップ</string>
+    <string name="weather_map_card_air_quality">大気質マップ</string>
+    <string name="weather_map_card_credits">NOAAの予報、© OpenStreetMap</string>
+    <string name="weather_map_precipitation">降水</string>
+    <string name="weather_map_temperature">気温</string>
+    <string name="weather_map_wind">風</string>
+    <string name="weather_map_air_quality">大気質</string>
+    <string name="weather_map_air_quality_index">AQI (PM2.5)</string>
+    <string name="weather_map_extreme">極端</string>
+    <string name="weather_map_heavy">強い</string>
+    <string name="weather_map_moderate">中程度</string>
+    <string name="weather_map_light">弱い</string>
+    <string name="weather_map_close">マップを閉じる</string>
+    <string name="weather_map_zoom_in">拡大</string>
+    <string name="weather_map_zoom_out">縮小</string>
+    <string name="weather_map_locate">自分の都市へ移動</string>
+    <string name="weather_map_play">予報を再生</string>
+    <string name="weather_map_pause">予報を一時停止</string>
+    <string name="weather_map_time">予報の時刻</string>
+    <string name="weather_map_range">%1$d時間</string>
+    <string name="weather_map_range_description">今後%1$d時間</string>
+    <string name="weather_map_now">現在</string>
+    <string name="weather_map_error">マップを読み込めませんでした。接続を確認してください。</string>
+    <string name="weather_map_retry">再試行</string>
+    <string name="weather_map_credits">NOAA GFS予報（%1$s）。地図: OpenFreeMap © OpenMapTiles、データ © OpenStreetMap</string>
+    <string name="weather_map_credits_air">微小粒子のみ、NOAA GEFS予報（%1$s）。地図: OpenFreeMap © OpenMapTiles、データ © OpenStreetMap</string>
+</resources>

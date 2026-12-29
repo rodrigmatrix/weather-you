@@ -32,6 +32,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.domain.model.PaywallOfferVariant
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
@@ -52,6 +53,8 @@ fun TvUpgradeBannerCard(
     settingsRepository: SettingsRepository = koinInject(),
     firebaseAnalytics: FirebaseAnalytics = koinInject(),
 ) {
+    if (!PLUS_AVAILABLE) return
+
     // Default true until persisted entitlement loads so premium users never see a flash.
     val isPremium by settingsRepository.getIsPremiumUser().collectAsState(initial = true)
     val isBannerDisabled = remoteConfigRepository

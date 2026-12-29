@@ -26,7 +26,7 @@ class InmetAlertsDataSourceTest {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(InmetAlertsService::class.java)
-        val dataSource = InmetAlertsDataSource(service, json)
+        val dataSource = InmetAlertsDataSource(service, json) { "" }
 
         val outer = listOf(
             -47.0 to -24.0,
@@ -56,7 +56,7 @@ class InmetAlertsDataSourceTest {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(InmetAlertsService::class.java)
-        val dataSource = InmetAlertsDataSource(service, json)
+        val dataSource = InmetAlertsDataSource(service, json) { "" }
 
         assertTrue(dataSource.isBrazilLocation("BR", -23.5505, -46.6333))
         assertTrue(dataSource.isBrazilLocation("", -23.5505, -46.6333))

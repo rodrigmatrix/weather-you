@@ -365,6 +365,7 @@ object WeatherYouDataModules {
             InmetAlertsDataSource(
                 inmetAlertsService = get(),
                 json = get(),
+                getString = androidContext()::getString,
             )
         }
         single {

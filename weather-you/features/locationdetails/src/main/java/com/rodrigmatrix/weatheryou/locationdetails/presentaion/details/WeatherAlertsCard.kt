@@ -71,10 +71,10 @@ import com.rodrigmatrix.weatheryou.components.sheetFocus
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.weatherTextColor
+import com.rodrigmatrix.weatheryou.core.extensions.localizedPattern
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import org.joda.time.DateTime
-import org.joda.time.format.DateTimeFormat
 import java.util.Locale
 
 @Composable
@@ -92,9 +92,7 @@ fun WeatherAlertsCard(
             null
         }
     }
-    val expectedTimeText = remember(firstAlert) {
-        (firstAlert.eventOnsetTime ?: firstAlert.effectiveTime)?.formatAlertDateTime()
-    }
+    val timingText = firstAlert.timingText()
 
     WeatherYouCard(
         onClick = onClick,
@@ -138,9 +136,9 @@ fun WeatherAlertsCard(
             val summary = buildString {
                 append(firstAlert.description.trimEnd('.'))
                 append(".")
-                if (!expectedTimeText.isNullOrBlank()) {
+                if (timingText != null) {
                     append(" ")
-                    append(stringResource(R.string.weather_alert_expected_by, expectedTimeText))
+                    append(timingText)
                 }
                 if (additionalAlerts.size == 1) {
                     append(" ")
@@ -189,9 +187,7 @@ fun ExpressiveWeatherAlertsCard(
 ) {
     val firstAlert = alerts.firstOrNull() ?: return
     val additionalAlerts = alerts.drop(1)
-    val expectedTimeText = remember(firstAlert) {
-        (firstAlert.eventOnsetTime ?: firstAlert.effectiveTime)?.formatAlertDateTime()
-    }
+    val timingText = firstAlert.timingText()
     val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
     val containerColor = if (isSkyActive) {
         Color(0x6E5B222A)
@@ -234,9 +230,7 @@ fun ExpressiveWeatherAlertsCard(
         )
     }
 
-    val expectedPart = expectedTimeText?.takeIf { it.isNotBlank() }?.let {
-        stringResource(R.string.weather_alert_expected_by, it)
-    }
+    val expectedPart = timingText
     val additionalPart = when {
         additionalAlerts.size == 1 -> stringResource(
             R.string.weather_alert_additional,
@@ -504,7 +498,7 @@ private fun WeatherAlertsSheetBody(
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             tint = colorScheme.onSurface,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.nav_close),
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -550,7 +544,7 @@ private fun WeatherAlertsSheetBody(
                                 shape = CircleShape,
                             ) {
                                 Text(
-                                    text = alert.severity.replaceFirstChar { it.titlecase(Locale.getDefault()) },
+                                    text = alertSeverityLabel(alert.severity),
                                     style = WeatherYouTheme.typography.labelMedium,
                                     color = colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -587,9 +581,7 @@ private fun WeatherAlertsSheetBody(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = "${stringResource(R.string.weather_alert_responses)}: ${
-                                alert.responses.joinToString(", ") {
-                                    it.replaceFirstChar { c -> c.titlecase(Locale.getDefault()) }
-                                }
+                                alert.responses.map { alertResponseLabel(it) }.joinToString(", ")
                             }",
                             style = WeatherYouTheme.typography.bodyMedium,
                             color = colorScheme.onSurface,
@@ -619,9 +611,30 @@ private fun WeatherAlertsSheetBody(
 }
 
 private fun DateTime.formatAlertDateTime(): String {
-    return DateTimeFormat.forPattern("h:mm a, EEEE, MMMM d")
-        .withLocale(Locale.getDefault())
-        .print(this)
+    return localizedPattern("EEEEMMMMdjmm").print(this)
+}
+
+/** Apple Weather sends fixed English codes, other sources send text that is shown as it is. */
+@Composable
+private fun alertSeverityLabel(severity: String): String = when (severity.lowercase(Locale.ROOT)) {
+    "extreme" -> stringResource(R.string.extreme)
+    "severe" -> stringResource(R.string.alert_severe)
+    "moderate" -> stringResource(R.string.moderate)
+    "minor" -> stringResource(R.string.alert_minor)
+    else -> severity.replaceFirstChar { it.titlecase(Locale.getDefault()) }
+}
+
+@Composable
+private fun alertResponseLabel(response: String): String = when (response.lowercase(Locale.ROOT)) {
+    "shelter" -> stringResource(R.string.alert_action_shelter)
+    "evacuate" -> stringResource(R.string.alert_action_evacuate)
+    "prepare" -> stringResource(R.string.alert_action_prepare)
+    "execute" -> stringResource(R.string.alert_action_execute)
+    "avoid" -> stringResource(R.string.alert_action_avoid)
+    "monitor" -> stringResource(R.string.alert_action_monitor)
+    "assess" -> stringResource(R.string.alert_action_assess)
+    "allclear" -> stringResource(R.string.alert_action_all_clear)
+    else -> response.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 }
 
 @Preview
@@ -651,5 +664,17 @@ private fun WeatherAlertsCardPreview() {
             ),
             onClick = {},
         )
+    }
+}
+
+/** When a coming alert starts, or when one that already started ends. */
+@Composable
+private fun WeatherAlert.timingText(): String? {
+    val start = eventOnsetTime ?: effectiveTime
+    val end = eventEndTime ?: expireTime
+    return when {
+        start?.isAfterNow == true -> stringResource(R.string.weather_alert_starts, start.formatAlertDateTime())
+        end?.isAfterNow == true -> stringResource(R.string.weather_alert_in_effect, end.formatAlertDateTime())
+        else -> null
     }
 }

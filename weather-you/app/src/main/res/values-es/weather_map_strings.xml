@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">Mapa del tiempo</string>
+    <string name="weather_map_open">Abrir mapa</string>
+    <string name="weather_map_card_precipitation">Mapa de precipitación</string>
+    <string name="weather_map_card_temperature">Mapa de temperatura</string>
+    <string name="weather_map_card_wind">Mapa de viento</string>
+    <string name="weather_map_card_air_quality">Mapa de calidad del aire</string>
+    <string name="weather_map_card_credits">Previsión de NOAA, © OpenStreetMap</string>
+    <string name="weather_map_precipitation">Precipitación</string>
+    <string name="weather_map_temperature">Temperatura</string>
+    <string name="weather_map_wind">Viento</string>
+    <string name="weather_map_air_quality">Calidad del aire</string>
+    <string name="weather_map_air_quality_index">ICA (PM2.5)</string>
+    <string name="weather_map_extreme">Extrema</string>
+    <string name="weather_map_heavy">Intensa</string>
+    <string name="weather_map_moderate">Moderada</string>
+    <string name="weather_map_light">Débil</string>
+    <string name="weather_map_close">Cerrar mapa</string>
+    <string name="weather_map_zoom_in">Acercar</string>
+    <string name="weather_map_zoom_out">Alejar</string>
+    <string name="weather_map_locate">Ir a mi ciudad</string>
+    <string name="weather_map_play">Reproducir pronóstico</string>
+    <string name="weather_map_pause">Pausar pronóstico</string>
+    <string name="weather_map_time">Hora del pronóstico</string>
+    <string name="weather_map_range">%1$d h</string>
+    <string name="weather_map_range_description">Próximas %1$d horas</string>
+    <string name="weather_map_now">Ahora</string>
+    <string name="weather_map_error">No se pudo cargar el mapa. Revisa tu conexión.</string>
+    <string name="weather_map_retry">Reintentar</string>
+    <string name="weather_map_credits">Pronóstico NOAA GFS de %1$s. Mapa: OpenFreeMap © OpenMapTiles, datos © OpenStreetMap</string>
+    <string name="weather_map_credits_air">Solo partículas finas, pronóstico NOAA GEFS de %1$s. Mapa: OpenFreeMap © OpenMapTiles, datos © OpenStreetMap</string>
+</resources>

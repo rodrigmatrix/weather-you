@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,8 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.rodrigmatrix.weatheryou.ads.BuildConfig
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.domain.R as DomainR
+import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import org.koin.compose.koinInject
@@ -260,38 +263,40 @@ fun ExpressiveNativeAdCard(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            HorizontalDivider(
-                thickness = 0.75.dp,
-                color = dividerColor,
-                modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "Remove ads",
-                    color = removeAdsColor,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable {
-                            firebaseAnalytics.logEvent(
-                                "ad_native_remove_ads_clicked",
-                                bundleOf(
-                                    "placement" to placement.key,
-                                    "paywall_variant" to paywallVariant,
-                                ),
-                            )
-                            onRemoveAdsClick()
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+            if (PLUS_AVAILABLE) {
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = dividerColor,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
                 )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(DomainR.string.remove_ads),
+                        color = removeAdsColor,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable {
+                                firebaseAnalytics.logEvent(
+                                    "ad_native_remove_ads_clicked",
+                                    bundleOf(
+                                        "placement" to placement.key,
+                                        "paywall_variant" to paywallVariant,
+                                    ),
+                                )
+                                onRemoveAdsClick()
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
     }

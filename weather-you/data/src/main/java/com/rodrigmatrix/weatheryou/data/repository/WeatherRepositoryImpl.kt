@@ -56,9 +56,12 @@ class WeatherRepositoryImpl(
             .flatMapLatest { timezone ->
                 val existingLocations = weatherLocalDataSource.getAllLocations().firstOrNull().orEmpty()
                 val nextOrderIndex = (existingLocations.maxOfOrNull { it.orderIndex } ?: -1) + 1
+                // Adding a city again updates it instead of taking a second slot.
+                val saved = existingLocations.find { it.latitude == latitude && it.longitude == longitude }
                 val weatherEntity = WeatherLocationEntity(
+                    id = saved?.id ?: 0,
                     latitude = latitude,
-                    orderIndex = nextOrderIndex,
+                    orderIndex = saved?.orderIndex ?: nextOrderIndex,
                     longitude = longitude,
                     name = name,
                     countryCode = countryCode.uppercase(),

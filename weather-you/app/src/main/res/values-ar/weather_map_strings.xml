@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">خريطة الطقس</string>
+    <string name="weather_map_open">فتح الخريطة</string>
+    <string name="weather_map_card_precipitation">خريطة الهطول</string>
+    <string name="weather_map_card_temperature">خريطة الحرارة</string>
+    <string name="weather_map_card_wind">خريطة الرياح</string>
+    <string name="weather_map_card_air_quality">خريطة جودة الهواء</string>
+    <string name="weather_map_card_credits">توقعات NOAA، © OpenStreetMap</string>
+    <string name="weather_map_precipitation">الهطول</string>
+    <string name="weather_map_temperature">درجة الحرارة</string>
+    <string name="weather_map_wind">الرياح</string>
+    <string name="weather_map_air_quality">جودة الهواء</string>
+    <string name="weather_map_air_quality_index">AQI (PM2.5)</string>
+    <string name="weather_map_extreme">شديد للغاية</string>
+    <string name="weather_map_heavy">غزير</string>
+    <string name="weather_map_moderate">متوسط</string>
+    <string name="weather_map_light">خفيف</string>
+    <string name="weather_map_close">إغلاق الخريطة</string>
+    <string name="weather_map_zoom_in">تكبير</string>
+    <string name="weather_map_zoom_out">تصغير</string>
+    <string name="weather_map_locate">الانتقال إلى مدينتي</string>
+    <string name="weather_map_play">تشغيل التوقعات</string>
+    <string name="weather_map_pause">إيقاف التوقعات مؤقتًا</string>
+    <string name="weather_map_time">وقت التوقعات</string>
+    <string name="weather_map_range">%1$d س</string>
+    <string name="weather_map_range_description">الساعات الـ %1$d القادمة</string>
+    <string name="weather_map_now">الآن</string>
+    <string name="weather_map_error">تعذّر تحميل الخريطة. تحقق من اتصالك.</string>
+    <string name="weather_map_retry">إعادة المحاولة</string>
+    <string name="weather_map_credits">توقعات NOAA GFS من %1$s. الخريطة: OpenFreeMap © OpenMapTiles، البيانات © OpenStreetMap</string>
+    <string name="weather_map_credits_air">الجسيمات الدقيقة فقط، توقعات NOAA GEFS من %1$s. الخريطة: OpenFreeMap © OpenMapTiles، البيانات © OpenStreetMap</string>
+</resources>

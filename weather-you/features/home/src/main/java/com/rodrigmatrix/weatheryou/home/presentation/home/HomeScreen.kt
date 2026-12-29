@@ -117,6 +117,7 @@ import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
+import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.homeNavigationSuiteType
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.isShortWindow
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
@@ -730,7 +731,7 @@ fun LocationBottomToolbar(
                     Icon(
                         Icons.AutoMirrored.Filled.List,
                         tint = colors.onPrimary,
-                        contentDescription = "Locations",
+                        contentDescription = stringResource(DomainR.string.locations),
                     )
                 }
             }
@@ -744,7 +745,7 @@ fun LocationBottomToolbar(
                     Icon(
                         Icons.Filled.Delete,
                         tint = toolbarContentColor,
-                        contentDescription = "Delete location"
+                        contentDescription = stringResource(DomainR.string.delete_location)
                     )
                 }
             }
@@ -766,7 +767,7 @@ fun LocationBottomToolbar(
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     tint = toolbarContentColor.copy(alpha = if (canNavigateBack) 1f else 0.38f),
-                    contentDescription = "Previous location"
+                    contentDescription = stringResource(DomainR.string.previous_location)
                 )
             }
             IconButton(
@@ -777,7 +778,7 @@ fun LocationBottomToolbar(
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForward,
                     tint = toolbarContentColor.copy(alpha = if (canNavigateForward) 1f else 0.38f),
-                    contentDescription = "Next location"
+                    contentDescription = stringResource(DomainR.string.next_location)
                 )
             }
         }

@@ -26,7 +26,9 @@ import com.rodrigmatrix.weatheryou.ads.ui.ExpressiveNativeAdCard
 import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
 import com.rodrigmatrix.weatheryou.components.expressive.LocalWeatherMapCard
 import com.rodrigmatrix.weatheryou.core.extensions.toast
+import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
+import com.rodrigmatrix.weatheryou.presentation.donation.LocationLimitScreen
 import com.rodrigmatrix.weatheryou.presentation.donation.LocationLimitUpgradeScreen
 import com.rodrigmatrix.weatheryou.presentation.donation.PlusCard
 import com.rodrigmatrix.weatheryou.presentation.donation.PlusScreen
@@ -104,10 +106,16 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             )
         }
         composable(HomeEntry.About.route) {
-            AboutScreen(donationContent = { PlusCard(onClick = navController::openPlus) })
+            if (PLUS_AVAILABLE) {
+                AboutScreen(donationContent = { PlusCard(onClick = navController::openPlus) })
+            } else {
+                AboutScreen()
+            }
         }
-        composable(NavigationEntries.PLUS_ROUTE) {
-            PlusScreen(onDismiss = { navController.popBackStack() })
+        if (PLUS_AVAILABLE) {
+            composable(NavigationEntries.PLUS_ROUTE) {
+                PlusScreen(onDismiss = { navController.popBackStack() })
+            }
         }
         composable(NavigationEntries.ADD_LOCATION_ROUTE) {
             AddLocationScreen(
@@ -129,13 +137,15 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             val limit = backStackEntry.arguments
                 ?.getInt(NavigationEntries.LOCATION_LIMIT_ARG)
                 ?: PremiumPlanTier.FREE.defaultLocationLimit
-            LocationLimitUpgradeScreen(
-                initialLimit = limit,
-                onDismiss = { navController.popBackStack() },
-                onManageLocations = {
-                    navController.popBackStack(HomeEntry.Locations.route, inclusive = false)
-                },
-            )
+            val onDismiss: () -> Unit = { navController.popBackStack() }
+            val onManageLocations: () -> Unit = {
+                navController.popBackStack(HomeEntry.Locations.route, inclusive = false)
+            }
+            if (PLUS_AVAILABLE) {
+                LocationLimitUpgradeScreen(onDismiss, onManageLocations, limit)
+            } else {
+                LocationLimitScreen(onDismiss, onManageLocations, limit)
+            }
         }
     }
 }

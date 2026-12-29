@@ -118,11 +118,11 @@ fun ExpressiveUvIndexCard(
         label = "uvSweep",
     )
     val uvLabel = when {
-        uvIndex < 3 -> "Low"
-        uvIndex < 6 -> "Moderate"
-        uvIndex < 8 -> "High"
-        uvIndex < 11 -> "Very High"
-        else -> "Extreme"
+        uvIndex < 3 -> stringResource(DomainR.string.low)
+        uvIndex < 6 -> stringResource(DomainR.string.moderate)
+        uvIndex < 8 -> stringResource(DomainR.string.high)
+        uvIndex < 11 -> stringResource(DomainR.string.very_high)
+        else -> stringResource(DomainR.string.extreme)
     }
 
     ExpressiveWeatherCard(
@@ -604,9 +604,9 @@ fun ExpressivePressureCard(
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
     val trendLabel = when (trend) {
-        PressureTrend.Rising -> "Rising"
-        PressureTrend.Falling -> "Falling"
-        PressureTrend.Steady -> "Steady"
+        PressureTrend.Rising -> stringResource(DomainR.string.pressure_rising)
+        PressureTrend.Falling -> stringResource(DomainR.string.pressure_falling)
+        PressureTrend.Steady -> stringResource(DomainR.string.pressure_steady)
     }
 
     ExpressiveWeatherCard(
@@ -673,7 +673,7 @@ fun ExpressiveVisibilityCard(
             maxLines = 1,
         )
         Text(
-            text = "Cloud ${cloudCover.percentageString()}",
+            text = "${stringResource(DomainR.string.cloud_cover)} ${cloudCover.percentageString()}",
             color = mutedColor,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp),
@@ -692,9 +692,9 @@ fun ExpressiveFeelsLikeCard(
     val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
     val delta = (feelsLike - actual).roundToInt()
     val note = when {
-        delta >= 2 -> "Feels warmer than actual"
-        delta <= -2 -> "Feels cooler than actual"
-        else -> "Similar to actual temp"
+        delta >= 2 -> stringResource(DomainR.string.feels_like_warmer_desc)
+        delta <= -2 -> stringResource(DomainR.string.feels_like_cooler_desc)
+        else -> stringResource(DomainR.string.feels_like_same_desc)
     }
 
     ExpressiveWeatherCard(
@@ -1021,16 +1021,17 @@ fun ExpressiveMoonCard(
     }
 }
 
-fun MoonPhase.displayName(): String = when (this) {
-    MoonPhase.New -> "New Moon"
-    MoonPhase.WaxingCrescent -> "Waxing Crescent"
-    MoonPhase.FirstQuarter -> "First Quarter"
-    MoonPhase.WaxingGibbous -> "Waxing Gibbous"
-    MoonPhase.Full -> "Full Moon"
-    MoonPhase.WaningGibbous -> "Waning Gibbous"
-    MoonPhase.ThirdQuarter -> "Third Quarter"
-    MoonPhase.WaningCrescent -> "Waning Crescent"
-}
+@Composable
+fun MoonPhase.displayName(): String = stringResource(when (this) {
+    MoonPhase.New -> DomainR.string.moon_phase_new
+    MoonPhase.WaxingCrescent -> DomainR.string.moon_phase_waxing_crescent
+    MoonPhase.FirstQuarter -> DomainR.string.moon_phase_first_quarter
+    MoonPhase.WaxingGibbous -> DomainR.string.moon_phase_waxing_gibbous
+    MoonPhase.Full -> DomainR.string.moon_phase_full
+    MoonPhase.WaningGibbous -> DomainR.string.moon_phase_waning_gibbous
+    MoonPhase.ThirdQuarter -> DomainR.string.moon_phase_third_quarter
+    MoonPhase.WaningCrescent -> DomainR.string.moon_phase_waning_crescent
+})
 
 fun MoonPhase.illuminationPercent(): Int = when (this) {
     MoonPhase.New -> 1

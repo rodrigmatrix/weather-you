@@ -52,7 +52,13 @@ class WeatherLocalDataSourceImpl(
     override fun deleteLocation(weatherLocation: WeatherLocation): Flow<Unit> {
         return flow {
             weatherDAO.deleteWeather(weatherLocation.latitude, weatherLocation.longitude)
-            emit(locationsDAO.deleteLocation(weatherLocation.id))
+            emit(
+                locationsDAO.deleteLocation(
+                    id = weatherLocation.id,
+                    latitude = weatherLocation.latitude,
+                    longitude = weatherLocation.longitude,
+                )
+            )
         }.flowOn(coroutineDispatcher)
     }
 

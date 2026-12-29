@@ -106,6 +106,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -142,6 +143,7 @@ import com.rodrigmatrix.weatheryou.core.extensions.windDirectionIndicator
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.domain.R as StringR
 import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
+import com.rodrigmatrix.weatheryou.domain.model.PressureTrend
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherDay
@@ -524,7 +526,7 @@ fun ExpressiveConditionsSheetContent(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             tint = primaryTextColor,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(StringR.string.nav_close),
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -1030,111 +1032,143 @@ private fun buildExpressiveSheetPayload(
     val labels = if (hours.isNotEmpty()) {
         hours.map { it.dateTime.getHourString(context) }
     } else {
-        listOf("00h", "04h", "08h", "12h", "16h", "20h")
+        listOf(day.dateTime.getHourString(context))
     }
 
     return when (type) {
         ConditionType.UvIndex -> {
             val vals = if (hours.isNotEmpty()) hours.map { it.uvIndex.toFloat() }
-            else listOf(0f, 1f, 3f, location.uvIndex.toFloat(), 4f, 1f)
+            else listOf(location.uvIndex.toFloat())
             val peak = (vals.maxOrNull() ?: location.uvIndex.toFloat()).roundToInt()
             ExpressiveSheetPayload(
-                heroValue = "$peak UV",
-                subtitle = if (peak >= 6) "High. Sun protection recommended" else "Low to Moderate UV today",
+                heroValue = "$peak",
+                subtitle = when {
+                    peak >= 6 -> stringResource(StringR.string.uv_protection)
+                    peak >= 3 -> stringResource(StringR.string.moderate)
+                    else -> stringResource(StringR.string.low)
+                },
                 chartValues = vals,
                 chartLabels = labels,
-                valueFormatter = { "${it.roundToInt()} UV" },
-                stat1Label = "Peak Index",
+                valueFormatter = { "${it.roundToInt()}" },
+                stat1Label = stringResource(StringR.string.peak),
                 stat1Value = "$peak",
-                stat2Label = "Current UV",
+                stat2Label = stringResource(StringR.string.now),
                 stat2Value = "${location.uvIndex.roundToInt()}",
-                insightTitle = "Daily UV Summary",
-                insightBody = "UV intensity peaks around solar noon. Shade and SPF protection are advised during midday hours.",
+                insightTitle = stringResource(StringR.string.uv_index),
+                insightBody = stringResource(StringR.string.uv_summary, labels[vals.indexOfMax()], "$peak"),
             )
         }
         ConditionType.Wind -> {
             val vals = if (hours.isNotEmpty()) hours.map { it.windSpeed.toFloat() }
-            else listOf(10f, 14f, 18f, location.windSpeed.toFloat(), 16f, 12f)
+            else listOf(location.windSpeed.toFloat())
             ExpressiveSheetPayload(
                 heroValue = location.windSpeed.speedString(),
-                subtitle = "${location.windDirection.windDirectionIndicator()}, gusts ${location.windGust.speedString()}",
+                subtitle = stringResource(StringR.string.wind_gusts_up_to, location.windDirection.windDirectionIndicator(), location.windGust.speedString()),
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { it.toDouble().speedString() },
-                stat1Label = "Direction",
+                stat1Label = stringResource(StringR.string.wind_direction),
                 stat1Value = location.windDirection.windDirectionIndicator(),
-                stat2Label = "Max Gusts",
+                stat2Label = stringResource(StringR.string.gusts),
                 stat2Value = location.windGust.speedString(),
-                insightTitle = "Wind & Gust Pattern",
-                insightBody = "Breezes remain steady through the afternoon before easing into the evening.",
+                insightTitle = stringResource(StringR.string.wind),
+                insightBody = stringResource(
+                    StringR.string.wind_summary,
+                    labels[vals.indexOfMax()],
+                    vals.max().toDouble().speedString(),
+                    labels[vals.indexOfMin()],
+                    vals.min().toDouble().speedString(),
+                ),
             )
         }
         ConditionType.Precipitation -> {
             val vals = if (hours.isNotEmpty()) hours.map { it.precipitationProbability.toFloat() }
-            else listOf(10f, 25f, 45f, day.precipitationProbability.toFloat(), 30f, 15f)
+            else listOf(day.precipitationProbability.toFloat())
             ExpressiveSheetPayload(
                 heroValue = day.precipitationProbability.percentageString(),
-                subtitle = "Expected precipitation chance today",
+                subtitle = stringResource(StringR.string.chance_of_precipitation_title),
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { "${it.roundToInt()}%" },
-                stat1Label = "Rain Chance",
-                stat1Value = day.precipitationProbability.percentageString(),
-                stat2Label = "Humidity",
+                stat1Label = stringResource(StringR.string.peak),
+                stat1Value = vals.max().toDouble().percentageString(),
+                stat2Label = stringResource(StringR.string.humidity),
                 stat2Value = location.humidity.percentageString(),
-                insightTitle = "Precipitation Outlook",
-                insightBody = "Scrub along the hourly curve above to inspect when rain probability peaks across the day.",
+                insightTitle = stringResource(StringR.string.precipitation),
+                insightBody = if (vals.max() < 10f) {
+                    stringResource(StringR.string.precipitation_summary_dry)
+                } else {
+                    stringResource(
+                        StringR.string.precipitation_summary,
+                        labels[vals.indexOfMax()],
+                        vals.max().toDouble().percentageString(),
+                    )
+                },
             )
         }
         ConditionType.Humidity -> {
             val vals = if (hours.isNotEmpty()) hours.map { it.humidity.toFloat() }
-            else listOf(62f, 66f, 70f, location.humidity.toFloat(), 68f, 64f)
+            else listOf(location.humidity.toFloat())
             ExpressiveSheetPayload(
                 heroValue = location.humidity.percentageString(),
-                subtitle = "Dew point ${location.dewPoint.temperatureString()}",
+                subtitle = "${stringResource(StringR.string.dew_point)} ${location.dewPoint.temperatureString()}",
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { "${it.roundToInt()}%" },
-                stat1Label = "Dew Point",
+                stat1Label = stringResource(StringR.string.dew_point),
                 stat1Value = location.dewPoint.temperatureString(),
-                stat2Label = "Average",
+                stat2Label = stringResource(StringR.string.average),
                 stat2Value = "${vals.average().roundToInt()}%",
-                insightTitle = "Humidity & Comfort",
-                insightBody = "Relative humidity tracks inversely with afternoon warmth and rises slightly overnight.",
+                insightTitle = stringResource(StringR.string.humidity),
+                insightBody = stringResource(
+                    StringR.string.humidity_summary,
+                    labels[vals.indexOfMax()],
+                    vals.max().toDouble().percentageString(),
+                    labels[vals.indexOfMin()],
+                    vals.min().toDouble().percentageString(),
+                ),
             )
         }
         ConditionType.Pressure -> {
             val vals = if (hours.isNotEmpty()) hours.map { it.pressure.toFloat() }
-            else listOf(1012f, 1013f, 1014f, location.pressure.toFloat(), 1014f, 1015f)
+            else listOf(location.pressure.toFloat())
             ExpressiveSheetPayload(
                 heroValue = "${location.pressure.pressureString()} ${location.pressure.pressureUnitString()}",
-                subtitle = "Trend: ${location.pressureTrend.name}",
+                subtitle = location.pressureTrend.label(),
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { it.toDouble().pressureString() },
-                stat1Label = "Trend",
-                stat1Value = location.pressureTrend.name,
-                stat2Label = "Current",
+                stat1Label = stringResource(StringR.string.trend),
+                stat1Value = location.pressureTrend.label(),
+                stat2Label = stringResource(StringR.string.now),
                 stat2Value = location.pressure.pressureString(),
-                insightTitle = "Barometric Pressure",
-                insightBody = "Atmospheric pressure trend indicates stable weather transitions over the next several hours.",
+                insightTitle = stringResource(StringR.string.pressure),
+                insightBody = stringResource(
+                    StringR.string.day_range_summary,
+                    "${vals.min().toDouble().pressureString()} ${location.pressure.pressureUnitString()}",
+                    "${vals.max().toDouble().pressureString()} ${location.pressure.pressureUnitString()}",
+                ),
             )
         }
         ConditionType.Visibility -> {
             val vals = if (hours.isNotEmpty()) hours.map { it.visibility.toFloat() }
-            else listOf(10f, 10f, 9f, location.visibility.toFloat(), 10f, 10f)
+            else listOf(location.visibility.toFloat())
             ExpressiveSheetPayload(
                 heroValue = location.visibility.distanceString(),
-                subtitle = "Cloud cover ${location.cloudCover.percentageString()}",
+                subtitle = "${stringResource(StringR.string.cloud_cover)} ${location.cloudCover.percentageString()}",
                 chartValues = vals,
                 chartLabels = labels,
                 valueFormatter = { it.toDouble().distanceString() },
-                stat1Label = "Cloud Cover",
+                stat1Label = stringResource(StringR.string.cloud_cover),
                 stat1Value = location.cloudCover.percentageString(),
-                stat2Label = "Clarity",
-                stat2Value = if (location.visibility >= 10.0) "Clear" else "Reduced",
-                insightTitle = "Atmospheric Clarity",
-                insightBody = "Horizontal visibility stays clear across most of the day with minor reductions during showers.",
+                stat2Label = stringResource(StringR.string.lowest),
+                stat2Value = vals.min().toDouble().distanceString(),
+                insightTitle = stringResource(StringR.string.visibility),
+                insightBody = stringResource(
+                    StringR.string.day_range_summary,
+                    vals.min().toDouble().distanceString(),
+                    vals.max().toDouble().distanceString(),
+                ),
             )
         }
         ConditionType.CloudCover -> {
@@ -1172,8 +1206,8 @@ private fun buildExpressiveSheetPayload(
                 chartRange = 0f..100f,
             )
         }
-        // Has its own page, see ExpressiveAirQualityContent
-        ConditionType.AirQuality -> ExpressiveSheetPayload(
+        // These have their own pages
+        ConditionType.AirQuality, ConditionType.SunriseSunset, ConditionType.Moon -> ExpressiveSheetPayload(
             heroValue = "",
             subtitle = "",
             chartValues = emptyList(),
@@ -1186,38 +1220,6 @@ private fun buildExpressiveSheetPayload(
             insightTitle = "",
             insightBody = "",
         )
-        ConditionType.SunriseSunset -> {
-            val vals = listOf(0f, 22f, 58f, 92f, 100f, 76f, 34f, 0f)
-            val sunLabels = listOf("05h", "07h", "10h", "12h", "14h", "16h", "18h", "20h")
-            ExpressiveSheetPayload(
-                heroValue = day.sunset.getHourWithMinutesString(context),
-                subtitle = "Sunrise ${day.sunrise.getHourWithMinutesString(context)}",
-                chartValues = vals,
-                chartLabels = sunLabels,
-                valueFormatter = { "${it.roundToInt()}%" },
-                stat1Label = "Sunrise",
-                stat1Value = day.sunrise.getHourWithMinutesString(context),
-                stat2Label = "Sunset",
-                stat2Value = day.sunset.getHourWithMinutesString(context),
-                insightTitle = "Daylight Arc",
-                insightBody = "Golden hour begins roughly 35 minutes before sunset.",
-            )
-        }
-        ConditionType.Moon -> {
-            ExpressiveSheetPayload(
-                heroValue = day.moonPhase.displayName(),
-                subtitle = "${day.moonPhase.illuminationPercent()}% illuminated",
-                chartValues = emptyList(),
-                chartLabels = emptyList(),
-                valueFormatter = { "" },
-                stat1Label = "Moonrise",
-                stat1Value = day.moonrise?.getHourWithMinutesString(context) ?: "—",
-                stat2Label = "Moonset",
-                stat2Value = day.moonset?.getHourWithMinutesString(context) ?: "—",
-                insightTitle = "Lunar Phase",
-                insightBody = "Moon phase details for ${day.dateTime.getFullDate()}.",
-            )
-        }
         ConditionType.Conditions -> {
             val isFeelsLike = temperatureType == TemperatureType.FeelsLike
             val rawCelsiusVals = if (hours.isNotEmpty()) {
@@ -1248,27 +1250,46 @@ private fun buildExpressiveSheetPayload(
             ExpressiveSheetPayload(
                 heroValue = heroText,
                 subtitle = if (isFeelsLike) {
-                    "Apparent temperature, actual ${location.currentWeather.temperatureString()}"
+                    stringResource(StringR.string.actual_temperature, location.currentWeather.temperatureString())
                 } else {
-                    "Rain chance ${day.precipitationProbability.percentageString()}, wind ${day.windSpeed.speedString()}"
+                    "${stringResource(StringR.string.rain_chance)} ${day.precipitationProbability.percentageString()}, " +
+                        "${stringResource(StringR.string.wind)} ${day.windSpeed.speedString()}"
                 },
                 chartValues = displayVals,
                 chartLabels = labels,
                 valueFormatter = { "${it.roundToInt()}°" },
-                stat1Label = if (isFeelsLike) "Actual Now" else "Feels Like",
+                stat1Label = stringResource(if (isFeelsLike) StringR.string.actual else StringR.string.feels_like),
                 stat1Value = if (isFeelsLike) location.currentWeather.temperatureString() else location.feelsLike.temperatureString(),
-                stat2Label = "Rain Chance",
+                stat2Label = stringResource(StringR.string.rain_chance),
                 stat2Value = day.precipitationProbability.percentageString(),
-                insightTitle = if (isFeelsLike) "Feels Like Summary" else "Daily Summary",
+                insightTitle = stringResource(if (isFeelsLike) StringR.string.feels_like else StringR.string.daily_forecast),
                 insightBody = if (isFeelsLike) {
-                    "Apparent temperature accounts for humidity (${location.humidity.percentageString()}) and wind (${day.windSpeed.speedString()})."
+                    stringResource(StringR.string.feels_like_summary, location.humidity.percentageString(), day.windSpeed.speedString())
                 } else {
-                    "Highs near ${day.maxTemperature.temperatureString()} and lows around ${day.minTemperature.temperatureString()} with winds near ${day.windSpeed.speedString()}."
+                    stringResource(
+                        StringR.string.day_summary,
+                        day.maxTemperature.temperatureString(),
+                        day.minTemperature.temperatureString(),
+                        day.windSpeed.speedString(),
+                    )
                 },
             )
         }
     }
 }
+
+private fun List<Float>.indexOfMax(): Int = indices.maxBy { this[it] }
+
+private fun List<Float>.indexOfMin(): Int = indices.minBy { this[it] }
+
+@Composable
+private fun PressureTrend.label(): String = stringResource(
+    when (this) {
+        PressureTrend.Rising -> StringR.string.pressure_rising
+        PressureTrend.Falling -> StringR.string.pressure_falling
+        PressureTrend.Steady -> StringR.string.pressure_steady
+    },
+)
 
 private fun ConditionType.toMaterialIcon(): ImageVector = when (this) {
     ConditionType.Conditions -> Icons.Rounded.Thermostat
@@ -1413,7 +1434,7 @@ private fun ExpressiveMoonFullscreenContent(
                     days.take(5).forEachIndexed { idx, d ->
                         val active = idx == selectedIdx
                         Text(
-                            text = if (idx == 0) "TODAY" else d.dateTime.getDayString().uppercase(),
+                            text = (if (idx == 0) stringResource(StringR.string.today) else d.dateTime.getDayString()).uppercase(),
                             color = if (active) primaryTextColor else mutedTextColor,
                             fontSize = 12.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
@@ -1432,26 +1453,26 @@ private fun ExpressiveMoonFullscreenContent(
 
         // Hairline-Divided Lunar Metric Rows
         MoonDetailRow(
-            label = "Illumination",
+            label = stringResource(StringR.string.illumination),
             value = "${day.moonPhase.illuminationPercent()}%",
             primaryTextColor = primaryTextColor,
             dividerColor = dividerColor,
         )
         MoonDetailRow(
-            label = "Moonset",
+            label = stringResource(StringR.string.moonset),
             value = day.moonset?.getHourWithMinutesString(context) ?: "—",
             primaryTextColor = primaryTextColor,
             dividerColor = dividerColor,
         )
         MoonDetailRow(
-            label = "Moonrise",
+            label = stringResource(StringR.string.moonrise),
             value = day.moonrise?.getHourWithMinutesString(context) ?: "—",
             primaryTextColor = primaryTextColor,
             dividerColor = dividerColor,
         )
         MoonDetailRow(
-            label = "Next Full Moon",
-            value = "$daysToFull DAYS",
+            label = stringResource(StringR.string.next_full_moon),
+            value = if (daysToFull == 0) stringResource(StringR.string.today) else pluralStringResource(StringR.plurals.days_count, daysToFull, daysToFull),
             primaryTextColor = primaryTextColor,
             dividerColor = dividerColor,
             showDivider = false,
@@ -1709,8 +1730,8 @@ private fun ExpressiveTemperatureTypeSelector(
                 .padding(4.dp),
         ) {
             listOf(
-                TemperatureType.Actual to "Actual",
-                TemperatureType.FeelsLike to "Feels Like",
+                TemperatureType.Actual to stringResource(StringR.string.actual),
+                TemperatureType.FeelsLike to stringResource(StringR.string.feels_like),
             ).forEachIndexed { index, (type, label) ->
                 val isSelected = selected == type
                 val interactionSource = remember { MutableInteractionSource() }

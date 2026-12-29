@@ -383,14 +383,14 @@ fun ExpressiveSettingsScreen(
                 val isForegroundMissing = !viewState.hasLocationPermission
                 ExpressiveLocationPermissionCard(
                     description = if (isForegroundMissing) {
-                        "You don't have location permissions set up. You will not be able to see the weather for your current location, update local weather widget or get weather alerts. If you like those features, please enable the permission"
+                        stringResource(R.string.location_permission_missing)
                     } else {
-                        "You don't have background location permissions set up. You will not be able to see the weather for your current location, update local weather widget or get weather alerts. If you like those features, please enable the permission"
+                        stringResource(R.string.background_location_missing)
                     },
                     buttonLabel = if (isForegroundMissing) {
-                        "Enable location permission"
+                        stringResource(R.string.grant_location_permission)
                     } else {
-                        "Enable background location permission"
+                        stringResource(R.string.enable_background_location)
                     },
                     onAction = if (isForegroundMissing) {
                         requestLocationPermission

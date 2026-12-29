@@ -96,7 +96,7 @@ fun ExpressiveHeroWeather(
     val conditionText = stringResource(activeCondition.getString(activeDaylight))
     val localTime = weatherLocation.timeZone.getTimeZoneHourAndMinutes(context)
     val timeSubtitle = when {
-        selectedHour != null -> "Previewing ${selectedHour.dateTime.getHourString(context)}"
+        selectedHour != null -> stringResource(DomainR.string.previewing_hour, selectedHour.dateTime.getHourString(context))
         !regionName.isNullOrBlank() && localTime.isNotEmpty() -> "$regionName\u2003$localTime"
         !regionName.isNullOrBlank() -> regionName
         else -> localTime
@@ -213,7 +213,7 @@ fun ExpressiveHeroWeather(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = "Refresh",
+                                    contentDescription = stringResource(DomainR.string.refresh),
                                     tint = primaryColor,
                                     modifier = Modifier
                                         .padding(8.dp)

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">Carte météo</string>
+    <string name="weather_map_open">Ouvrir la carte</string>
+    <string name="weather_map_card_precipitation">Carte des précipitations</string>
+    <string name="weather_map_card_temperature">Carte des températures</string>
+    <string name="weather_map_card_wind">Carte des vents</string>
+    <string name="weather_map_card_air_quality">Carte de la qualité de l’air</string>
+    <string name="weather_map_card_credits">Prévisions NOAA, © OpenStreetMap</string>
+    <string name="weather_map_precipitation">Précipitations</string>
+    <string name="weather_map_temperature">Température</string>
+    <string name="weather_map_wind">Vent</string>
+    <string name="weather_map_air_quality">Qualité de l’air</string>
+    <string name="weather_map_air_quality_index">IQA (PM2.5)</string>
+    <string name="weather_map_extreme">Extrême</string>
+    <string name="weather_map_heavy">Forte</string>
+    <string name="weather_map_moderate">Modérée</string>
+    <string name="weather_map_light">Faible</string>
+    <string name="weather_map_close">Fermer la carte</string>
+    <string name="weather_map_zoom_in">Zoom avant</string>
+    <string name="weather_map_zoom_out">Zoom arrière</string>
+    <string name="weather_map_locate">Aller à ma ville</string>
+    <string name="weather_map_play">Lire les prévisions</string>
+    <string name="weather_map_pause">Mettre en pause</string>
+    <string name="weather_map_time">Heure de la prévision</string>
+    <string name="weather_map_range">%1$d h</string>
+    <string name="weather_map_range_description">%1$d prochaines heures</string>
+    <string name="weather_map_now">Maintenant</string>
+    <string name="weather_map_error">Impossible de charger la carte. Vérifiez votre connexion.</string>
+    <string name="weather_map_retry">Réessayer</string>
+    <string name="weather_map_credits">Prévisions NOAA GFS de %1$s. Carte : OpenFreeMap © OpenMapTiles, données © OpenStreetMap</string>
+    <string name="weather_map_credits_air">Particules fines uniquement, prévisions NOAA GEFS de %1$s. Carte : OpenFreeMap © OpenMapTiles, données © OpenStreetMap</string>
+</resources>

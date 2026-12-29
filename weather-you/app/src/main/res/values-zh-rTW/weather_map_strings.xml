@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">天氣地圖</string>
+    <string name="weather_map_open">開啟地圖</string>
+    <string name="weather_map_card_precipitation">降水地圖</string>
+    <string name="weather_map_card_temperature">溫度地圖</string>
+    <string name="weather_map_card_wind">風力地圖</string>
+    <string name="weather_map_card_air_quality">空氣品質地圖</string>
+    <string name="weather_map_card_credits">NOAA 預報，© OpenStreetMap</string>
+    <string name="weather_map_precipitation">降水</string>
+    <string name="weather_map_temperature">溫度</string>
+    <string name="weather_map_wind">風</string>
+    <string name="weather_map_air_quality">空氣品質</string>
+    <string name="weather_map_air_quality_index">AQI (PM2.5)</string>
+    <string name="weather_map_extreme">極端</string>
+    <string name="weather_map_heavy">強</string>
+    <string name="weather_map_moderate">中等</string>
+    <string name="weather_map_light">弱</string>
+    <string name="weather_map_close">關閉地圖</string>
+    <string name="weather_map_zoom_in">放大</string>
+    <string name="weather_map_zoom_out">縮小</string>
+    <string name="weather_map_locate">前往我的城市</string>
+    <string name="weather_map_play">播放預報</string>
+    <string name="weather_map_pause">暫停預報</string>
+    <string name="weather_map_time">預報時間</string>
+    <string name="weather_map_range">%1$d 小時</string>
+    <string name="weather_map_range_description">未來 %1$d 小時</string>
+    <string name="weather_map_now">現在</string>
+    <string name="weather_map_error">無法載入地圖。請檢查網路連線。</string>
+    <string name="weather_map_retry">重試</string>
+    <string name="weather_map_credits">NOAA GFS 預報（%1$s）。地圖：OpenFreeMap © OpenMapTiles，資料 © OpenStreetMap</string>
+    <string name="weather_map_credits_air">僅含細懸浮微粒，NOAA GEFS 預報（%1$s）。地圖：OpenFreeMap © OpenMapTiles，資料 © OpenStreetMap</string>
+</resources>

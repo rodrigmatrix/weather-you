@@ -39,6 +39,7 @@ import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.Text
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as Strings
+import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.domain.model.PaywallOfferVariant
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.usecase.GetPlusPlanLimitsUseCase
@@ -94,14 +95,16 @@ fun TvLocationLimitDialog(
                         .background(Color.White.copy(alpha = 0.12f)),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.WorkspacePremium,
+                        imageVector = if (PLUS_AVAILABLE) Icons.Rounded.WorkspacePremium else Icons.Rounded.LocationOn,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(20.dp),
                     )
                 }
                 Text(
-                    text = stringResource(Strings.string.plus_brand_name),
+                    text = stringResource(
+                        if (PLUS_AVAILABLE) Strings.string.plus_brand_name else Strings.string.location_limit_badge,
+                    ),
                     color = Color.White,
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.SemiBold,
@@ -110,7 +113,10 @@ fun TvLocationLimitDialog(
             }
 
             Text(
-                text = stringResource(Strings.string.location_limit_upgrade_title, limit),
+                text = stringResource(
+                    if (PLUS_AVAILABLE) Strings.string.location_limit_upgrade_title else Strings.string.location_limit_title,
+                    limit,
+                ),
                 color = Color.White,
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold,
@@ -120,10 +126,10 @@ fun TvLocationLimitDialog(
 
             Text(
                 text = stringResource(
-                    if (isSubscription) {
-                        Strings.string.location_limit_upgrade_body_subscription
-                    } else {
-                        Strings.string.location_limit_upgrade_body_one_time
+                    when {
+                        !PLUS_AVAILABLE -> Strings.string.location_limit_body
+                        isSubscription -> Strings.string.location_limit_upgrade_body_subscription
+                        else -> Strings.string.location_limit_upgrade_body_one_time
                     },
                 ),
                 color = bodyColor,
@@ -132,84 +138,86 @@ fun TvLocationLimitDialog(
                 lineHeight = 20.sp,
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TvBenefitRow(
-                    icon = Icons.Rounded.LocationOn,
-                    title = stringResource(
+            if (PLUS_AVAILABLE) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TvBenefitRow(
+                        icon = Icons.Rounded.LocationOn,
+                        title = stringResource(
+                            if (isSubscription) {
+                                Strings.string.plus_benefit_locations_sub
+                            } else {
+                                Strings.string.plus_benefit_locations_lifetime
+                            },
+                            plusLimit,
+                        ),
+                        accent = accent,
+                    )
+                    TvBenefitRow(
+                        icon = if (isSubscription) Icons.Rounded.Block else Icons.Rounded.Verified,
+                        title = stringResource(
+                            if (isSubscription) {
+                                Strings.string.plus_benefit_ad_free
+                            } else {
+                                Strings.string.plus_benefit_ad_free_forever
+                            },
+                        ),
+                        accent = accent,
+                    )
+                    TvBenefitRow(
+                        icon = Icons.Rounded.Devices,
+                        title = stringResource(Strings.string.plus_benefit_multi_device),
+                        accent = accent,
+                    )
+                    TvBenefitRow(
+                        icon = Icons.Rounded.Watch,
+                        title = stringResource(Strings.string.plus_benefit_wear_os),
+                        accent = accent,
+                    )
+                }
+
+                Text(
+                    text = stringResource(
                         if (isSubscription) {
-                            Strings.string.plus_benefit_locations_sub
+                            Strings.string.tv_location_limit_upgrade_benefits_sub
                         } else {
-                            Strings.string.plus_benefit_locations_lifetime
+                            Strings.string.tv_location_limit_upgrade_benefits_lifetime
                         },
                         plusLimit,
                     ),
-                    accent = accent,
+                    color = bodyColor,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
-                TvBenefitRow(
-                    icon = if (isSubscription) Icons.Rounded.Block else Icons.Rounded.Verified,
-                    title = stringResource(
-                        if (isSubscription) {
-                            Strings.string.plus_benefit_ad_free
-                        } else {
-                            Strings.string.plus_benefit_ad_free_forever
-                        },
+
+                ListItem(
+                    selected = false,
+                    onClick = onOpenUpgrade,
+                    shape = ListItemDefaults.shape(shape = itemShape),
+                    colors = ListItemDefaults.colors(
+                        containerColor = accent.copy(alpha = 0.32f),
+                        contentColor = Color.White,
+                        focusedContainerColor = accent,
+                        focusedContentColor = handleColor,
                     ),
-                    accent = accent,
-                )
-                TvBenefitRow(
-                    icon = Icons.Rounded.Devices,
-                    title = stringResource(Strings.string.plus_benefit_multi_device),
-                    accent = accent,
-                )
-                TvBenefitRow(
-                    icon = Icons.Rounded.Watch,
-                    title = stringResource(Strings.string.plus_benefit_wear_os),
-                    accent = accent,
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.WorkspacePremium,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(Strings.string.tv_location_limit_upgrade_action),
+                            style = WeatherYouTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                    },
                 )
             }
-
-            Text(
-                text = stringResource(
-                    if (isSubscription) {
-                        Strings.string.tv_location_limit_upgrade_benefits_sub
-                    } else {
-                        Strings.string.tv_location_limit_upgrade_benefits_lifetime
-                    },
-                    plusLimit,
-                ),
-                color = bodyColor,
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-
-            ListItem(
-                selected = false,
-                onClick = onOpenUpgrade,
-                shape = ListItemDefaults.shape(shape = itemShape),
-                colors = ListItemDefaults.colors(
-                    containerColor = accent.copy(alpha = 0.32f),
-                    contentColor = Color.White,
-                    focusedContainerColor = accent,
-                    focusedContentColor = handleColor,
-                ),
-                leadingContent = {
-                    Icon(
-                        imageVector = Icons.Rounded.WorkspacePremium,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                headlineContent = {
-                    Text(
-                        text = stringResource(Strings.string.tv_location_limit_upgrade_action),
-                        style = WeatherYouTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                    )
-                },
-            )
             ListItem(
                 selected = false,
                 onClick = onDismiss,
@@ -229,7 +237,9 @@ fun TvLocationLimitDialog(
                 },
                 headlineContent = {
                     Text(
-                        text = stringResource(Strings.string.location_limit_upgrade_not_now),
+                        text = stringResource(
+                            if (PLUS_AVAILABLE) Strings.string.location_limit_upgrade_not_now else Strings.string.nav_close,
+                        ),
                         style = WeatherYouTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Medium,
                         ),

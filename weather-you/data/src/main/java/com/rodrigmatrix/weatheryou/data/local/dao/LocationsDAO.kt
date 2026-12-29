@@ -29,6 +29,7 @@ interface LocationsDAO {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLocation(weatherLocation: WeatherLocationEntity)
 
-    @Query("DELETE FROM locations WHERE id LIKE :id")
-    fun deleteLocation(id: Int)
+    /** Every copy of the city goes, since they share one forecast and can't be shown without it. */
+    @Query("DELETE FROM locations WHERE id = :id OR (latitude = :latitude AND longitude = :longitude)")
+    fun deleteLocation(id: Int, latitude: Double, longitude: Double)
 }

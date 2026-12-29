@@ -50,6 +50,7 @@ import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.extensions.getGradientList
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R
+import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeUiState
 import kotlinx.coroutines.launch
@@ -88,6 +89,8 @@ fun HomeNavigationRail(
             )
             return@Crossfade
         }
+        val expandedLabel = stringResource(DomainR.string.menu_expanded)
+        val collapsedLabel = stringResource(DomainR.string.menu_collapsed)
         WideNavigationRail(
             header = {
                 Column(
@@ -105,9 +108,9 @@ fun HomeNavigationRail(
                             .semantics {
                                 stateDescription =
                                     if (state.currentValue == WideNavigationRailValue.Expanded) {
-                                        "Expanded"
+                                        expandedLabel
                                     } else {
-                                        "Collapsed"
+                                        collapsedLabel
                                     }
                             },
                     ) {
@@ -115,13 +118,13 @@ fun HomeNavigationRail(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.MenuOpen,
                                 tint = contentColor,
-                                contentDescription = "Collapse rail",
+                                contentDescription = stringResource(DomainR.string.menu_collapse),
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Filled.Menu,
                                 tint = contentColor,
-                                contentDescription = "Expand rail",
+                                contentDescription = stringResource(DomainR.string.menu_expand),
                             )
                         }
                     }

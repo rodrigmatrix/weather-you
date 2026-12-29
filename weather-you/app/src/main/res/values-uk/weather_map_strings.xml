@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">Карта погоди</string>
+    <string name="weather_map_open">Відкрити карту</string>
+    <string name="weather_map_card_precipitation">Карта опадів</string>
+    <string name="weather_map_card_temperature">Карта температури</string>
+    <string name="weather_map_card_wind">Карта вітру</string>
+    <string name="weather_map_card_air_quality">Карта якості повітря</string>
+    <string name="weather_map_card_credits">Прогноз NOAA, © OpenStreetMap</string>
+    <string name="weather_map_precipitation">Опади</string>
+    <string name="weather_map_temperature">Температура</string>
+    <string name="weather_map_wind">Вітер</string>
+    <string name="weather_map_air_quality">Якість повітря</string>
+    <string name="weather_map_air_quality_index">AQI (PM2.5)</string>
+    <string name="weather_map_extreme">Екстремальні</string>
+    <string name="weather_map_heavy">Сильні</string>
+    <string name="weather_map_moderate">Помірні</string>
+    <string name="weather_map_light">Слабкі</string>
+    <string name="weather_map_close">Закрити карту</string>
+    <string name="weather_map_zoom_in">Наблизити</string>
+    <string name="weather_map_zoom_out">Віддалити</string>
+    <string name="weather_map_locate">До мого міста</string>
+    <string name="weather_map_play">Відтворити прогноз</string>
+    <string name="weather_map_pause">Призупинити прогноз</string>
+    <string name="weather_map_time">Час прогнозу</string>
+    <string name="weather_map_range">%1$d год</string>
+    <string name="weather_map_range_description">Наступні %1$d год</string>
+    <string name="weather_map_now">Зараз</string>
+    <string name="weather_map_error">Не вдалося завантажити карту. Перевірте зʼєднання.</string>
+    <string name="weather_map_retry">Повторити</string>
+    <string name="weather_map_credits">Прогноз NOAA GFS від %1$s. Карта: OpenFreeMap © OpenMapTiles, дані © OpenStreetMap</string>
+    <string name="weather_map_credits_air">Лише дрібні частинки, прогноз NOAA GEFS від %1$s. Карта: OpenFreeMap © OpenMapTiles, дані © OpenStreetMap</string>
+</resources>
