@@ -47,6 +47,10 @@ class AddLocationViewModel(
         if (location == null) return
         val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         viewModelScope.launch {
+            if (withContext(coroutineDispatcher) { addLocationUseCase.isSaved(location.lat, location.long) }) {
+                setEffect { LocationAdded(location.lat, location.long) }
+                return@launch
+            }
             val reachedLimit = withContext(coroutineDispatcher) { addLocationUseCase.reachedLimit() }
             if (reachedLimit != null) {
                 handleLocationLimitReached(reachedLimit)
@@ -72,7 +76,7 @@ class AddLocationViewModel(
                             .collect {
                                 checkForReviewRequest()
                                 firebaseAnalytics.logEvent("ADDED_LOCATION", bundleOf("name" to location.name))
-                                setEffect { LocationAdded }
+                                setEffect { LocationAdded(location.lat, location.long) }
                             }
                     }
                 }
@@ -96,6 +100,10 @@ class AddLocationViewModel(
     fun addFamousLocation(city: City, activity: Activity, showAds: Boolean = true) {
         val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         viewModelScope.launch {
+            if (withContext(coroutineDispatcher) { addLocationUseCase.isSaved(city.lat, city.long) }) {
+                setEffect { LocationAdded(city.lat, city.long) }
+                return@launch
+            }
             val reachedLimit = withContext(coroutineDispatcher) { addLocationUseCase.reachedLimit() }
             if (reachedLimit != null) {
                 handleLocationLimitReached(reachedLimit)
@@ -122,7 +130,7 @@ class AddLocationViewModel(
                             .collect {
                                 checkForReviewRequest()
                                 firebaseAnalytics.logEvent("ADDED_FAMOUS_LOCATION", bundleOf("countryCode" to city.countryCode))
-                                setEffect { LocationAdded }
+                                setEffect { LocationAdded(city.lat, city.long) }
                             }
                     }
                 }

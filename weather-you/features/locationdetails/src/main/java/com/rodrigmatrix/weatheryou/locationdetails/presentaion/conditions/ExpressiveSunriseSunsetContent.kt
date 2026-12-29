@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import com.rodrigmatrix.weatheryou.core.extensions.getFullDate
@@ -312,7 +313,7 @@ fun ExpressiveSunriseSunsetContent(
             .padding(bottom = 24.dp),
     ) {
         // 1. Emphasized Hero Header
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+        Column(modifier = Modifier.padding(horizontal = WeatherYouSpacing.Large)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,

@@ -11,7 +11,8 @@ sealed class AddLocationViewEffect : com.rodrigmatrix.weatheryou.core.viewmodel.
     /** The free saved-location limit is full; surface the WeatherYou Plus upgrade screen. */
     data class LocationLimitReached(val limit: Int) : AddLocationViewEffect()
 
-    object LocationAdded : AddLocationViewEffect()
+    /** Carries the place that was saved, so the app can open its weather. */
+    data class LocationAdded(val latitude: Double, val longitude: Double) : AddLocationViewEffect()
 
     object RequestInAppReview : AddLocationViewEffect()
 }

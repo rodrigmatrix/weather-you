@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -37,6 +39,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.Text
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as Strings
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
@@ -80,7 +83,7 @@ fun TvLocationLimitDialog(
                 .clip(dialogShape)
                 .background(Color(0xF2121B2D))
                 .border(1.dp, Color.White.copy(alpha = 0.14f), dialogShape)
-                .padding(24.dp),
+                .padding(WeatherYouSpacing.XLarge),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
@@ -138,8 +141,10 @@ fun TvLocationLimitDialog(
                 lineHeight = 20.sp,
             )
 
+            Spacer(Modifier.height(WeatherYouSpacing.XSmall))
+
             if (PLUS_AVAILABLE) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small)) {
                     TvBenefitRow(
                         icon = Icons.Rounded.LocationOn,
                         title = stringResource(
@@ -195,6 +200,8 @@ fun TvLocationLimitDialog(
                     selected = false,
                     onClick = onOpenUpgrade,
                     shape = ListItemDefaults.shape(shape = itemShape),
+                    // Growing on focus would push the row past the margins of the dialog.
+                    scale = ListItemDefaults.scale(focusedScale = 1f),
                     colors = ListItemDefaults.colors(
                         containerColor = accent.copy(alpha = 0.32f),
                         contentColor = Color.White,
@@ -222,6 +229,8 @@ fun TvLocationLimitDialog(
                 selected = false,
                 onClick = onDismiss,
                 shape = ListItemDefaults.shape(shape = itemShape),
+                // Growing on focus would push the row past the margins of the dialog.
+                scale = ListItemDefaults.scale(focusedScale = 1f),
                 colors = ListItemDefaults.colors(
                     containerColor = Color.White.copy(alpha = 0.08f),
                     contentColor = Color.White,

@@ -15,6 +15,7 @@ import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationByLatLongUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.UpdateLocationsListOrderUseCase
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewEffect.Error
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,6 +33,8 @@ import kotlin.collections.firstOrNull
 
 private const val FIVE_MINUTES_MILLI = 300000L
 
+private val ADDED_LOCATION_TIMEOUT = 10.seconds
+
 class HomeViewModel(
     private val updateLocationsUseCase: UpdateLocationsUseCase,
     private val getLocationsUseCase: GetLocationsUseCase,
@@ -47,6 +50,9 @@ class HomeViewModel(
     private var updateCount = 0
 
     private var updateLocationsJob: Job? = null
+
+    /** Latitude and longitude of an added city that is not in the list yet. */
+    private var addedLocation: Pair<Double, Double>? = null
 
     init {
         loadLocations()
@@ -86,6 +92,7 @@ class HomeViewModel(
                             isLoading = false,
                         )
                     }
+                    openAddedLocationIfLoaded()
                 }
         }
     }
@@ -142,9 +149,10 @@ class HomeViewModel(
     }
 
     private fun getSelectedWeatherLocation(locationsList: List<WeatherLocation>): WeatherLocation? {
-        return locationsList.find { location ->
-            location.name == viewState.value.selectedWeatherLocation?.name
-        }
+        val selected = viewState.value.selectedWeatherLocation ?: return null
+        // Two places can share a name, like the current location and the same city saved by hand.
+        return locationsList.find { it.id == selected.id && it.isCurrentLocation == selected.isCurrentLocation }
+            ?: locationsList.find { it.name == selected.name }
     }
 
     fun onDialogStateChanged(dialogState: HomeDialogState) {
@@ -191,6 +199,31 @@ class HomeViewModel(
         setState {
             it.copy(selectedWeatherLocation = weatherLocation)
         }
+    }
+
+    /** Shows a city that was just added, as soon as its weather is in the list. */
+    fun openAddedLocation(latitude: Double, longitude: Double) {
+        val location = latitude to longitude
+        addedLocation = location
+        openAddedLocationIfLoaded()
+        viewModelScope.launch {
+            // Without weather for it by now, a later refresh must not pull the user away from another city.
+            delay(ADDED_LOCATION_TIMEOUT)
+            if (addedLocation === location) addedLocation = null
+        }
+    }
+
+    fun onAddedLocationOpened() {
+        setState { it.copy(locationToOpen = null) }
+    }
+
+    private fun openAddedLocationIfLoaded() {
+        val (latitude, longitude) = addedLocation ?: return
+        val location = viewState.value.locationsList.find {
+            !it.isCurrentLocation && it.latitude == latitude && it.longitude == longitude
+        } ?: return
+        addedLocation = null
+        setState { it.copy(selectedWeatherLocation = location, locationToOpen = location.id) }
     }
 
     fun openLocation(

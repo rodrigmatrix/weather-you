@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,10 +49,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -73,12 +80,10 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.CardDefaults
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.ListItemDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
@@ -94,6 +99,7 @@ import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackgrou
 import com.rodrigmatrix.weatheryou.components.temperature.HighLowTemperature
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveSkyPalette
 import com.rodrigmatrix.weatheryou.components.theme.formatExpressiveLocationName
@@ -121,6 +127,7 @@ import com.rodrigmatrix.weatheryou.tv.presentation.details.TvExpressiveWeatherDe
 import com.rodrigmatrix.weatheryou.tv.presentation.details.TvWeatherDetailsScreen
 import com.rodrigmatrix.weatheryou.tv.presentation.navigation.TvRoutes
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -391,6 +398,8 @@ internal fun TvWeatherLocationsScreen(
                     TvExpressiveSplitViewContent(
                         locationsList = uiState.locationsList,
                         selectedLocation = activeLocation,
+                        locationToOpen = uiState.locationToOpen,
+                        onAddedLocationOpened = viewModel::onAddedLocationOpened,
                         selectedHourIndex = selectedHourIndex,
                         isRefreshing = uiState.isRefreshingLocations,
                         showSkyBackdrop = showSkyBackdrop,
@@ -401,7 +410,6 @@ internal fun TvWeatherLocationsScreen(
                             locationToDelete = location
                             viewModel.onDialogStateChanged(HomeDialogState.DeleteLocation)
                         },
-                        onAddLocationClick = navigateToSearch,
                         onUpgradeClick = navigateToAbout,
                         onHourSelected = { index ->
                             selectedHourIndex = index
@@ -469,12 +477,13 @@ internal fun TvWeatherLocationsScreen(
 private fun TvExpressiveSplitViewContent(
     locationsList: List<WeatherLocation>,
     selectedLocation: WeatherLocation?,
+    locationToOpen: Int?,
+    onAddedLocationOpened: () -> Unit,
     selectedHourIndex: Int,
     isRefreshing: Boolean,
     showSkyBackdrop: Boolean,
     onLocationSelected: (WeatherLocation) -> Unit,
     onDeleteLocation: (WeatherLocation) -> Unit,
-    onAddLocationClick: () -> Unit,
     onUpgradeClick: () -> Unit,
     onHourSelected: (Int) -> Unit,
     onRefresh: () -> Unit,
@@ -502,10 +511,11 @@ private fun TvExpressiveSplitViewContent(
         TvExpressiveLocationsRail(
             locationsList = locationsList,
             selectedLocation = selectedLocation,
+            locationToOpen = locationToOpen,
+            onAddedLocationOpened = onAddedLocationOpened,
             showSkyBackdrop = showSkyBackdrop,
             onLocationSelected = onLocationSelected,
             onDeleteLocation = onDeleteLocation,
-            onAddLocationClick = onAddLocationClick,
             onUpgradeClick = onUpgradeClick,
             modifier = Modifier
                 .weight(0.26f)
@@ -547,145 +557,92 @@ private fun TvExpressiveSplitViewContent(
 private fun TvExpressiveLocationsRail(
     locationsList: List<WeatherLocation>,
     selectedLocation: WeatherLocation?,
+    locationToOpen: Int?,
+    onAddedLocationOpened: () -> Unit,
     showSkyBackdrop: Boolean,
     onLocationSelected: (WeatherLocation) -> Unit,
     onDeleteLocation: (WeatherLocation) -> Unit,
-    onAddLocationClick: () -> Unit,
     onUpgradeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val accentColor = WeatherYouExpressiveTokens.accentColor()
-    val addButtonBg = if (showSkyBackdrop) {
-        Color(0x52122038)
-    } else {
-        WeatherYouTheme.colorScheme.surfaceContainerHigh.takeOrElse {
-            WeatherYouTheme.colorScheme.secondaryContainer
+    val adSlot = rememberTvAdSlot(onOpenAbout = onUpgradeClick)
+    val listState = rememberLazyListState()
+    val selectedCard = remember { FocusRequester() }
+    // A city that was just added goes to the end of the list, maybe below the screen.
+    LaunchedEffect(selectedLocation?.id, locationToOpen) {
+        val key = selectedLocation?.id ?: return@LaunchedEffect
+        val layout = snapshotFlow { listState.layoutInfo }.first { it.totalItemsCount > 0 }
+        val card = layout.visibleItemsInfo.firstOrNull { it.key == key }
+        val isFullyVisible = card != null && card.offset >= 0 &&
+            card.offset + card.size <= layout.viewportEndOffset
+        val position = locationsList.indexOfFirst { it.id == key }
+        // The ad sits between the first city and the others.
+        val index = if (adSlot != null && position > 0) position + 1 else position
+        if (!isFullyVisible && index >= 0) listState.animateScrollToItem(index)
+        if (locationToOpen == key) {
+            // Coming back from the search, the focus starts on the first city.
+            withFrameNanos { }
+            runCatching { selectedCard.requestFocus() }
+            onAddedLocationOpened()
         }
     }
-    val addButtonBorder = if (showSkyBackdrop) {
-        Color.White.copy(alpha = 0.22f)
-    } else {
-        WeatherYouTheme.colorScheme.outlineVariant
-            .takeOrElse { WeatherYouTheme.colorScheme.onSurface.copy(alpha = 0.28f) }
-            .copy(alpha = 0.55f)
-    }
 
-    Column(modifier = modifier) {
-        // Clean top header row: Locations title + focusable circular '+' Add City button
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 14.dp, top = 18.dp, bottom = 10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.locations),
-                color = primaryColor,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    LazyColumn(
+        state = listState,
+        verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
+        contentPadding = PaddingValues(WeatherYouSpacing.TvPane),
+        modifier = modifier
+            // Coming into the list lands on the open city, when it is on screen.
+            .focusProperties { onEnter = { runCatching { selectedCard.requestFocus() } } }
+            .focusGroup(),
+    ) {
+        val locationCard: @Composable (WeatherLocation) -> Unit = { weatherLocation ->
+            val isSelected = selectedLocation?.id == weatherLocation.id
+            TvExpressiveLocationCard(
+                weatherLocation = weatherLocation,
+                isSelected = isSelected,
+                showSkyBackdrop = showSkyBackdrop,
+                onClick = { onLocationSelected(weatherLocation) },
+                onLongClick = {
+                    if (!weatherLocation.isCurrentLocation) {
+                        onDeleteLocation(weatherLocation)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isSelected) Modifier.focusRequester(selectedCard) else Modifier),
             )
+        }
 
-            Surface(
-                onClick = onAddLocationClick,
-                shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.10f),
-                colors = ClickableSurfaceDefaults.colors(
-                    containerColor = addButtonBg,
-                    contentColor = primaryColor,
-                    focusedContainerColor = accentColor,
-                    focusedContentColor = Color(0xFF0D1524),
-                ),
-                border = ClickableSurfaceDefaults.border(
-                    border = Border(
-                        border = BorderStroke(1.dp, addButtonBorder),
-                        shape = CircleShape,
-                    ),
-                    focusedBorder = Border(
-                        border = BorderStroke(2.dp, Color.White),
-                        shape = CircleShape,
-                    ),
-                ),
-                glow = ClickableSurfaceDefaults.glow(
-                    focusedGlow = Glow(
-                        elevationColor = accentColor.copy(alpha = 0.45f),
-                        elevation = 8.dp,
-                    ),
-                ),
-                modifier = Modifier.size(40.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.add_location),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+        val firstLocation = locationsList.firstOrNull()
+        if (firstLocation != null) {
+            item(key = firstLocation.id) { locationCard(firstLocation) }
+        }
+
+        // Sponsored card sits right below the first city so it is visible without scrolling.
+        if (adSlot != null) {
+            item(key = "tv_ad_card") {
+                TvAdCard(
+                    campaign = adSlot.campaign,
+                    onClick = adSlot.onClick,
+                    onDismiss = adSlot.onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
-        val adSlot = rememberTvAdSlot(onOpenAbout = onUpgradeClick)
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 18.dp),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            val locationCard: @Composable (WeatherLocation) -> Unit = { weatherLocation ->
-                val isSelected = selectedLocation?.id == weatherLocation.id
-                TvExpressiveLocationCard(
-                    weatherLocation = weatherLocation,
-                    isSelected = isSelected,
-                    showSkyBackdrop = showSkyBackdrop,
-                    onClick = { onLocationSelected(weatherLocation) },
-                    onLongClick = {
-                        if (!weatherLocation.isCurrentLocation) {
-                            onDeleteLocation(weatherLocation)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+        items(
+            items = locationsList.drop(1),
+            key = { it.id },
+        ) { weatherLocation ->
+            locationCard(weatherLocation)
+        }
 
-            val firstLocation = locationsList.firstOrNull()
-            if (firstLocation != null) {
-                item(key = firstLocation.id) { locationCard(firstLocation) }
-            }
-
-            // Sponsored card sits right below the first city so it is visible without scrolling.
-            if (adSlot != null) {
-                item(key = "tv_ad_card") {
-                    TvAdCard(
-                        campaign = adSlot.campaign,
-                        onClick = adSlot.onClick,
-                        onDismiss = adSlot.onDismiss,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            items(
-                items = locationsList.drop(1),
-                key = { it.id },
-            ) { weatherLocation ->
-                locationCard(weatherLocation)
-            }
-
-            item(key = "tv_upgrade_banner") {
-                Spacer(Modifier.height(4.dp))
-                TvUpgradeBannerCard(
-                    onClick = onUpgradeClick,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+        item(key = "tv_upgrade_banner") {
+            TvUpgradeBannerCard(
+                onClick = onUpgradeClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -794,7 +751,7 @@ private fun TvExpressiveLocationCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(WeatherYouSpacing.TvRailCard),
             ) {
                 // Luminous 3dp vertical accent pill on the left edge when selected
                 Box(
@@ -805,7 +762,7 @@ private fun TvExpressiveLocationCard(
                         .background(accentColor.copy(alpha = pillAlpha)),
                 )
 
-                Spacer(Modifier.width(9.dp))
+                Spacer(Modifier.width(WeatherYouSpacing.Small))
 
                 // City and temperature first, so names stay readable in the narrow rail
                 Column(modifier = Modifier.weight(1f)) {
@@ -816,7 +773,7 @@ private fun TvExpressiveLocationCard(
                                 contentDescription = stringResource(R.string.current_location),
                                 tint = accentColor,
                                 modifier = Modifier
-                                    .padding(end = 4.dp)
+                                    .padding(end = WeatherYouSpacing.XSmall)
                                     .size(14.dp),
                             )
                         }
@@ -947,22 +904,12 @@ private fun WeatherLocationsLoadingState(
     if (WeatherYouTheme.themeSettings.enableExpressiveUi) {
         Row(modifier = modifier.fillMaxSize()) {
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
+                contentPadding = PaddingValues(WeatherYouSpacing.TvPane),
                 modifier = Modifier
-                    .weight(0.35f)
+                    .weight(0.26f)
                     .fillMaxHeight(),
             ) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .width(120.dp)
-                            .height(26.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .shimmerLoadingAnimation(),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                }
                 items(cardCount) {
                     Box(
                         modifier = Modifier
@@ -976,11 +923,11 @@ private fun WeatherLocationsLoadingState(
                 }
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
                 modifier = Modifier
-                    .weight(0.65f)
+                    .weight(0.74f)
                     .fillMaxHeight()
-                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                    .padding(WeatherYouSpacing.TvPane),
             ) {
                 Box(
                     modifier = Modifier
@@ -999,7 +946,7 @@ private fun WeatherLocationsLoadingState(
                         .shimmerLoadingAnimation(),
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     repeat(2) {
@@ -1020,13 +967,13 @@ private fun WeatherLocationsLoadingState(
 
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(vertical = 12.dp),
+        contentPadding = PaddingValues(vertical = WeatherYouSpacing.Medium),
         modifier = modifier.fillMaxSize(),
     ) {
         items(cardCount) {
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = WeatherYouSpacing.Large)
                     .fillMaxWidth()
                     .height(104.dp)
                     .clip(RoundedCornerShape(22.dp))
@@ -1100,7 +1047,7 @@ fun RequestLocationPermission(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .padding(horizontal = 32.dp, vertical = WeatherYouSpacing.XLarge),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1109,7 +1056,7 @@ fun RequestLocationPermission(
                 .clip(RoundedCornerShape(28.dp))
                 .background(containerColor)
                 .border(1.dp, borderColor, RoundedCornerShape(28.dp))
-                .padding(horizontal = 32.dp, vertical = 28.dp),
+                .padding(horizontal = 32.dp, vertical = WeatherYouSpacing.TvPage),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -1141,7 +1088,7 @@ fun RequestLocationPermission(
             )
             Spacer(Modifier.height(24.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
@@ -1199,7 +1146,7 @@ fun WeatherLocationsEmptyState(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp, vertical = 24.dp),
+            .padding(horizontal = 32.dp, vertical = WeatherYouSpacing.XLarge),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1261,9 +1208,9 @@ private fun WeatherLocationsList(
 ) {
     val adSlot = rememberTvAdSlot(onOpenAbout = onUpgradeClick)
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small),
         modifier = modifier
-            .padding(8.dp)
+            .padding(WeatherYouSpacing.Small)
             .fillMaxSize(),
     ) {
         item {
@@ -1277,7 +1224,7 @@ private fun WeatherLocationsList(
                         onDeleteLocation(weatherLocation)
                     }
                 },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = WeatherYouSpacing.Large),
             ) {
                 Box {
                     if (WeatherYouTheme.themeSettings.showWeatherAnimations) {
@@ -1301,7 +1248,7 @@ private fun WeatherLocationsList(
                     onClick = adSlot.onClick,
                     onDismiss = adSlot.onDismiss,
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .padding(horizontal = WeatherYouSpacing.Large, vertical = WeatherYouSpacing.XSmall)
                         .fillMaxWidth(),
                 )
             }
@@ -1310,7 +1257,7 @@ private fun WeatherLocationsList(
             TvUpgradeBannerCard(
                 onClick = onUpgradeClick,
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(horizontal = WeatherYouSpacing.Large, vertical = WeatherYouSpacing.XSmall)
                     .fillMaxWidth(),
             )
         }
@@ -1339,7 +1286,7 @@ fun DeleteLocationDialog(
                 .clip(dialogShape)
                 .background(Color(0xF2121B2D))
                 .border(1.dp, Color.White.copy(alpha = 0.14f), dialogShape)
-                .padding(24.dp),
+                .padding(WeatherYouSpacing.XLarge),
         ) {
             Text(
                 text = stringResource(R.string.delete_location_title),
@@ -1361,6 +1308,8 @@ fun DeleteLocationDialog(
                 selected = false,
                 onClick = onConfirmButtonClick,
                 shape = ListItemDefaults.shape(shape = itemShape),
+                // Growing on focus would push the row past the margins of the dialog.
+                scale = ListItemDefaults.scale(focusedScale = 1f),
                 colors = ListItemDefaults.colors(
                     containerColor = errorContainerColor.copy(alpha = 0.35f),
                     contentColor = Color(0xFFFFB4AB),
@@ -1386,6 +1335,8 @@ fun DeleteLocationDialog(
                 selected = false,
                 onClick = onDismissButtonClick,
                 shape = ListItemDefaults.shape(shape = itemShape),
+                // Growing on focus would push the row past the margins of the dialog.
+                scale = ListItemDefaults.scale(focusedScale = 1f),
                 colors = ListItemDefaults.colors(
                     containerColor = Color.White.copy(alpha = 0.08f),
                     contentColor = Color.White,

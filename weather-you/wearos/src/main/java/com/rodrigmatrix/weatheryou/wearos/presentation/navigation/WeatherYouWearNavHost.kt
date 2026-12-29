@@ -68,10 +68,16 @@ fun WeatherYouWearNavHost(
                 }
             }
         }
-        composable(WeatherYouNavigation.AddLocation.route) {
+        composable(WeatherYouNavigation.AddLocation.route) { entry ->
+            val homeEntry = remember(entry) { navController.getBackStackEntry(WeatherYouNavigation.Home.route) }
+            val homeViewModel = koinViewModel<HomeViewModel>(viewModelStoreOwner = homeEntry)
             AddLocationScreen(
                 viewModel = addLocationViewModel,
                 navController = navController,
+                onLocationAdded = { latitude, longitude ->
+                    homeViewModel.openAddedLocation(latitude, longitude)
+                    navController.popBackStack(WeatherYouNavigation.Home.route, inclusive = false)
+                },
             )
         }
         composable(WeatherYouNavigation.SearchLocation.route) {

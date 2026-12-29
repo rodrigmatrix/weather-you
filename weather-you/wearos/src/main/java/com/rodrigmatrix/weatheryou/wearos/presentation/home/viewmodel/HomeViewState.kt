@@ -8,6 +8,8 @@ data class HomeViewState(
     val isLoading: Boolean = false,
     val weatherLocations: List<WeatherLocation> = emptyList(),
     val pages: List<HomePage> = emptyList(),
+    /** The page of a city that was just added and still has to be shown. */
+    val pageToOpen: Int? = null,
     @StringRes val error: Int? = null
 ): ViewState
 

@@ -10,6 +10,8 @@ data class HomeUiState(
     val isRefreshingLocations: Boolean = false,
     val locationsList: List<WeatherLocation> = emptyList(),
     val selectedWeatherLocation: WeatherLocation? = null,
+    /** A city that was just added and still has to be shown. */
+    val locationToOpen: Int? = null,
     val dialogState: HomeDialogState = HomeDialogState.Hidden,
     val enableWeatherAnimations: Boolean = false,
     val enableThemeColorWithWeatherAnimations: Boolean = false,

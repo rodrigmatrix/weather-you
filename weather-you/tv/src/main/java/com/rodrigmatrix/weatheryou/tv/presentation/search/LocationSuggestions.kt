@@ -47,6 +47,7 @@ import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.City
@@ -84,14 +85,14 @@ fun LocationSuggestions(
             fontSize = 16.sp,
             lineHeight = 22.sp,
             color = colors.primary,
-            modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
+            modifier = Modifier.padding(top = WeatherYouSpacing.Small, bottom = 10.dp),
         )
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Large),
+            verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Large),
+            contentPadding = PaddingValues(top = 10.dp, bottom = WeatherYouSpacing.TvPage),
             modifier = Modifier.fillMaxSize(),
         ) {
             itemsIndexed(
@@ -211,7 +212,7 @@ fun LocationRow(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = WeatherYouSpacing.CardHorizontal, vertical = WeatherYouSpacing.CardVertical),
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -285,7 +286,7 @@ private fun LocationSuggestionsPreview() {
         LocationSuggestions(
             suggestions = PreviewFamousCities,
             onLocationClick = { },
-            modifier = Modifier.padding(horizontal = 28.dp),
+            modifier = Modifier.padding(horizontal = WeatherYouSpacing.TvPage),
         )
     }
 }

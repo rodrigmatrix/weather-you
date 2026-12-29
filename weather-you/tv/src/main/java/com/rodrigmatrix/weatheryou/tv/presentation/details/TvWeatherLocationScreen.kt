@@ -102,6 +102,7 @@ import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.particle.WeatherAnimationsBackground
 import com.rodrigmatrix.weatheryou.components.rememberedWhenFocused
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.extensions.getDateTimeFromTimezone
 import com.rodrigmatrix.weatheryou.domain.R
@@ -197,9 +198,14 @@ fun TvExpressiveWeatherDetailsPane(
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = gridState,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(start = 18.dp, end = 7.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
+            horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
+            contentPadding = PaddingValues(
+                start = WeatherYouSpacing.TvPane,
+                end = WeatherYouSpacing.CardGap / 2,
+                top = WeatherYouSpacing.TvPane,
+                bottom = WeatherYouSpacing.TvPane,
+            ),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
@@ -304,9 +310,14 @@ fun TvExpressiveWeatherDetailsPane(
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = metricsState,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(start = 7.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
+            horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.CardGap),
+            contentPadding = PaddingValues(
+                start = WeatherYouSpacing.CardGap / 2,
+                end = WeatherYouSpacing.TvPane,
+                top = WeatherYouSpacing.TvPane,
+                bottom = WeatherYouSpacing.TvPane,
+            ),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
@@ -548,13 +559,13 @@ fun TvWeatherLocationScreen(
     var is15DaysVisible by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Large),
     ) {
         item {
             Spacer(Modifier.height(4.dp))
         }
         item {
-            TvCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+            TvCard(modifier = Modifier.padding(horizontal = WeatherYouSpacing.Large)) {
                 CurrentWeatherContent(
                     weatherLocation = weatherLocation,
                 )
@@ -568,7 +579,7 @@ fun TvWeatherLocationScreen(
                         canFocus = false
                     }
                     .clickable(enabled = false, onClick = { })
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = WeatherYouSpacing.Large)
             ) {
                 HourlyForecastContent(
                     hoursList = weatherLocation.hours,
@@ -595,7 +606,7 @@ fun TvWeatherLocationScreen(
         item {
             TvCard(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = WeatherYouSpacing.Large)
                     .focusable(enabled = false)
                     .focusProperties {
                         canFocus = false
@@ -691,7 +702,7 @@ fun TvWeatherLocationScreen(
         item {
             Row {
                 Column(Modifier.weight(1f)) {
-                    TvCard(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
+                    TvCard(modifier = Modifier.padding(start = WeatherYouSpacing.Large, end = WeatherYouSpacing.Small)) {
                         FeelsLikeCardContent(
                             feelsLikeTemp = weatherLocation.feelsLike,
                             actualTemp = weatherLocation.currentWeather,
@@ -699,7 +710,7 @@ fun TvWeatherLocationScreen(
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    TvCard(modifier = Modifier.padding(start = 8.dp, end = 16.dp)) {
+                    TvCard(modifier = Modifier.padding(start = WeatherYouSpacing.Small, end = WeatherYouSpacing.Large)) {
                         WindCardContent(
                             windSpeed = weatherLocation.windSpeed,
                             windGustSpeed = weatherLocation.windGust,
@@ -712,14 +723,14 @@ fun TvWeatherLocationScreen(
         item {
             Row {
                 Column(Modifier.weight(1f)) {
-                    TvCard(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
+                    TvCard(modifier = Modifier.padding(start = WeatherYouSpacing.Large, end = WeatherYouSpacing.Small)) {
                         VisibilityCardContent(
                             weatherLocation.visibility,
                         )
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    TvCard(modifier = Modifier.padding(start = 8.dp, end = 16.dp)) {
+                    TvCard(modifier = Modifier.padding(start = WeatherYouSpacing.Small, end = WeatherYouSpacing.Large)) {
                         UvIndexCardContent(weatherLocation.uvIndex)
                     }
                 }
@@ -728,7 +739,7 @@ fun TvWeatherLocationScreen(
         item {
             Row {
                 Column(Modifier.weight(1f)) {
-                    TvCard(modifier = Modifier.padding(start = 16.dp, end = 8.dp)) {
+                    TvCard(modifier = Modifier.padding(start = WeatherYouSpacing.Large, end = WeatherYouSpacing.Small)) {
                         HumidityCardContent(
                             weatherLocation.humidity,
                             weatherLocation.dewPoint,
@@ -736,7 +747,7 @@ fun TvWeatherLocationScreen(
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    TvCard(modifier = Modifier.padding(start = 8.dp, end = 16.dp)) {
+                    TvCard(modifier = Modifier.padding(start = WeatherYouSpacing.Small, end = WeatherYouSpacing.Large)) {
                         PressureCardContent(
                             pressure = weatherLocation.pressure,
                             trend = weatherLocation.pressureTrend,
@@ -746,7 +757,7 @@ fun TvWeatherLocationScreen(
             }
         }
         item {
-            TvCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+            TvCard(modifier = Modifier.padding(horizontal = WeatherYouSpacing.Large)) {
                 SunriseSunsetCardContent(
                     sunrise = weatherLocation.sunrise,
                     sunset = weatherLocation.sunset,
@@ -790,7 +801,7 @@ fun AppleWeatherAttribution(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = WeatherYouSpacing.Small),
     ) {
         Image(
             painter = painterResource(
@@ -851,7 +862,7 @@ fun AppleWeatherAttribution(
                 style = WeatherYouTheme.typography.bodyMedium,
                 color = attributionTextColor,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = WeatherYouSpacing.Large, vertical = WeatherYouSpacing.Small),
             )
         }
         Spacer(Modifier.height(12.dp))

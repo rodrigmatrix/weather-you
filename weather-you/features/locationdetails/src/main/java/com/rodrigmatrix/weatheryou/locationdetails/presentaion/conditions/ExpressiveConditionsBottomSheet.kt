@@ -126,6 +126,7 @@ import com.rodrigmatrix.weatheryou.components.sheetFocus
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ExpressiveConditionPalette
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.components.theme.expressiveConditionPalette
 import com.rodrigmatrix.weatheryou.core.extensions.distanceString
@@ -595,7 +596,7 @@ fun ExpressiveConditionsSheetContent(
         }
 
         // 3. Emphasized Hero Readout
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+        Column(modifier = Modifier.padding(horizontal = WeatherYouSpacing.Large)) {
             Crossfade(targetState = day.dateTime.getFullDate(), label = "sheetDate") { dateText ->
                 Text(
                     text = dateText,
@@ -1339,7 +1340,7 @@ private fun ExpressiveMoonFullscreenContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = WeatherYouSpacing.Large),
     ) {
         Spacer(Modifier.height(8.dp))
 
@@ -1442,7 +1443,7 @@ private fun ExpressiveMoonFullscreenContent(
                                 .focusRing(CircleShape)
                                 .clip(CircleShape)
                                 .clickable { onSelectDay(d) }
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -1579,7 +1580,7 @@ private fun ExpressiveDaysSelector(
                         scaleX = chipScale
                         scaleY = chipScale
                     }
-                    .focusRing(RoundedCornerShape(cornerRadius))
+                    .focusRing(RoundedCornerShape(cornerRadius), color = fgColor)
                     .clip(RoundedCornerShape(cornerRadius))
                     .background(bgColor)
                     .selectable(
@@ -1746,11 +1747,6 @@ private fun ExpressiveTemperatureTypeSelector(
                     animationSpec = tween(240),
                     label = "tempTypeFg_${type.name}",
                 )
-                val corner by animateDpAsState(
-                    targetValue = if (isSelected) 20.dp else 14.dp,
-                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                    label = "tempTypeCorner_${type.name}",
-                )
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -1761,8 +1757,8 @@ private fun ExpressiveTemperatureTypeSelector(
                             expand = 14.dp,
                         )
                         .heightIn(min = 40.dp)
-                        .focusRing(RoundedCornerShape(corner))
-                        .clip(RoundedCornerShape(corner))
+                        .focusRing(CircleShape, color = fg)
+                        .clip(CircleShape)
                         .background(bg)
                         .selectable(
                             selected = isSelected,

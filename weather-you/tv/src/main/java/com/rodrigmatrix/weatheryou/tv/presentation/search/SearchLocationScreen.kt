@@ -69,6 +69,7 @@ import com.rodrigmatrix.weatheryou.addlocation.AddLocationViewEffect
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationViewModel
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationViewState
 import com.rodrigmatrix.weatheryou.components.SearchBar
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.compose.LaunchViewEffect
 import com.rodrigmatrix.weatheryou.core.extensions.toast
@@ -87,6 +88,7 @@ private fun SearchAutocompleteLocation.selectionKey(): String = "${name}_${lat}_
 @Composable
 internal fun SearchLocationScreen(
     navController: NavController,
+    onLocationAdded: (latitude: Double, longitude: Double) -> Unit,
     viewModel: AddLocationViewModel = koinViewModel(),
 ) {
     val viewState by viewModel.viewState.collectAsState()
@@ -102,9 +104,9 @@ internal fun SearchLocationScreen(
 
     LaunchViewEffect(viewModel) { viewEffect ->
         when (viewEffect) {
-            AddLocationViewEffect.LocationAdded -> {
+            is AddLocationViewEffect.LocationAdded -> {
                 keyboardController?.hide()
-                navController.navigateUp()
+                onLocationAdded(viewEffect.latitude, viewEffect.longitude)
             }
 
             is AddLocationViewEffect.ShowError -> {
@@ -217,7 +219,7 @@ private fun SearchLocationScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp),
+                .padding(horizontal = WeatherYouSpacing.TvPage),
         ) {
             Text(
                 text = stringResource(Strings.string.add_location),
@@ -236,7 +238,7 @@ private fun SearchLocationScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small),
                 ) {
                     CircularProgressIndicator(
                         color = colors.primary,
@@ -275,7 +277,7 @@ private fun SearchLocationScreen(
                 onClearQuery()
             },
             searching = isSearchingQuery,
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = WeatherYouSpacing.Medium),
             showBackButton = false,
             onSearchButtonClicked = onSearchButtonClicked,
             keyboardActions = KeyboardActions(
@@ -290,7 +292,7 @@ private fun SearchLocationScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp, vertical = 6.dp)
+                .padding(horizontal = WeatherYouSpacing.TvPage, vertical = 6.dp)
                 .height(3.dp),
         ) {
             if (isSearchingQuery) {
@@ -313,7 +315,7 @@ private fun SearchLocationScreen(
             SearchStatusHint(
                 message = statusMessage,
                 isHighlight = viewState.showClickToSearch && !viewState.showEmptyState,
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = WeatherYouSpacing.TvPage, vertical = 6.dp),
             )
         }
 
@@ -330,7 +332,7 @@ private fun SearchLocationScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
+                    .padding(horizontal = WeatherYouSpacing.TvPage)
                     .focusRequester(resultsFocusRequester),
             )
         } else {
@@ -347,7 +349,7 @@ private fun SearchLocationScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
+                    .padding(horizontal = WeatherYouSpacing.TvPage)
                     .focusRequester(resultsFocusRequester),
             )
         }
@@ -379,8 +381,8 @@ private fun SearchStatusHint(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small),
+            modifier = Modifier.padding(horizontal = WeatherYouSpacing.Large, vertical = WeatherYouSpacing.Small),
         ) {
             Icon(
                 imageVector = Icons.Rounded.Search,
@@ -409,7 +411,7 @@ private fun LocationSelectList(
     val scrollState = rememberLazyListState()
     LazyColumn(
         state = scrollState,
-        contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(top = WeatherYouSpacing.Small, bottom = WeatherYouSpacing.TvPage),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier,
     ) {
@@ -477,7 +479,7 @@ private fun LocationItem(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Large),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()

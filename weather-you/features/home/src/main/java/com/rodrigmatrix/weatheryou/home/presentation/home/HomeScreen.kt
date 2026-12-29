@@ -132,6 +132,7 @@ import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.WeatherDetailsScreen
 import kotlin.math.abs
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -181,6 +182,7 @@ fun HomeScreen(
         }
     ),
     onUpdateWidgets: () -> Unit,
+    onAddedLocationOpened: () -> Unit,
     animatedVisibilityScope: AnimatedVisibilityScope,
     sharedTransitionScope: SharedTransitionScope,
     homeNativeAdSlot: @Composable () -> Unit = {},
@@ -230,6 +232,24 @@ fun HomeScreen(
                     contentKey = homeUiState.locationsList.run { getOrNull(pagerState.currentPage) ?: first() }.id,
                 )
             }
+        }
+    }
+    LaunchedEffect(homeUiState.locationToOpen) {
+        val id = homeUiState.locationToOpen ?: return@LaunchedEffect
+        val page = homeUiState.locationsList.indexOfFirst { it.id == id && !it.isCurrentLocation }
+        try {
+            if (page >= 0) {
+                coroutineScope {
+                    // Together with the pane, which would slide in with the previous city otherwise.
+                    launch { pagerState.scrollToPage(page) }
+                    if (navigator.currentDestination?.contentKey != id) {
+                        navigator.navigateTo(pane = ListDetailPaneScaffoldRole.Detail, contentKey = id)
+                    }
+                }
+            }
+        } finally {
+            // Also when the user goes somewhere else meanwhile, or the city would open later on its own.
+            onAddedLocationOpened()
         }
     }
     // With one pane, keep the list from flashing by before the weather slides in.

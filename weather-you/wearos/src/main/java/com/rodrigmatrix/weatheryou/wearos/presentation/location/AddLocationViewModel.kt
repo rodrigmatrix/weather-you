@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AddLocationViewModel(
     private val addLocationUseCase: AddLocationUseCase,
@@ -39,6 +40,11 @@ class AddLocationViewModel(
         setState { it.copy(isAddingLocation = true) }
         viewModelScope.launch {
             if (location != null) {
+                if (withContext(coroutineDispatcher) { addLocationUseCase.isSaved(location.lat, location.long) }) {
+                    setEffect { LocationAdded(location.lat, location.long) }
+                    setState { AddLocationViewState(famousLocations = it.famousLocations) }
+                    return@launch
+                }
                 addLocationUseCase(
                     location.name,
                     location.lat,
@@ -50,7 +56,7 @@ class AddLocationViewModel(
                     }
                     .collect {
                         firebaseAnalytics.logEvent("ADDED_LOCATION", bundleOf("name" to location.name))
-                        setEffect { LocationAdded }
+                        setEffect { LocationAdded(location.lat, location.long) }
                         setState { AddLocationViewState() }
                         getFamousLocations()
                     }
@@ -61,6 +67,11 @@ class AddLocationViewModel(
     fun addFamousLocation(city: City, context: Context) {
         setState { it.copy(isAddingLocation = true) }
         viewModelScope.launch {
+            if (withContext(coroutineDispatcher) { addLocationUseCase.isSaved(city.lat, city.long) }) {
+                setEffect { LocationAdded(city.lat, city.long) }
+                setState { AddLocationViewState(famousLocations = it.famousLocations) }
+                return@launch
+            }
             addLocationUseCase(
                 context.getString(city.name),
                 city.lat,
@@ -73,7 +84,7 @@ class AddLocationViewModel(
                 }
                 .collect {
                     firebaseAnalytics.logEvent("ADDED_FAMOUS_LOCATION", bundleOf("countryCode" to city.countryCode))
-                    setEffect { LocationAdded }
+                    setEffect { LocationAdded(city.lat, city.long) }
                     setState { AddLocationViewState() }
                     getFamousLocations()
                 }

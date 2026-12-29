@@ -69,6 +69,7 @@ private val TwilightBadgeBrush = Brush.linearGradient(
 fun AddLocationScreen(
     viewModel: AddLocationViewModel,
     navController: NavController,
+    onLocationAdded: (latitude: Double, longitude: Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -98,7 +99,7 @@ fun AddLocationScreen(
     LaunchedEffect(Unit) {
         viewModel.viewEffect.collect { viewEffect ->
             when (viewEffect) {
-                AddLocationViewEffect.LocationAdded -> navController.navigateUp()
+                is AddLocationViewEffect.LocationAdded -> onLocationAdded(viewEffect.latitude, viewEffect.longitude)
                 is AddLocationViewEffect.ShowError -> {
                     errorTitle = context.getString(viewEffect.string)
                 }

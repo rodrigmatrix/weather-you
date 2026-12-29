@@ -43,7 +43,13 @@ fun WeatherYouTvNavHost(
         }
 
         composable<TvRoutes.Search> {
-            SearchLocationScreen(navController = navController)
+            SearchLocationScreen(
+                navController = navController,
+                onLocationAdded = { latitude, longitude ->
+                    homeViewModel.openAddedLocation(latitude, longitude)
+                    navController.popBackStack(TvRoutes.Home, inclusive = false)
+                },
+            )
         }
 
         composable<TvRoutes.Settings> {

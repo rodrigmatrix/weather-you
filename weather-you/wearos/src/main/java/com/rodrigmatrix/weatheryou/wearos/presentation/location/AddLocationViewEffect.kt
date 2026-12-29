@@ -9,5 +9,6 @@ sealed interface AddLocationViewEffect : ViewEffect {
 
     data class ShowErrorString(val string: String) : AddLocationViewEffect
 
-    object LocationAdded : AddLocationViewEffect
+    /** Carries the place that was saved, so the app can open its weather. */
+    data class LocationAdded(val latitude: Double, val longitude: Double) : AddLocationViewEffect
 }

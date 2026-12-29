@@ -40,6 +40,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -62,6 +66,7 @@ import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStore
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
@@ -186,6 +191,12 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
+/** Takes no width, so the title cannot push the menu open before its items have grown. */
+private fun Modifier.overlappingEnd(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+    layout(0, placeable.height) { placeable.placeRelative(0, 0) }
+}
+
 private val ClosedDrawerWidth = 80.dp
 
 /** The navigation on the side and the open screen. */
@@ -215,6 +226,7 @@ private fun TvAppContent(navController: NavHostController, currentDestination: S
         pressedSelectedShape = CircleShape,
     )
     val content = remember { FocusRequester() }
+    var isContentFocused by remember { mutableStateOf(false) }
     val selectedItem = remember { FocusRequester() }
     // Picking a page closes the menu and starts on that page's content, which may still be loading.
     LaunchedEffect(currentDestination) {
@@ -222,6 +234,8 @@ private fun TvAppContent(navController: NavHostController, currentDestination: S
         navController.visibleEntries.first { it.size == 1 }
         repeat(40) {
             delay(50)
+            // The page can have put it somewhere already, like on a city that was just added.
+            if (isContentFocused) return@LaunchedEffect
             if (runCatching { content.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
         }
     }
@@ -239,11 +253,12 @@ private fun TvAppContent(navController: NavHostController, currentDestination: S
                     .focusProperties { onEnter = { selectedItem.requestFocus() } }
                     .focusGroup()
                     .background(railBg)
+                    .clipToBounds()
                     .padding(vertical = 20.dp, horizontal = 10.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = WeatherYouSpacing.Small),
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_logo),
@@ -252,10 +267,12 @@ private fun TvAppContent(navController: NavHostController, currentDestination: S
                             .size(36.dp)
                             .clip(RoundedCornerShape(10.dp)),
                     )
+                    // Only fades: the opening menu uncovers it, the same way as the labels below.
                     AnimatedVisibility(
                         visible = drawerValue == DrawerValue.Open,
-                        enter = NavigationDrawerItemDefaults.ContentAnimationEnter,
-                        exit = NavigationDrawerItemDefaults.ContentAnimationExit,
+                        enter = fadeIn(),
+                        exit = fadeOut(tween(90)),
+                        modifier = Modifier.overlappingEnd(),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Spacer(Modifier.width(12.dp))
@@ -266,6 +283,7 @@ private fun TvAppContent(navController: NavHostController, currentDestination: S
                                 ),
                                 color = WeatherYouTheme.colorScheme.onSurface,
                                 maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -315,6 +333,9 @@ private fun TvAppContent(navController: NavHostController, currentDestination: S
                                         FontWeight.Medium
                                     },
                                 ),
+                                // Wrapping while the menu is still narrow would make the label jump.
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -324,7 +345,11 @@ private fun TvAppContent(navController: NavHostController, currentDestination: S
     ) {
         WeatherYouTvNavHost(
             navController,
-            Modifier.padding(start = ClosedDrawerWidth).focusRequester(content).focusGroup(),
+            Modifier
+                .padding(start = ClosedDrawerWidth)
+                .onFocusChanged { isContentFocused = it.hasFocus }
+                .focusRequester(content)
+                .focusGroup(),
         )
     }
 }

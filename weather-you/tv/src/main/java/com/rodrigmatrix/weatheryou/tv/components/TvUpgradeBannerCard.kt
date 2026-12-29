@@ -31,6 +31,7 @@ import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.domain.model.PaywallOfferVariant
@@ -128,7 +129,7 @@ fun TvUpgradeBannerCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WeatherYouSpacing.CardHorizontal, vertical = WeatherYouSpacing.CardVertical),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

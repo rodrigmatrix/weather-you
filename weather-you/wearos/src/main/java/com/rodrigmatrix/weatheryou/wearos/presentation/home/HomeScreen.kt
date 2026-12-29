@@ -161,6 +161,12 @@ fun HomeScreen(
         },
     )
 
+    LaunchedEffect(viewState.pageToOpen) {
+        val page = viewState.pageToOpen ?: return@LaunchedEffect
+        pagerState.scrollToPage(page)
+        // Last, because clearing it restarts this effect.
+        viewModel.onAddedLocationOpened()
+    }
     LaunchedEffect(Unit) {
         viewModel.viewEffect.collect { viewEffect ->
             when (viewEffect) {

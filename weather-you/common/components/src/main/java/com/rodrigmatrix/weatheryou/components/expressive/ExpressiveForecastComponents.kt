@@ -96,6 +96,8 @@ import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.extensions.toGradientList
 import com.rodrigmatrix.weatheryou.components.rememberedWhenFocused
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
+import com.rodrigmatrix.weatheryou.components.theme.outdent
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.extensions.convertSpeed
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
@@ -305,7 +307,7 @@ fun ExpressiveHourlyForecastCard(
             animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
             label = "hourlyHeaderFocusScale",
         )
-        val headerShape = RoundedCornerShape(12.dp)
+        val headerShape = RoundedCornerShape(16.dp)
 
         if (showHeader) {
             Row(
@@ -316,6 +318,10 @@ fun ExpressiveHourlyForecastCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .outdent(
+                            start = WeatherYouSpacing.HighlightHorizontal,
+                            vertical = WeatherYouSpacing.HighlightVertical,
+                        )
                         .rememberedWhenFocused()
                         .graphicsLayer {
                             scaleX = headerScale
@@ -333,11 +339,14 @@ fun ExpressiveHourlyForecastCard(
                         )
                         .clickable(
                             interactionSource = headerInteractionSource,
-                            indication = LocalIndication.current,
+                            indication = if (isHeaderFocused) null else LocalIndication.current,
                             onClickLabel = stringResource(DomainR.string.open_chart),
                             onClick = onDetailsClick,
                         )
-                        .padding(vertical = 2.dp),
+                        .padding(
+                            horizontal = WeatherYouSpacing.HighlightHorizontal,
+                            vertical = WeatherYouSpacing.HighlightVertical,
+                        ),
                 ) {
                     AnimatedContent(
                         targetState = lens,
@@ -362,7 +371,7 @@ fun ExpressiveHourlyForecastCard(
                                     tint = WeatherYouExpressiveTokens.headerIconColor(),
                                     modifier = Modifier.size(15.dp),
                                 )
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(WeatherYouSpacing.HeaderIconGap))
                                 Text(
                                     text = title,
                                     color = primaryColor,
@@ -399,7 +408,7 @@ fun ExpressiveHourlyForecastCard(
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(WeatherYouSpacing.HeaderBottom))
         }
 
         // Connected trend curve aligned 1:1 with the visible hourly column centers
@@ -532,11 +541,6 @@ fun ExpressiveHourlyForecastCard(
                 val slotInteractionSource = remember { MutableInteractionSource() }
                 val isSlotFocused by slotInteractionSource.collectIsFocusedAsState()
                 slotPressGroup.TrackPress(index, slotInteractionSource)
-                val slotScale by animateFloatAsState(
-                    targetValue = if (isSlotFocused) 1.04f else 1f,
-                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                    label = "hourSlotScale_$index",
-                )
                 val slotShape = RoundedCornerShape(24.dp)
                 val slotContentColor by animateColorAsState(
                     targetValue = if (isSelected) selectedContentColor else primaryColor,
@@ -548,7 +552,7 @@ fun ExpressiveHourlyForecastCard(
                 val slotRainColor = if (isOnSolidPill) selectedContentColor else rainColor
                 val slotTrackColor = if (isOnSolidPill) selectedContentColor.copy(alpha = 0.16f) else trackColor
                 val pillBg = if (isSlotFocused && !isSelected) {
-                    highlightColor.copy(alpha = 0.55f)
+                    highlightColor.softened()
                 } else {
                     Color.Transparent
                 }
@@ -564,10 +568,7 @@ fun ExpressiveHourlyForecastCard(
                             expand = slotPressExpand,
                             baseWidth = slotWidthDp,
                         )
-                        .graphicsLayer {
-                            scaleX = slotScale
-                            scaleY = slotScale
-                        }
+                        // No growing on focus: the row clips its hours, which would cut the border.
                         .clip(slotShape)
                         .background(pillBg)
                         .drawBehind {
@@ -585,7 +586,8 @@ fun ExpressiveHourlyForecastCard(
                         )
                         .clickable(
                             interactionSource = slotInteractionSource,
-                            indication = ripple(color = primaryColor),
+                            // The border shows the focus. The ripple's own tint would hide the text.
+                            indication = if (isSlotFocused) null else ripple(color = primaryColor),
                         ) { onHourSelected(index) }
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                 ) {
@@ -834,11 +836,6 @@ private fun ExpressiveForecastLensSwitcher(
                 val lensInteractionSource = remember { MutableInteractionSource() }
                 val isLensFocused by lensInteractionSource.collectIsFocusedAsState()
                 pressGroup.TrackPress(lens.ordinal, lensInteractionSource)
-                val lensFocusScale by animateFloatAsState(
-                    targetValue = if (isLensFocused) 1.04f else 1f,
-                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                    label = "lensFocusScale_${lens.name}",
-                )
                 val tint by animateColorAsState(
                     targetValue = when {
                         isSelected && lens == ExpressiveForecastLens.Conditions && !isSkyActive -> onPrimaryColor
@@ -865,10 +862,6 @@ private fun ExpressiveForecastLensSwitcher(
                             baseWidth = 38.dp,
                         )
                         .height(34.dp)
-                        .graphicsLayer {
-                            scaleX = lensFocusScale
-                            scaleY = lensFocusScale
-                        }
                         .clip(CircleShape)
                         .then(
                             if (isLensFocused) {
@@ -888,7 +881,7 @@ private fun ExpressiveForecastLensSwitcher(
                         }
                         .clickable(
                             interactionSource = lensInteractionSource,
-                            indication = ripple(color = primaryColor),
+                            indication = if (isLensFocused) null else ripple(color = primaryColor),
                         ) {
                             if (!isSelected) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -981,27 +974,22 @@ fun ExpressiveTenDayForecastCard(
             futureDaysList.forEachIndexed { index, day ->
                 val rowInteractionSource = remember { MutableInteractionSource() }
                 val isRowFocused by rowInteractionSource.collectIsFocusedAsState()
-                val rowScale by animateFloatAsState(
-                    targetValue = if (isRowFocused) 1.02f else 1f,
-                    animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-                    label = "dayRowFocusScale_$index",
-                )
                 val rowShape = RoundedCornerShape(16.dp)
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .outdent(
+                            start = WeatherYouSpacing.HighlightHorizontal,
+                            end = WeatherYouSpacing.HighlightHorizontal,
+                        )
                         .rememberedWhenFocused()
-                        .graphicsLayer {
-                            scaleX = rowScale
-                            scaleY = rowScale
-                        }
                         .clip(rowShape)
                         .then(
                             if (isRowFocused) {
                                 Modifier
-                                    .background(highlightColor.copy(alpha = 0.55f))
+                                    .background(highlightColor.softened())
                                     .border(2.dp, accentColor.copy(alpha = 0.92f), rowShape)
                             } else {
                                 Modifier
@@ -1009,9 +997,12 @@ fun ExpressiveTenDayForecastCard(
                         )
                         .clickable(
                             interactionSource = rowInteractionSource,
-                            indication = LocalIndication.current,
+                            indication = if (isRowFocused) null else LocalIndication.current,
                         ) { onDayClick(day) }
-                        .padding(horizontal = 6.dp, vertical = 7.dp),
+                        .padding(
+                            horizontal = WeatherYouSpacing.HighlightHorizontal,
+                            vertical = WeatherYouSpacing.HighlightVertical,
+                        ),
                 ) {
                     Text(
                         text = if (index == 0) {
@@ -1297,6 +1288,9 @@ fun ExpressiveTenDayForecastCard(
         }
     }
 }
+
+/** Lighter, also when the color is glass already. A plain copy(alpha) would make glass more solid. */
+private fun Color.softened(): Color = copy(alpha = alpha * 0.55f)
 
 /** Focus ring inside a solid pill. On its edge the ring would blend into a pale card. */
 private fun Modifier.insetFocusRing(color: Color) = drawWithContent {

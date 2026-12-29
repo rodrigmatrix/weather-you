@@ -79,6 +79,7 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                     onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
                     onOrderChanged = homeViewModel::orderLocations,
                     onUpdateWidgets = onUpdateWidgets,
+                    onAddedLocationOpened = homeViewModel::onAddedLocationOpened,
                     animatedVisibilityScope = this@composable,
                     sharedTransitionScope = this@WeatherHomeNavHost,
                     homeNativeAdSlot = {
@@ -122,6 +123,10 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                 navController = navController,
                 onLocationLimitReached = { limit ->
                     navController.navigate(NavigationEntries.locationLimitUpgradeRoute(limit))
+                },
+                onLocationAdded = { latitude, longitude ->
+                    homeViewModel.openAddedLocation(latitude, longitude)
+                    navController.popBackStack(HomeEntry.Locations.route, inclusive = false)
                 },
             )
         }

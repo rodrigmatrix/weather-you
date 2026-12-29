@@ -27,6 +27,12 @@ class AddLocationUseCase(
         return allowedLocations.takeIf { locationsCount >= it }
     }
 
+    /** A city that is already in the list only has to be opened, even when the plan is full. */
+    suspend fun isSaved(latitude: Double, longitude: Double): Boolean =
+        weatherRepository.getLocationsList().first().any {
+            !it.isCurrentLocation && it.latitude == latitude && it.longitude == longitude
+        }
+
     operator fun invoke(
         name: String,
         latitude: Double,

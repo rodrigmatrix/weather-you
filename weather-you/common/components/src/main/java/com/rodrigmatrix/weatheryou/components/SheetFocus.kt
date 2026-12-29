@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -70,19 +71,21 @@ fun Modifier.sheetFocus(isOpen: Boolean, scrollState: ScrollState, scrollFirst: 
         .focusGroup()
 }
 
-/** An outline around whatever inside has the focus. Touch never shows it. */
+/**
+ * An outline just inside whatever has the focus, so a scrolling or rounded container can never cut
+ * it. On a filled element pass its content [color]. Touch never shows it.
+ */
 @Composable
-fun Modifier.focusRing(shape: Shape): Modifier {
+fun Modifier.focusRing(shape: Shape, color: Color = WeatherYouTheme.colorScheme.onSurface): Modifier {
     var isFocused by remember { mutableStateOf(false) }
-    val color = WeatherYouTheme.colorScheme.onSurface
     return this
         .onFocusChanged { isFocused = it.hasFocus }
         .drawWithContent {
             drawContent()
             if (isFocused) {
-                val gap = 3.dp.toPx()
-                val outline = shape.createOutline(Size(size.width + gap * 2, size.height + gap * 2), layoutDirection, this)
-                translate(-gap, -gap) { drawOutline(outline, color, style = Stroke(2.dp.toPx())) }
+                val inset = 3.dp.toPx()
+                val outline = shape.createOutline(Size(size.width - inset * 2, size.height - inset * 2), layoutDirection, this)
+                translate(inset, inset) { drawOutline(outline, color, style = Stroke(2.dp.toPx())) }
             }
         }
 }

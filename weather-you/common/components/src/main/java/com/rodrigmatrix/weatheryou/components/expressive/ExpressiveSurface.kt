@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -66,8 +67,8 @@ fun ExpressiveWeatherCard(
     borderColor: Color = WeatherYouExpressiveTokens.cardBorderColor(),
     restingCornerRadius: Dp = 28.dp,
     pressedCornerRadius: Dp = 18.dp,
-    contentPaddingHorizontal: Dp = 16.dp,
-    contentPaddingVertical: Dp = 14.dp,
+    contentPaddingHorizontal: Dp = WeatherYouSpacing.CardHorizontal,
+    contentPaddingVertical: Dp = WeatherYouSpacing.CardVertical,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -307,7 +308,7 @@ fun ExpressiveSectionHeader(
     ) {
         if (leadingIcon != null) {
             leadingIcon()
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(WeatherYouSpacing.HeaderIconGap))
         }
         Text(
             text = title,
@@ -316,6 +317,7 @@ fun ExpressiveSectionHeader(
             modifier = Modifier.weight(1f),
         )
         if (trailingAction != null) {
+            Spacer(Modifier.width(WeatherYouSpacing.Small))
             trailingAction()
         }
     }

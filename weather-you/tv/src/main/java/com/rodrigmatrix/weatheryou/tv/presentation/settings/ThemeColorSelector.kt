@@ -44,6 +44,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
@@ -129,7 +130,7 @@ fun TvThemeAndColorModeSelector(
                         fontSize = 22.sp,
                         lineHeight = 28.sp,
                         color = colors.onSurface,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = WeatherYouSpacing.XSmall),
                     )
 
                     Spacer(Modifier.height(14.dp))
@@ -137,13 +138,13 @@ fun TvThemeAndColorModeSelector(
                     Spacer(Modifier.height(14.dp))
 
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Large),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
                     ) {
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small)) {
                                 Text(
                                     text = stringResource(R.string.app_theme),
                                     fontFamily = FontFamily.SansSerif,
@@ -151,7 +152,7 @@ fun TvThemeAndColorModeSelector(
                                     fontSize = 14.sp,
                                     lineHeight = 20.sp,
                                     color = colors.primary,
-                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    modifier = Modifier.padding(horizontal = WeatherYouSpacing.XSmall),
                                 )
 
                                 Column(
@@ -184,7 +185,7 @@ fun TvThemeAndColorModeSelector(
                         }
 
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small)) {
                                 Text(
                                     text = stringResource(R.string.color_mode),
                                     fontFamily = FontFamily.SansSerif,
@@ -192,7 +193,7 @@ fun TvThemeAndColorModeSelector(
                                     fontSize = 14.sp,
                                     lineHeight = 20.sp,
                                     color = colors.primary,
-                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    modifier = Modifier.padding(horizontal = WeatherYouSpacing.XSmall),
                                 )
 
                                 Column(

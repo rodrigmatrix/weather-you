@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.tv.presentation.settings
 
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.tv.presentation.onboarding.tvOnboardingTestEntry
 import android.content.res.Configuration
 import android.view.Gravity
@@ -239,7 +240,7 @@ fun TvSettingsScreen(
             .fillMaxSize()
             .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp, vertical = 20.dp),
+            .padding(horizontal = WeatherYouSpacing.TvPage, vertical = 20.dp),
     ) {
         Text(
             text = stringResource(R.string.settings),
@@ -253,7 +254,7 @@ fun TvSettingsScreen(
         )
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.XLarge),
             modifier = Modifier.fillMaxWidth(),
         ) {
             // Left Column: Units & Measurements
@@ -368,7 +369,7 @@ private fun TvSegmentedGroup(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.XSmall),
         content = content,
     )
 }
@@ -384,7 +385,7 @@ fun SettingTitle(
         fontSize = 15.sp,
         lineHeight = 20.sp,
         color = WeatherYouTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 8.dp, bottom = 10.dp),
+        modifier = Modifier.padding(start = WeatherYouSpacing.Small, bottom = 10.dp),
     )
 }
 
@@ -449,7 +450,7 @@ private fun TvSettingOptionRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WeatherYouSpacing.CardHorizontal, vertical = WeatherYouSpacing.CardVertical),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -498,7 +499,7 @@ private fun TvSettingOptionRow(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(horizontal = WeatherYouSpacing.Medium, vertical = 5.dp),
                 )
             }
 
@@ -572,7 +573,7 @@ private fun TvThemeOptionRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WeatherYouSpacing.CardHorizontal, vertical = WeatherYouSpacing.CardVertical),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -707,7 +708,7 @@ private fun TvSwitchRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WeatherYouSpacing.CardHorizontal, vertical = WeatherYouSpacing.CardVertical),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -823,7 +824,7 @@ fun <T> UnitsDialog(
                         fontSize = 22.sp,
                         lineHeight = 28.sp,
                         color = colors.onSurface,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = WeatherYouSpacing.XSmall),
                     )
 
                     Spacer(Modifier.height(14.dp))
@@ -831,7 +832,7 @@ fun <T> UnitsDialog(
                     Spacer(Modifier.height(14.dp))
 
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -870,11 +871,7 @@ internal fun TvSheetSelectableRow(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.02f else 1f,
-        animationSpec = WeatherYouExpressiveTokens.fastSpatialSpec(),
-        label = "tvSheetRowScale",
-    )
+    // No growing on focus: the list clips its rows, which would cut the border.
     val restingContainer = colors.surfaceContainerLow.takeOrElse {
         colors.surfaceVariant.copy(alpha = 0.45f)
     }
@@ -903,18 +900,14 @@ internal fun TvSheetSelectableRow(
         modifier = modifier
             .fillMaxWidth()
             .zIndex(if (isFocused) 1f else 0f)
-            .semantics(mergeDescendants = true) { }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+            .semantics(mergeDescendants = true) { },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Medium),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WeatherYouSpacing.CardHorizontal, vertical = WeatherYouSpacing.CardVertical),
         ) {
             if (leadingContent != null) {
                 leadingContent()

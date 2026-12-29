@@ -32,6 +32,7 @@ fun AddLocationScreen(
     navController: NavController,
     viewModel: AddLocationViewModel = koinViewModel(),
     onLocationLimitReached: ((limit: Int) -> Unit)? = null,
+    onLocationAdded: (latitude: Double, longitude: Double) -> Unit = { _, _ -> navController.navigateUp() },
 ) {
     val viewState by viewModel.viewState.collectAsState()
     val context = LocalContext.current
@@ -42,9 +43,9 @@ fun AddLocationScreen(
     }
     LaunchViewEffect(viewModel) { viewEffect ->
         when (viewEffect) {
-            AddLocationViewEffect.LocationAdded -> {
+            is AddLocationViewEffect.LocationAdded -> {
                 keyboardController?.hide()
-                navController.navigateUp()
+                onLocationAdded(viewEffect.latitude, viewEffect.longitude)
             }
             is AddLocationViewEffect.ShowError -> {
                 context.toast(viewEffect.string)

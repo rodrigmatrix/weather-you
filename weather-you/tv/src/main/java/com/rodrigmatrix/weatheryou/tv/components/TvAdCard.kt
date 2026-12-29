@@ -35,6 +35,7 @@ import androidx.tv.material3.Glow
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import com.rodrigmatrix.weatheryou.tv.R
@@ -136,10 +137,10 @@ fun TvAdCard(
             ),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = WeatherYouSpacing.Medium),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +157,7 @@ fun TvAdCard(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(colors.tertiaryContainer)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .padding(horizontal = WeatherYouSpacing.Small, vertical = 3.dp),
                 )
                 if (campaign.sponsor.isNotBlank()) {
                     Text(
@@ -195,7 +196,7 @@ fun TvAdCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(WeatherYouSpacing.Small),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (hasCta) {
@@ -279,7 +280,7 @@ private fun TvAdPillButton(
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = WeatherYouSpacing.Medium, vertical = WeatherYouSpacing.Small),
         )
     }
 }
