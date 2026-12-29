@@ -7,6 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,9 +117,8 @@ import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntrie
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.SettingsScreen
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
-import com.rodrigmatrix.weatheryou.xr.ui.theme.WeatherYouTheme
 import kotlinx.coroutines.launch
-import org.koin.androidx.compose.getViewModel
+import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 class MainActivity : ComponentActivity() {
@@ -189,7 +194,7 @@ fun WeatherYouXrApp(
     var currentDestination by remember {
         mutableStateOf(navController.currentDestination?.route.orEmpty())
     }
-    val homeViewModel = getViewModel<HomeViewModel>()
+    val homeViewModel = koinViewModel<HomeViewModel>()
     val homeViewState by homeViewModel.viewState.collectAsState()
     val coroutineScope = rememberCoroutineScope()
     val conditionsScaffoldState = rememberModalBottomSheetState(
@@ -268,7 +273,7 @@ fun WeatherYouXrApp(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun Xr2dContent(
     blurValue: Dp,
@@ -281,11 +286,25 @@ private fun Xr2dContent(
     conditionsScaffoldState: SheetState,
     navController: NavHostController,
 ) {
+    val infiniteTransition = rememberInfiniteTransition(label = "particleTick")
+    val particleTick by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1_000_000f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 100_000,
+                easing = LinearEasing,
+            ),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "particleTick",
+    )
     Box(Modifier.blur(blurValue)) {
         WeatherYouAppState(
             appSettings = appSettings,
             currentDestination = currentDestination,
             conditionsScaffoldState = conditionsScaffoldState,
+            particleTick = particleTick.toLong()
         ) {
             WeatherYouTheme(
                 themeMode = themeMode,
@@ -315,11 +334,7 @@ private fun Xr2dContent(
                                 appSettings = appSettings,
                             )
                         } else {
-                            HomeNavigationSuite(
-                                navController = navController,
-                                currentDestination = currentDestination,
-                                homeViewState = homeViewState,
-                            )
+
                         }
                     }
                 ) {
@@ -446,8 +461,12 @@ fun WeatherHomeNavHost(
                 onDialogStateChanged = homeViewModel::onDialogStateChanged,
                 onSwipeRefresh = homeViewModel::loadLocations,
                 onLocationSelected = homeViewModel::selectLocation,
-                onDeleteLocation = homeViewModel::deleteLocation,
-                onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
+                onDeleteLocation = {
+                    homeViewModel.deleteLocation()
+                },
+                onDeleteLocationConfirmButtonClicked = {
+                    homeViewModel.deleteLocation()
+                },
                 onOrderChanged = homeViewModel::orderLocations,
                 onNavigateToLocation = onNavigateToLocation,
             )
