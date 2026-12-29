@@ -14,12 +14,14 @@ if ($mainCheckout -eq $worktree) {
     return
 }
 
-$files = 'local.properties', 'weather-you\local.properties', 'weather-you\keystore.properties'
+$files = 'local.properties', 'weather-you\local.properties', 'weather-you\keystore.properties',
+    'weather-you\features\locationdetails\libs\compose-charts-android-1.0.aar'
 foreach ($file in $files) {
     $source = Join-Path $mainCheckout $file
     $target = Join-Path $worktree $file
     if (-not (Test-Path -LiteralPath $source)) { Write-Output "Not in main checkout, skipped: $file"; continue }
     if (Test-Path -LiteralPath $target) { Write-Output "Already present: $file"; continue }
+    New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
     Copy-Item -LiteralPath $source -Destination $target
     Write-Output "Copied: $file"
 }
