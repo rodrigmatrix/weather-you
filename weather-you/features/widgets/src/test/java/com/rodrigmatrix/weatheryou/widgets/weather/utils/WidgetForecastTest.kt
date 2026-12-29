@@ -72,6 +72,18 @@ class WidgetForecastTest {
     }
 
     @Test
+    fun `a new picture with the same name is not a change`() {
+        val start = evening.withMinuteOfHour(0)
+        val hours = listOf(
+            hour(start, condition = WeatherCondition.Rain),
+            hour(start.plusHours(1), condition = WeatherCondition.Drizzle),
+            hour(start.plusHours(2), condition = WeatherCondition.Cloudy),
+        )
+        val weather = weather(hours, condition = WeatherCondition.Rain)
+        assertEquals(Headline.Condition(start.plusHours(2)), weather.headline(evening))
+    }
+
+    @Test
     fun `three degrees is a clear change and two is not`() {
         assertEquals(Trend.Warmer, weather(highs = listOf(15.0, 18.0)).eveningTrend(evening)?.trend)
         assertEquals(Trend.Cooler, weather(highs = listOf(15.0, 12.0)).eveningTrend(evening)?.trend)

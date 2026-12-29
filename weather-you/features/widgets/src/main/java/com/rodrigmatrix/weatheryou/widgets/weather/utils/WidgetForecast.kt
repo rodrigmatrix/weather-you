@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.widgets.weather.utils
 
 import com.rodrigmatrix.weatheryou.components.extensions.getStaticIcon
+import com.rodrigmatrix.weatheryou.components.extensions.getString
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.WeatherHour
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
@@ -56,7 +57,12 @@ internal fun WeatherLocation.headline(now: DateTime): Headline {
         return Headline.Condition(until = null)
     }
     val icon = currentCondition.getStaticIcon(isDaylight = true)
-    val change = next.drop(1).firstOrNull { it.weatherCondition.getStaticIcon(isDaylight = true) != icon }
+    val name = currentCondition.getString(isDaylight = true)
+    // Several icons share a name, and "Rain until 5" is wrong when the next hour also reads "Rain".
+    val change = next.drop(1).firstOrNull {
+        it.weatherCondition.getStaticIcon(isDaylight = true) != icon &&
+            it.weatherCondition.getString(isDaylight = true) != name
+    }
     return Headline.Condition(until = change?.dateTime)
 }
 

@@ -4,13 +4,11 @@ import android.content.Context
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.rodrigmatrix.weatheryou.components.extensions.getStaticIcon
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WindUnitPreference
 import com.rodrigmatrix.weatheryou.wearos.R
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
-import com.rodrigmatrix.weatheryou.weathericons.R as IconsR
 import org.joda.time.DateTime
 
 /** Without a leading zero, so it fits the few characters of a small complication. */
@@ -35,23 +33,63 @@ val WindUnitPreference.label: Int
         WindUnitPreference.KN -> DomainR.string.knots
     }
 
-/**
- * Watch faces paint these in a single color, which turns the usual weather icons into a blob.
- * Follows the groups of [getStaticIcon].
- */
+/** Watch faces paint these in a single color, which turns the usual weather icons into a blob. */
 @DrawableRes
-fun WeatherCondition.monochromeIcon(isDaylight: Boolean): Int = when (getStaticIcon(isDaylight)) {
-    IconsR.drawable.ic_weather_sunny -> R.drawable.ic_mono_sunny
-    IconsR.drawable.ic_weather_night -> R.drawable.ic_mono_moon
-    IconsR.drawable.ic_weather_partly_cloudy -> R.drawable.ic_mono_partly_day
-    IconsR.drawable.ic_weather_cloudynight -> R.drawable.ic_mono_partly_night
-    IconsR.drawable.ic_weather_mist -> when (this) {
-        WeatherCondition.Fog, WeatherCondition.Haze, WeatherCondition.Dust, WeatherCondition.Smoke ->
-            R.drawable.ic_mono_fog
-        else -> R.drawable.ic_mono_wind
-    }
-    IconsR.drawable.ic_weather_partly_shower, IconsR.drawable.ic_weather_rainynight -> R.drawable.ic_mono_rain
-    IconsR.drawable.ic_weather_snow_sunny, IconsR.drawable.ic_weather_snownight -> R.drawable.ic_mono_snow
-    IconsR.drawable.ic_weather_stormshowersday, IconsR.drawable.ic_weather_storm -> R.drawable.ic_mono_storm
-    else -> R.drawable.ic_mono_cloud
+fun WeatherCondition.monochromeIcon(isDaylight: Boolean): Int = when (this) {
+    WeatherCondition.Clear,
+    WeatherCondition.Hot -> if (isDaylight) R.drawable.ic_mono_sunny else R.drawable.ic_mono_moon
+
+    WeatherCondition.Frigid -> R.drawable.ic_mono_frigid
+
+    WeatherCondition.PartlyCloudy,
+    WeatherCondition.MostlyClear -> if (isDaylight) R.drawable.ic_mono_partly_day else R.drawable.ic_mono_partly_night
+
+    WeatherCondition.Cloudy,
+    WeatherCondition.MostlyCloudy -> R.drawable.ic_mono_cloud
+
+    WeatherCondition.Fog,
+    WeatherCondition.Haze,
+    WeatherCondition.Dust,
+    WeatherCondition.Smoke -> R.drawable.ic_mono_fog
+
+    WeatherCondition.Breezy,
+    WeatherCondition.Windy -> R.drawable.ic_mono_wind
+
+    WeatherCondition.Tornado -> R.drawable.ic_mono_tornado
+
+    WeatherCondition.Hurricane,
+    WeatherCondition.TropicalStorm -> R.drawable.ic_mono_hurricane
+
+    WeatherCondition.Drizzle -> R.drawable.ic_mono_drizzle
+
+    WeatherCondition.Rain,
+    WeatherCondition.MixedRainfall,
+    WeatherCondition.Showers,
+    WeatherCondition.ScatteredShowers -> R.drawable.ic_mono_rain
+
+    WeatherCondition.HeavyRain -> R.drawable.ic_mono_heavy_rain
+
+    WeatherCondition.Sleet,
+    WeatherCondition.MixedRainAndSleet,
+    WeatherCondition.MixedRainAndSnow,
+    WeatherCondition.MixedSnowAndSleet,
+    WeatherCondition.FreezingDrizzle,
+    WeatherCondition.FreezingRain -> R.drawable.ic_mono_sleet
+
+    WeatherCondition.Hail -> R.drawable.ic_mono_hail
+
+    WeatherCondition.Snow,
+    WeatherCondition.Flurries,
+    WeatherCondition.SnowShowers,
+    WeatherCondition.ScatteredSnowShowers -> R.drawable.ic_mono_snow
+
+    WeatherCondition.HeavySnow,
+    WeatherCondition.BlowingSnow,
+    WeatherCondition.Blizzard -> R.drawable.ic_mono_heavy_snow
+
+    WeatherCondition.IsolatedThunderstorms,
+    WeatherCondition.Thunderstorm,
+    WeatherCondition.Thunderstorms,
+    WeatherCondition.ScatteredThunderstorms,
+    WeatherCondition.SevereThunderstorm -> R.drawable.ic_mono_storm
 }
