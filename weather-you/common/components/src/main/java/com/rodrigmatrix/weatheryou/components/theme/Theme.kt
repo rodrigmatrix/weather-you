@@ -188,7 +188,7 @@ data class ThemeSettings(
 
 
 @Composable
-private fun animateColor(targetValue: Color) =
+internal fun animateColor(targetValue: Color) =
     animateColorAsState(
         targetValue = targetValue,
         animationSpec = tween(durationMillis = 2000),

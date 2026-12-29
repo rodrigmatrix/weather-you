@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -211,29 +212,29 @@ fun expressiveConditionPalette(
  */
 object WeatherYouExpressiveTokens {
     // Default Brand Seed: Atmospheric Cerulean + Sunlit Amber
-    val SkyPrimaryLight = Color(0xFF24589C)
+    val SkyPrimaryLight = Color(0xFF005DB5)
     val SkyOnPrimaryLight = Color(0xFFFFFFFF)
     val SkyPrimaryContainerLight = Color(0xFFD6E4FF)
     val SkyOnPrimaryContainerLight = Color(0xFF001C3F)
     val SolarTertiaryLight = Color(0xFFC87D14)
     val SolarTertiaryContainerLight = Color(0xFFFFE0B2)
-    val CloudPaperLight = Color(0xFFF5F7FA)
+    val CloudPaperLight = Color(0xFFF4F7FF)
     val AlabasterSurfaceLight = Color(0xFFFFFFFF)
     val MistContainerLight = Color(0xFFE5ECF6)
-    val DeepInkLight = Color(0xFF141923)
-    val SlateMutedLight = Color(0xFF525D70)
+    val DeepInkLight = Color(0xFF0F1B2E)
+    val SlateMutedLight = Color(0xFF3D4D66)
 
-    val SkyPrimaryDark = Color(0xFF9FC3F8)
-    val SkyOnPrimaryDark = Color(0xFF062C5B)
-    val SkyPrimaryContainerDark = Color(0xFF1A4378)
+    val SkyPrimaryDark = Color(0xFF8FBBFF)
+    val SkyOnPrimaryDark = Color(0xFF00285A)
+    val SkyPrimaryContainerDark = Color(0xFF00468B)
     val SkyOnPrimaryContainerDark = Color(0xFFD6E4FF)
     val SolarTertiaryDark = Color(0xFFF4B852)
     val SolarTertiaryContainerDark = Color(0xFF5C3B00)
-    val ObservatorySlateDark = Color(0xFF11151E)
+    val ObservatorySlateDark = Color(0xFF0B1220)
     val NightSurfaceDark = Color(0xFF1A202D)
     val ElevatedDuskDark = Color(0xFF25324B)
     val CrispMistDark = Color(0xFFEDF1F7)
-    val CoolMutedDark = Color(0xFF95A2BA)
+    val CoolMutedDark = Color(0xFFA9BBD9)
 
     // Translucent frosted card fills when Weather Animations are active
     val SkyGlassContainer = Color(0x6B0D1829) // rgba(13, 24, 41, 0.42)
@@ -245,6 +246,7 @@ object WeatherYouExpressiveTokens {
     val SkyTrack = Color(0x2EFFFFFF)
     val SolarAmber = Color(0xFFF4B852)
     val RainBlue = Color(0xFF67C3F3)
+    val RainBlueOnLight = Color(0xFF0062A1)
 
     // Expressive Shape Scale
     val CardShape = RoundedCornerShape(28.dp)
@@ -317,7 +319,15 @@ object WeatherYouExpressiveTokens {
         onSurface = DeepInkLight,
         surfaceVariant = MistContainerLight,
         onSurfaceVariant = SlateMutedLight,
-        outline = Color(0xFFCBD5E1),
+        outline = Color(0xFF5F7393),
+        outlineVariant = Color(0xFFB7C8E6),
+        surfaceBright = CloudPaperLight,
+        surfaceDim = Color(0xFFCBD9F0),
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFE9F0FF),
+        surfaceContainer = Color(0xFFDCE8FF),
+        surfaceContainerHigh = Color(0xFFD0E0FF),
+        surfaceContainerHighest = Color(0xFFC5D8FC),
     )
 
     val ExpressiveDarkColorScheme = darkColorScheme(
@@ -339,7 +349,15 @@ object WeatherYouExpressiveTokens {
         onSurface = CrispMistDark,
         surfaceVariant = ElevatedDuskDark,
         onSurfaceVariant = CoolMutedDark,
-        outline = Color(0xFF334155),
+        outline = Color(0xFF7F93B5),
+        outlineVariant = Color(0xFF2E4568),
+        surfaceBright = Color(0xFF2A4068),
+        surfaceDim = ObservatorySlateDark,
+        surfaceContainerLowest = Color(0xFF070C17),
+        surfaceContainerLow = Color(0xFF0F1B31),
+        surfaceContainer = Color(0xFF142542),
+        surfaceContainerHigh = Color(0xFF1B2F52),
+        surfaceContainerHighest = Color(0xFF233A62),
     )
 
     @Composable
@@ -430,6 +448,48 @@ object WeatherYouExpressiveTokens {
             WeatherYouTheme.colorScheme.primary
         }
     }
+
+    /** Icons in the header of the forecast cards. */
+    @Composable
+    fun headerIconColor(): Color = if (isSkyBackdropActive()) {
+        mutedContentColor()
+    } else {
+        WeatherYouTheme.colorScheme.primary
+    }
+
+    /** Rain amounts and chances written or drawn on a card. */
+    @Composable
+    fun rainColor(): Color = if (isLightSurface()) RainBlueOnLight else RainBlue
+
+    /** Solid fill behind the selected hour. Deep in both modes, so white clouds stay visible on it. */
+    @Composable
+    fun selectedContainerColor(): Color = when {
+        isSkyBackdropActive() -> cardHighlightColor()
+        isDarkSurface() && hasDeepPrimaryContainer() -> WeatherYouTheme.colorScheme.primaryContainer
+        isDarkSurface() -> WeatherYouTheme.colorScheme.secondaryContainer
+        else -> WeatherYouTheme.colorScheme.primary
+    }
+
+    @Composable
+    fun selectedContentColor(): Color = when {
+        isSkyBackdropActive() -> primaryContentColor()
+        isDarkSurface() && hasDeepPrimaryContainer() -> WeatherYouTheme.colorScheme.onPrimaryContainer
+        isDarkSurface() -> WeatherYouTheme.colorScheme.onSecondaryContainer
+        else -> WeatherYouTheme.colorScheme.onPrimary
+    }
+
+    /** Some themes, like Mosque, have a bright primary container in dark mode. White clouds vanish on those. */
+    @Composable
+    private fun hasDeepPrimaryContainer(): Boolean =
+        WeatherYouTheme.colorScheme.primaryContainer.luminance() < 0.3f
+
+    /** Plain light cards, where the pale rain, wind and sun colours need darker versions. */
+    @Composable
+    internal fun isLightSurface(): Boolean = !isSkyBackdropActive() && !isDarkSurface()
+
+    /** Read from the colours themselves, because TV treats the system theme as dark. */
+    @Composable
+    internal fun isDarkSurface(): Boolean = WeatherYouTheme.colorScheme.background.luminance() < 0.5f
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable

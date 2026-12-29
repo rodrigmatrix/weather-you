@@ -117,7 +117,7 @@ internal fun WeatherMapCard(location: WeatherLocation) {
                 Icon(
                     layer.icon,
                     contentDescription = null,
-                    tint = WeatherYouExpressiveTokens.mutedContentColor(),
+                    tint = WeatherYouExpressiveTokens.headerIconColor(),
                     modifier = Modifier.size(15.dp),
                 )
             },

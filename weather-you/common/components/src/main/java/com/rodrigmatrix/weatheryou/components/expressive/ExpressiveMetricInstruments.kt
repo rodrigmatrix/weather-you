@@ -69,7 +69,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import com.rodrigmatrix.weatheryou.components.airquality.level
+import com.rodrigmatrix.weatheryou.components.theme.ExpressiveMetric
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.expressiveMetricColors
 import com.rodrigmatrix.weatheryou.core.extensions.distanceString
 import com.rodrigmatrix.weatheryou.core.extensions.getHourWithMinutesString
 import com.rodrigmatrix.weatheryou.core.extensions.percentageString
@@ -103,9 +105,10 @@ fun ExpressiveUvIndexCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
-    val trackColor = WeatherYouExpressiveTokens.trackColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.UvIndex)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
+    val trackColor = colors.track
     val targetFraction = (uvIndex / 11.0).toFloat().coerceIn(0.05f, 1f)
     var animated by remember(uvIndex) { mutableStateOf(false) }
     LaunchedEffect(uvIndex) {
@@ -127,15 +130,18 @@ fun ExpressiveUvIndexCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.uv_index),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.WbSunny,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -173,7 +179,7 @@ fun ExpressiveUvIndexCard(
                     style = stroke,
                 )
                 drawArc(
-                    color = WeatherYouExpressiveTokens.SolarAmber,
+                    color = colors.accent,
                     startAngle = 180f,
                     sweepAngle = 180f * sweepFraction,
                     useCenter = false,
@@ -195,10 +201,11 @@ fun ExpressiveWindCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
-    val trackColor = WeatherYouExpressiveTokens.trackColor()
-    val accentColor = WeatherYouExpressiveTokens.accentColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.Wind)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
+    val trackColor = colors.track
+    val accentColor = colors.accent
 
     var animated by remember(windDirection) { mutableStateOf(false) }
     LaunchedEffect(windDirection) {
@@ -214,15 +221,18 @@ fun ExpressiveWindCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.wind),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Air,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -298,9 +308,21 @@ fun ExpressiveSunriseSunsetCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
-    val trackColor = WeatherYouExpressiveTokens.trackColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.SunriseSunset)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
+    val trackColor = colors.track
+    // Pale yellows fade into the light card
+    val isLightSurface = WeatherYouExpressiveTokens.isLightSurface()
+    val sunriseColor = if (isLightSurface) Color(0xFFB8420F) else Color(0xFFFDBA74)
+    val noonColor = if (isLightSurface) Color(0xFFA65300) else Color(0xFFFACC15)
+    val sunsetColor = if (isLightSurface) Color(0xFFB8420F) else Color(0xFFF59E0B)
+    val nightDotColor = if (isLightSurface) Color(0xFF475569) else Color(0xFF94A3B8)
+    val nightCurveColor = if (WeatherYouExpressiveTokens.isSkyBackdropActive()) {
+        Color(0xFF64748B).copy(alpha = 0.80f)
+    } else {
+        nightDotColor
+    }
 
     val millisPerDay = 86_400_000f
     val sunriseFrac = remember(sunrise) {
@@ -344,15 +366,18 @@ fun ExpressiveSunriseSunsetCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.sunset),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.WbTwilight,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -415,9 +440,9 @@ fun ExpressiveSunriseSunsetCard(
                     path = wavePath,
                     brush = Brush.horizontalGradient(
                         colors = listOf(
-                            Color(0xFFFDBA74),
-                            Color(0xFFFACC15),
-                            Color(0xFFF59E0B),
+                            sunriseColor,
+                            noonColor,
+                            sunsetColor,
                         ),
                         startX = sunriseX,
                         endX = sunsetX,
@@ -441,7 +466,7 @@ fun ExpressiveSunriseSunsetCard(
                 )
                 drawPath(
                     path = wavePath,
-                    color = Color(0xFF64748B).copy(alpha = 0.80f),
+                    color = nightCurveColor,
                     style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
@@ -454,12 +479,12 @@ fun ExpressiveSunriseSunsetCard(
                 strokeWidth = 1.dp.toPx(),
             )
             drawCircle(
-                color = Color(0xFFFDBA74),
+                color = sunriseColor,
                 radius = 2.dp.toPx(),
                 center = Offset(sunriseX, horizonY),
             )
             drawCircle(
-                color = Color(0xFFF59E0B),
+                color = sunsetColor,
                 radius = 2.dp.toPx(),
                 center = Offset(sunsetX, horizonY),
             )
@@ -490,7 +515,7 @@ fun ExpressiveSunriseSunsetCard(
                     center = sunCenter,
                 )
                 drawCircle(
-                    color = Color(0xFFF59E0B),
+                    color = sunsetColor,
                     radius = 4.dp.toPx(),
                     center = sunCenter,
                     style = Stroke(width = 1.2.dp.toPx()),
@@ -509,7 +534,7 @@ fun ExpressiveSunriseSunsetCard(
                     center = sunCenter,
                 )
                 drawCircle(
-                    color = Color(0xFF94A3B8),
+                    color = nightDotColor,
                     radius = 3.2.dp.toPx(),
                     center = sunCenter,
                 )
@@ -533,9 +558,10 @@ fun ExpressiveHumidityCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
-    val trackColor = WeatherYouExpressiveTokens.trackColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.Humidity)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
+    val trackColor = colors.track
     var animated by remember(humidity) { mutableStateOf(false) }
     LaunchedEffect(humidity) {
         delay(180L)
@@ -549,15 +575,18 @@ fun ExpressiveHumidityCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.humidity),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.WaterDrop,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -581,7 +610,7 @@ fun ExpressiveHumidityCard(
                     .fillMaxWidth(fill)
                     .height(6.dp)
                     .clip(CircleShape)
-                    .background(WeatherYouExpressiveTokens.RainBlue),
+                    .background(colors.accent),
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -601,8 +630,9 @@ fun ExpressivePressureCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.Pressure)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
     val trendLabel = when (trend) {
         PressureTrend.Rising -> stringResource(DomainR.string.pressure_rising)
         PressureTrend.Falling -> stringResource(DomainR.string.pressure_falling)
@@ -611,15 +641,18 @@ fun ExpressivePressureCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.pressure),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Speed,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -647,20 +680,24 @@ fun ExpressiveVisibilityCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.Visibility)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.visibility),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Visibility,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -688,8 +725,9 @@ fun ExpressiveFeelsLikeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.FeelsLike)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
     val delta = (feelsLike - actual).roundToInt()
     val note = when {
         delta >= 2 -> stringResource(DomainR.string.feels_like_warmer_desc)
@@ -699,15 +737,18 @@ fun ExpressiveFeelsLikeCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.feels_like),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Thermostat,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -736,20 +777,24 @@ fun ExpressivePrecipitationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.Precipitation)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier.height(138.dp),
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.precipitation),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.WaterDrop,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -783,10 +828,11 @@ fun ExpressiveCloudCoverCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
-    val trackColor = WeatherYouExpressiveTokens.trackColor()
-    val accentColor = WeatherYouExpressiveTokens.accentColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.CloudCover)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
+    val trackColor = colors.track
+    val accentColor = colors.accent
     val hasAltitudeLayers = cloudCoverLow > 0.0 || cloudCoverMid > 0.0 || cloudCoverHigh > 0.0
 
     var animated by remember(cloudCover, cloudCoverLow, cloudCoverMid, cloudCoverHigh) {
@@ -797,14 +843,20 @@ fun ExpressiveCloudCoverCard(
         animated = true
     }
 
-    ExpressiveWeatherCard(onClick = onClick, modifier = modifier) {
+    ExpressiveWeatherCard(
+        onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
+        modifier = modifier,
+    ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.cloud_cover),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Cloud,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -830,6 +882,7 @@ fun ExpressiveCloudCoverCard(
                 primaryColor = primaryColor,
                 mutedColor = mutedColor,
                 trackColor = trackColor,
+                barColor = colors.accent,
             )
         } else {
             val fill by animateFloatAsState(
@@ -849,7 +902,7 @@ fun ExpressiveCloudCoverCard(
                         .fillMaxWidth(fill)
                         .height(8.dp)
                         .clip(CircleShape)
-                        .background(WeatherYouExpressiveTokens.RainBlue),
+                        .background(colors.accent),
                 )
             }
         }
@@ -866,6 +919,7 @@ fun ExpressiveCloudLayers(
     mutedColor: Color,
     trackColor: Color,
     modifier: Modifier = Modifier,
+    barColor: Color? = null,
 ) {
     var animated by remember(low, mid, high) { mutableStateOf(false) }
     LaunchedEffect(low, mid, high) {
@@ -874,9 +928,9 @@ fun ExpressiveCloudLayers(
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         listOf(
-            Triple(DomainR.string.cloud_layer_high, high, Color(0xFFBAE6FD)),
-            Triple(DomainR.string.cloud_layer_mid, mid, Color(0xFF93C5FD)),
-            Triple(DomainR.string.cloud_layer_low, low, WeatherYouExpressiveTokens.RainBlue),
+            Triple(DomainR.string.cloud_layer_high, high, barColor?.copy(alpha = 0.55f) ?: Color(0xFFBAE6FD)),
+            Triple(DomainR.string.cloud_layer_mid, mid, barColor?.copy(alpha = 0.78f) ?: Color(0xFF93C5FD)),
+            Triple(DomainR.string.cloud_layer_low, low, barColor ?: WeatherYouExpressiveTokens.RainBlue),
         ).forEach { (label, percentage, barColor) ->
             ExpressiveCloudLayerRow(
                 label = stringResource(label),
@@ -960,8 +1014,9 @@ fun ExpressiveMoonCard(
     onClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
-    val mutedColor = WeatherYouExpressiveTokens.mutedContentColor()
+    val colors = expressiveMetricColors(ExpressiveMetric.Moon)
+    val primaryColor = colors.content
+    val mutedColor = colors.muted
     val phaseName = moonPhase.displayName()
     val illumination = moonPhase.illuminationPercent()
     val riseText = moonrise?.getHourWithMinutesString(context) ?: "—"
@@ -969,22 +1024,25 @@ fun ExpressiveMoonCard(
 
     ExpressiveWeatherCard(
         onClick = onClick,
+        containerColor = colors.container,
+        borderColor = colors.border,
         modifier = modifier,
     ) {
         ExpressiveSectionHeader(
             title = stringResource(DomainR.string.moon),
+            contentColor = primaryColor,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.NightsStay,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = colors.accent,
                     modifier = Modifier.size(16.dp),
                 )
             },
             trailingAction = {
                 Text(
                     text = "$illumination%",
-                    color = WeatherYouExpressiveTokens.accentColor(),
+                    color = colors.accent,
                     style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1163,7 +1221,7 @@ fun ExpressiveAirQualityCard(
                 Icon(
                     imageVector = Icons.Rounded.Air,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = WeatherYouExpressiveTokens.headerIconColor(),
                     modifier = Modifier.size(15.dp),
                 )
             },

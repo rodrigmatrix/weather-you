@@ -66,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -95,6 +96,7 @@ import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.extensions.toGradientList
 import com.rodrigmatrix.weatheryou.components.rememberedWhenFocused
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
+import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.extensions.convertSpeed
 import com.rodrigmatrix.weatheryou.core.extensions.getDayString
 import com.rodrigmatrix.weatheryou.core.extensions.getHourString
@@ -156,6 +158,7 @@ fun ExpressiveNextHourRainCard(
         }
     }
 
+    val rainColor = WeatherYouExpressiveTokens.rainColor()
     var animateBars by remember { mutableStateOf(false) }
     LaunchedEffect(buckets) { animateBars = true }
 
@@ -169,7 +172,7 @@ fun ExpressiveNextHourRainCard(
                 Icon(
                     imageVector = Icons.Rounded.WaterDrop,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = WeatherYouExpressiveTokens.headerIconColor(),
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -212,7 +215,7 @@ fun ExpressiveNextHourRainCard(
                         .fillMaxHeight(animatedFraction.coerceIn(0.10f, 1f))
                         .clip(CircleShape)
                         .background(
-                            WeatherYouExpressiveTokens.RainBlue.copy(
+                            rainColor.copy(
                                 alpha = if (targetFraction < 0.25f) 0.35f else 0.92f,
                             ),
                         ),
@@ -269,6 +272,11 @@ fun ExpressiveHourlyForecastCard(
     val accentColor = WeatherYouExpressiveTokens.accentColor()
     val highlightColor = WeatherYouExpressiveTokens.cardHighlightColor()
     val trackColor = WeatherYouExpressiveTokens.trackColor()
+    val selectedColor = WeatherYouExpressiveTokens.selectedContainerColor()
+    val selectedContentColor = WeatherYouExpressiveTokens.selectedContentColor()
+    val rainColor = WeatherYouExpressiveTokens.rainColor()
+    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
+    val isLightSurface = WeatherYouExpressiveTokens.isLightSurface()
 
     val hourlyListState = rememberLazyListState()
     // Keep the selected hour on screen, e.g. when a refresh resets the preview back to "Now"
@@ -351,7 +359,7 @@ fun ExpressiveHourlyForecastCard(
                                 Icon(
                                     imageVector = Icons.Rounded.Schedule,
                                     contentDescription = null,
-                                    tint = mutedColor,
+                                    tint = WeatherYouExpressiveTokens.headerIconColor(),
                                     modifier = Modifier.size(15.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
@@ -509,7 +517,7 @@ fun ExpressiveHourlyForecastCard(
                     val inset = stretch.coerceAtMost(3f) * 3.dp.toPx()
                     val pillHeight = size.height - inset * 2f
                     drawRoundRect(
-                        color = highlightColor,
+                        color = selectedColor,
                         topLeft = Offset(
                             x = if (layoutDirection == LayoutDirection.Rtl) size.width - start - pillWidth else start,
                             y = inset,
@@ -530,6 +538,15 @@ fun ExpressiveHourlyForecastCard(
                     label = "hourSlotScale_$index",
                 )
                 val slotShape = RoundedCornerShape(24.dp)
+                val slotContentColor by animateColorAsState(
+                    targetValue = if (isSelected) selectedContentColor else primaryColor,
+                    animationSpec = tween(220),
+                    label = "hourSlotContent_$index",
+                )
+                // The solid pill needs its own rain and track colours. Glass does not.
+                val isOnSolidPill = isSelected && !isSkyActive
+                val slotRainColor = if (isOnSolidPill) selectedContentColor else rainColor
+                val slotTrackColor = if (isOnSolidPill) selectedContentColor.copy(alpha = 0.16f) else trackColor
                 val pillBg = if (isSlotFocused && !isSelected) {
                     highlightColor.copy(alpha = 0.55f)
                 } else {
@@ -560,10 +577,10 @@ fun ExpressiveHourlyForecastCard(
                             }
                         }
                         .then(
-                            if (isSlotFocused) {
-                                Modifier.border(2.dp, accentColor.copy(alpha = 0.92f), slotShape)
-                            } else {
-                                Modifier
+                            when {
+                                !isSlotFocused -> Modifier
+                                isOnSolidPill -> Modifier.insetFocusRing(selectedContentColor)
+                                else -> Modifier.border(2.dp, accentColor.copy(alpha = 0.92f), slotShape)
                             },
                         )
                         .clickable(
@@ -574,7 +591,7 @@ fun ExpressiveHourlyForecastCard(
                 ) {
                     Text(
                         text = if (index == 0) stringResource(DomainR.string.now) else hour.dateTime.getHourString(context),
-                        color = if (isSelected) primaryColor else mutedColor,
+                        color = if (isSelected) slotContentColor else mutedColor,
                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -608,11 +625,12 @@ fun ExpressiveHourlyForecastCard(
                                         weatherCondition = hour.weatherCondition,
                                         isDaylight = hour.isDaylight,
                                         alwaysStatic = alwaysStaticIcons,
+                                        onSky = isSkyActive || isSelected,
                                         modifier = Modifier.size(34.dp),
                                     )
                                     Text(
                                         text = hour.temperature.temperatureString(),
-                                        color = primaryColor,
+                                        color = slotContentColor,
                                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
@@ -621,7 +639,7 @@ fun ExpressiveHourlyForecastCard(
                                     if (hour.precipitationProbability >= 20.0) {
                                         Text(
                                             text = hour.precipitationProbability.percentageString(),
-                                            color = WeatherYouExpressiveTokens.RainBlue,
+                                            color = slotRainColor,
                                             style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(fontSize = 10.sp),
                                         )
                                     }
@@ -650,7 +668,7 @@ fun ExpressiveHourlyForecastCard(
                                             .width(14.dp)
                                             .height(38.dp)
                                             .clip(CircleShape)
-                                            .background(trackColor),
+                                            .background(slotTrackColor),
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -660,9 +678,9 @@ fun ExpressiveHourlyForecastCard(
                                                 .background(
                                                     Brush.verticalGradient(
                                                         colors = if (probFrac > 0.05f) {
-                                                            listOf(Color(0xFF38BDF8), Color(0xFF60A5FA))
+                                                            listOf(slotRainColor, if (isOnSolidPill) slotRainColor else slotRainColor.copy(alpha = 0.82f))
                                                         } else {
-                                                            listOf(Color(0x4438BDF8), Color(0x2238BDF8))
+                                                            listOf(slotRainColor.copy(alpha = 0.27f), slotRainColor.copy(alpha = 0.13f))
                                                         },
                                                     ),
                                                 ),
@@ -671,7 +689,9 @@ fun ExpressiveHourlyForecastCard(
                                     Text(
                                         text = hour.precipitationProbability.percentageString(),
                                         color = if (hour.precipitationProbability >= 20.0) {
-                                            WeatherYouExpressiveTokens.RainBlue
+                                            slotRainColor
+                                        } else if (isOnSolidPill) {
+                                            selectedContentColor
                                         } else {
                                             mutedColor
                                         },
@@ -685,7 +705,11 @@ fun ExpressiveHourlyForecastCard(
 
                             ExpressiveForecastLens.Wind -> {
                                 val windFrac = (hour.windSpeed / maxWind).toFloat().coerceIn(0.12f, 1f)
-                                val windColor = windSpeedColor(hour.windSpeed)
+                                val windColor = if (isOnSolidPill) {
+                                    selectedContentColor
+                                } else {
+                                    windSpeedColor(hour.windSpeed, isLightSurface)
+                                }
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -700,7 +724,7 @@ fun ExpressiveHourlyForecastCard(
                                     )
                                     Text(
                                         text = hour.windSpeed.speedString(),
-                                        color = primaryColor,
+                                        color = slotContentColor,
                                         style = WeatherYouExpressiveTokens.TelemetryMonoStyle.copy(
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
@@ -712,7 +736,7 @@ fun ExpressiveHourlyForecastCard(
                                             .width(34.dp)
                                             .height(5.dp)
                                             .clip(CircleShape)
-                                            .background(trackColor),
+                                            .background(slotTrackColor),
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -745,6 +769,8 @@ private fun ExpressiveForecastLensSwitcher(
     val haptic = LocalHapticFeedback.current
     val primaryColor = WeatherYouExpressiveTokens.primaryContentColor()
     val accentColor = WeatherYouExpressiveTokens.accentColor()
+    val isSkyActive = WeatherYouExpressiveTokens.isSkyBackdropActive()
+    val onPrimaryColor = WeatherYouTheme.colorScheme.onPrimary
     val pressGroup = rememberExpressivePressGroupState()
     val lensCount = ExpressiveForecastLens.entries.size
     val pressExpand = 12.dp
@@ -814,7 +840,11 @@ private fun ExpressiveForecastLensSwitcher(
                     label = "lensFocusScale_${lens.name}",
                 )
                 val tint by animateColorAsState(
-                    targetValue = if (isSelected) Color(0xFF0E1726) else primaryColor.copy(alpha = 0.72f),
+                    targetValue = when {
+                        isSelected && lens == ExpressiveForecastLens.Conditions && !isSkyActive -> onPrimaryColor
+                        isSelected -> Color(0xFF0E1726)
+                        else -> primaryColor.copy(alpha = 0.72f)
+                    },
                     animationSpec = tween(220),
                     label = "lensTint_${lens.name}",
                 )
@@ -842,7 +872,12 @@ private fun ExpressiveForecastLensSwitcher(
                         .clip(CircleShape)
                         .then(
                             if (isLensFocused) {
-                                Modifier.border(2.dp, accentColor.copy(alpha = 0.92f), CircleShape)
+                                Modifier.border(
+                                    2.dp,
+                                    // The thumb behind a selected lens can have the accent colour
+                                    if (isSelected) tint else accentColor.copy(alpha = 0.92f),
+                                    CircleShape,
+                                )
                             } else {
                                 Modifier
                             },
@@ -900,6 +935,8 @@ fun ExpressiveTenDayForecastCard(
     val accentColor = WeatherYouExpressiveTokens.accentColor()
     val highlightColor = WeatherYouExpressiveTokens.cardHighlightColor()
     val trackColor = WeatherYouExpressiveTokens.trackColor()
+    val rainColor = WeatherYouExpressiveTokens.rainColor()
+    val isLightSurface = WeatherYouExpressiveTokens.isLightSurface()
     val weekSpan = (maxWeekTemperature - minWeekTemperature).takeIf { it > 0.1 } ?: 1.0
     val maxWeekWind = remember(futureDaysList) {
         futureDaysList.maxOfOrNull { maxOf(it.windSpeedMax, it.windSpeed) }?.coerceAtLeast(20.0) ?: 35.0
@@ -914,7 +951,7 @@ fun ExpressiveTenDayForecastCard(
                 Icon(
                     imageVector = Icons.Rounded.CalendarMonth,
                     contentDescription = null,
-                    tint = mutedColor,
+                    tint = WeatherYouExpressiveTokens.headerIconColor(),
                     modifier = Modifier.size(15.dp),
                 )
             },
@@ -1127,7 +1164,7 @@ fun ExpressiveTenDayForecastCard(
                                                                 .fillMaxWidth()
                                                                 .fillMaxHeight(frac.coerceAtLeast(0.16f))
                                                                 .clip(pillShape)
-                                                                .background(Color(0xFF38BDF8)),
+                                                                .background(rainColor),
                                                         )
                                                     }
                                                 }
@@ -1147,7 +1184,7 @@ fun ExpressiveTenDayForecastCard(
                                         imageVector = Icons.Rounded.WaterDrop,
                                         contentDescription = null,
                                         tint = if (day.precipitationProbability >= 20.0) {
-                                            WeatherYouExpressiveTokens.RainBlue
+                                            rainColor
                                         } else {
                                             mutedColor.copy(alpha = 0.5f)
                                         },
@@ -1189,7 +1226,7 @@ fun ExpressiveTenDayForecastCard(
                                     (windSeries.maxOrNull() ?: day.windSpeedMax.toFloat()).toDouble(),
                                     minWindRaw + 2.0,
                                 )
-                                val peakColor = windSpeedColor(maxWindRaw)
+                                val peakColor = windSpeedColor(maxWindRaw, isLightSurface)
                                 val minWindText = minWindRaw.convertSpeed(windUnit)
                                 val maxWindText = maxWindRaw.speedString(windUnit)
 
@@ -1261,11 +1298,24 @@ fun ExpressiveTenDayForecastCard(
     }
 }
 
-private fun windSpeedColor(speed: Double): Color = when {
-    speed >= 40.0 -> Color(0xFFFB923C)
-    speed >= 24.0 -> Color(0xFFFACC15)
-    speed >= 12.0 -> Color(0xFF2DD4BF)
-    else -> Color(0xFF34D399)
+/** Focus ring inside a solid pill. On its edge the ring would blend into a pale card. */
+private fun Modifier.insetFocusRing(color: Color) = drawWithContent {
+    drawContent()
+    val inset = 4.dp.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - inset * 2f, size.height - inset * 2f),
+        cornerRadius = CornerRadius(20.dp.toPx()),
+        style = Stroke(width = 2.dp.toPx()),
+    )
+}
+
+private fun windSpeedColor(speed: Double, onLight: Boolean): Color = when {
+    speed >= 40.0 -> if (onLight) Color(0xFFB93A0A) else Color(0xFFFB923C)
+    speed >= 24.0 -> if (onLight) Color(0xFF8A5A00) else Color(0xFFFACC15)
+    speed >= 12.0 -> if (onLight) Color(0xFF0B6B78) else Color(0xFF2DD4BF)
+    else -> if (onLight) Color(0xFF04724F) else Color(0xFF34D399)
 }
 
 /** Apple Weather sends the next hour as an English code. */

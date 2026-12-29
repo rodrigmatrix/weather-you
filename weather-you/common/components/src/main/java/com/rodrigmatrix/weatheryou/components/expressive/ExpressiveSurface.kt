@@ -299,6 +299,7 @@ fun ExpressiveSectionHeader(
     modifier: Modifier = Modifier,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingAction: (@Composable () -> Unit)? = null,
+    contentColor: Color = WeatherYouExpressiveTokens.primaryContentColor(),
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -310,7 +311,7 @@ fun ExpressiveSectionHeader(
         }
         Text(
             text = title,
-            color = WeatherYouExpressiveTokens.primaryContentColor().copy(alpha = 0.88f),
+            color = contentColor.copy(alpha = 0.88f),
             style = WeatherYouExpressiveTokens.SectionTitleStyle,
             modifier = Modifier.weight(1f),
         )
