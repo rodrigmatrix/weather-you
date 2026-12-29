@@ -15,7 +15,7 @@ Use this when a request has two or more independent tasks. A single small fix st
 
 **Main thread** (the one the user talks to, working in the main checkout): plans, delegates, integrates, changes version codes and publishes.
 
-**Workers**: up to 3, each started with T3 `delegate_task`, `target.model` `claude-opus-5-6`, `isolation: "worktree"`. Default split:
+**Workers**: up to 3, each started with T3 `delegate_task`, `target.model` `claude-opus-5-6`, `target.options` `{"effort": "medium"}`, `isolation: "worktree"`. Default split:
 
 | Worker | Owns | Emulators |
 |---|---|---|
@@ -31,7 +31,7 @@ The split can follow the tasks instead, as long as two workers never edit the sa
 
 **Each worker** builds, tests on its own emulator, saves screenshots, commits on its own branch and reports the commit hash. Workers never push, merge, change version codes or publish.
 
-**Review**: a fresh Claude Opus 5.6 agent that did not write the change reviews each one. Fix its findings before integrating.
+**Review**: a fresh Claude Opus 5.6 agent at medium effort that did not write the change reviews each one. Fix its findings before integrating.
 
 **Integration**: the main thread brings in one worker commit at a time, builds every affected app once with everything combined, then does the store step below. Remove a finished worktree only after its commit is integrated.
 
