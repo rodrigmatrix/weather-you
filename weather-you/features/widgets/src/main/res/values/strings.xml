@@ -27,6 +27,7 @@
     <string name="widget_look_sky">Sky</string>
     <string name="widget_look_wallpaper">Wallpaper</string>
     <string name="widget_city">City</string>
+    <string name="widget_show_city">Show city name</string>
     <string name="widget_save">Save</string>
     <string name="widget_forecast_name">Forecast</string>
     <string name="widget_forecast_description">Weather now, the next hours and days. Shows more as you make it bigger</string>

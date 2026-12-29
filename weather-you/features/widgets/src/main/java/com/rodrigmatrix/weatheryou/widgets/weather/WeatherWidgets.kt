@@ -36,7 +36,7 @@ class ShapeWidget : WeatherGlanceWidget() {
 
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) =
-        ShapeContent(weather, look, WidgetShape.from(currentState<Preferences>()), onClick)
+        ShapeContent(weather, look, ShapeStyle.from(currentState<Preferences>()), onClick)
 }
 
 class TomorrowWidget : WeatherGlanceWidget() {
@@ -184,15 +184,15 @@ object WeatherWidgets {
         }
 
     /** Null for widgets that have no shape to choose. */
-    suspend fun getShape(context: Context, appWidgetId: Int): WidgetShape? {
+    suspend fun getShapeStyle(context: Context, appWidgetId: Int): ShapeStyle? {
         val provider = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider
         if (provider?.className != ShapeWidgetReceiver::class.java.name) return null
         val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
-        return WidgetShape.from(getAppWidgetState(context, PreferencesGlanceStateDefinition, id))
+        return ShapeStyle.from(getAppWidgetState(context, PreferencesGlanceStateDefinition, id))
     }
 
-    suspend fun setShape(context: Context, appWidgetId: Int, shape: WidgetShape) {
+    suspend fun setShapeStyle(context: Context, appWidgetId: Int, style: ShapeStyle) {
         val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
-        updateAppWidgetState(context, id) { it[WidgetShape.Key] = shape.name }
+        updateAppWidgetState(context, id) { style.save(it) }
     }
 }

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalGlanceRemoteViewsApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalGlanceRemoteViewsApi::class)
 
 package com.rodrigmatrix.weatheryou.widgets.weather
 
@@ -15,8 +15,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +65,7 @@ fun WidgetPreview(
     weather: WeatherLocation,
     look: WidgetLook,
     /** Null when the widget has no shape to choose. */
-    shape: WidgetShape?,
+    shapeStyle: ShapeStyle?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -77,7 +75,7 @@ fun WidgetPreview(
     val glance = remember { GlanceRemoteViews() }
     var views by remember { mutableStateOf<RemoteViews?>(null) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val size = if (shape != null) {
+        val size = if (shapeStyle != null) {
             min(min(maxWidth, maxHeight), LargestShape).let { DpSize(it, it) }
         } else {
             DpSize(
@@ -85,14 +83,14 @@ fun WidgetPreview(
                 placedSize.height.coerceIn(SmallestSide, maxHeight.coerceAtLeast(SmallestSide)),
             )
         }
-        LaunchedEffect(size, weather, look, shape, settings) {
+        LaunchedEffect(size, weather, look, shapeStyle, settings) {
             views = glance.compose(context, size) {
                 CompositionLocalProvider(LocalWeatherYouAppSettings provides settings) {
-                    if (shape == null) {
+                    if (shapeStyle == null) {
                         widget.Preview(weather, look, action { })
                     } else {
                         CompositionLocalProvider(LocalWidgetColors provides WidgetColors.of(look, weather.isDaylight)) {
-                            GlanceTheme { ShapeContent(weather, look, shape, action { }, drawsShape = false) }
+                            GlanceTheme { ShapeContent(weather, look, shapeStyle, action { }, drawsShape = false) }
                         }
                     }
                 }
@@ -101,7 +99,7 @@ fun WidgetPreview(
         Box(
             Modifier
                 .size(size)
-                .then(if (shape == null) Modifier else Modifier.morphingShape(shape, look, weather)),
+                .then(if (shapeStyle == null) Modifier else Modifier.morphingShape(shapeStyle.shape, look, weather)),
         ) {
             AndroidView(
                 factory = ::PreviewFrame,
@@ -120,12 +118,12 @@ private fun Modifier.morphingShape(shape: WidgetShape, look: WidgetLook, weather
     val wallpaper = colorResource(R.color.widget_background)
     val colors = if (look == WidgetLook.Sky) weather.getGradientList() else listOf(wallpaper, wallpaper)
     var shown by remember { mutableStateOf(shape) }
-    var morph by remember { mutableStateOf(Morph(shape.outline, shape.outline)) }
+    var morph by remember { mutableStateOf(Morph(shape.polygon, shape.polygon)) }
     val progress = remember { Animatable(1f) }
     LaunchedEffect(shape) {
         if (shape == shown) return@LaunchedEffect
         progress.snapTo(0f)
-        morph = Morph(shown.outline, shape.outline)
+        morph = Morph(shown.polygon, shape.polygon)
         shown = shape
         progress.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 320f))
     }
@@ -134,9 +132,6 @@ private fun Modifier.morphingShape(shape: WidgetShape, look: WidgetLook, weather
         drawPath(path.asComposePath(), Brush.verticalGradient(colors))
     }
 }
-
-/** The scallops of the logo have no polygon of their own. This one is the closest. */
-private val WidgetShape.outline get() = polygon ?: MaterialShapes.Cookie9Sided
 
 private fun placedSize(context: Context, appWidgetId: Int): DpSize {
     val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)

@@ -7,10 +7,11 @@ import com.rodrigmatrix.weatheryou.domain.usecase.DeleteWidgetLocationUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetWidgetTemperatureUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.SetWidgetLocationUseCase
+import com.rodrigmatrix.weatheryou.widgets.weather.ShapeStyle
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
-import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -34,10 +35,8 @@ class CurrentWeatherWidgetConfigurationViewModel(
             getLocationsUseCase()
                 .flowOn(coroutineDispatcher)
                 .onStart { setState { it.copy(isLoading = true) } }
-                .catch {
-                    it
-                }
-                .combine(getWidgetTemperatureUseCase(widgetId)) { weatherLocationsList, savedWeather ->
+                .catch { emit(emptyList()) }
+                .combine(savedWeather(widgetId)) { weatherLocationsList, savedWeather ->
                     setState {
                         it.copy(
                             isLoading = false,
@@ -53,6 +52,14 @@ class CurrentWeatherWidgetConfigurationViewModel(
         }
     }
 
+    /**
+     * Every new widget opens this page, and without a saved city this can wait for the network or fail
+     * there. The cities do not wait for it.
+     */
+    private fun savedWeather(widgetId: String): Flow<WeatherLocation?> = getWidgetTemperatureUseCase(widgetId)
+        .onStart { emit(null) }
+        .catch { emit(null) }
+
     fun selectLocation(weatherLocation: WeatherLocation) {
         chosenLocation = weatherLocation
         setState { it.copy(selectedLocation = weatherLocation) }
@@ -60,7 +67,7 @@ class CurrentWeatherWidgetConfigurationViewModel(
 
     fun selectLook(look: WidgetLook) = setState { it.copy(look = look) }
 
-    fun selectShape(shape: WidgetShape?) = setState { it.copy(shape = shape) }
+    fun selectShapeStyle(style: ShapeStyle?) = setState { it.copy(shapeStyle = style) }
 
     fun save(widgetId: String) {
         val weatherLocation = viewState.value.selectedLocation

@@ -4,42 +4,83 @@ package com.rodrigmatrix.weatheryou.widgets.weather
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.graphics.shapes.RoundedPolygon
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.ShapeFit
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.shapeFit
 
 /**
- * The outline of the shape widget. Each widget on the home screen keeps its own choice.
- *
- * @property polygon the outline, or null for the scallops of the app logo
- * @property contentScale how much of the shape the text may use without touching its edge
- * @property contentShift where the middle of the open space is, as a share of the height
- * @property showsCity whether the shape is wide enough below the temperature for the city name
+ * The outline of the shape widget: every shape of the Material 3 Expressive library, in its order.
+ * The names are saved, so they must not change.
  */
-enum class WidgetShape(
-    internal val polygon: RoundedPolygon?,
-    internal val contentScale: Float = 1f,
-    internal val contentShift: Float = 0f,
-    internal val showsCity: Boolean = true,
-) {
-    Cookie(null),
+enum class WidgetShape(internal val polygon: RoundedPolygon) {
     Circle(MaterialShapes.Circle),
     Square(MaterialShapes.Square),
+    Slanted(MaterialShapes.Slanted),
+    Arch(MaterialShapes.Arch),
+    SemiCircle(MaterialShapes.SemiCircle),
+    Oval(MaterialShapes.Oval),
+    Pill(MaterialShapes.Pill),
+    Triangle(MaterialShapes.Triangle),
+    Arrow(MaterialShapes.Arrow),
+    Fan(MaterialShapes.Fan),
+    Diamond(MaterialShapes.Diamond),
+    ClamShell(MaterialShapes.ClamShell),
+    Pentagon(MaterialShapes.Pentagon),
+    Gem(MaterialShapes.Gem),
+    VerySunny(MaterialShapes.VerySunny),
+    Sunny(MaterialShapes.Sunny),
     Cookie4(MaterialShapes.Cookie4Sided),
     Cookie6(MaterialShapes.Cookie6Sided),
-    Clover4(MaterialShapes.Clover4Leaf, contentScale = 0.92f),
-    Clover8(MaterialShapes.Clover8Leaf, contentScale = 0.92f),
-    Sunny(MaterialShapes.Sunny, contentScale = 0.86f),
-    Flower(MaterialShapes.Flower, contentScale = 0.82f, showsCity = false),
-    Puffy(MaterialShapes.Puffy, contentScale = 0.86f, showsCity = false),
-    Pentagon(MaterialShapes.Pentagon, contentScale = 0.86f, contentShift = 0.03f),
-    Gem(MaterialShapes.Gem, contentScale = 0.88f),
-    Arch(MaterialShapes.Arch, contentScale = 0.95f, contentShift = 0.02f),
-    Heart(MaterialShapes.Heart, contentScale = 0.76f, contentShift = 0.03f, showsCity = false);
+    Cookie7(MaterialShapes.Cookie7Sided),
+
+    /** The shape of the app logo. */
+    Cookie(MaterialShapes.Cookie9Sided),
+    Cookie12(MaterialShapes.Cookie12Sided),
+    Clover4(MaterialShapes.Clover4Leaf),
+    Clover8(MaterialShapes.Clover8Leaf),
+    Burst(MaterialShapes.Burst),
+    SoftBurst(MaterialShapes.SoftBurst),
+    Boom(MaterialShapes.Boom),
+    SoftBoom(MaterialShapes.SoftBoom),
+    Flower(MaterialShapes.Flower),
+    Puffy(MaterialShapes.Puffy),
+    PuffyDiamond(MaterialShapes.PuffyDiamond),
+    Ghostish(MaterialShapes.Ghostish),
+    PixelCircle(MaterialShapes.PixelCircle),
+    PixelTriangle(MaterialShapes.PixelTriangle),
+    Bun(MaterialShapes.Bun),
+    Heart(MaterialShapes.Heart);
+
+    private val plainFit by lazy { shapeFit(polygon, showsCity = false) }
+    private val cityFit by lazy { shapeFit(polygon, showsCity = true) }
+
+    internal fun fit(showsCity: Boolean): ShapeFit = if (showsCity) cityFit else plainFit
+}
+
+/** What the shape widget lets people choose. Each widget on the home screen keeps its own choice. */
+data class ShapeStyle(
+    val shape: WidgetShape = WidgetShape.Cookie,
+    val showsCity: Boolean = false,
+) {
+    internal fun save(preferences: MutablePreferences) {
+        preferences[ShapeKey] = shape.name
+        preferences[CityKey] = showsCity
+    }
 
     companion object {
-        val Key = stringPreferencesKey("shape")
+        private val ShapeKey = stringPreferencesKey("shape")
+        private val CityKey = booleanPreferencesKey("shape_city")
 
-        fun from(preferences: Preferences): WidgetShape = entries.find { it.name == preferences[Key] } ?: Cookie
+        internal fun from(preferences: Preferences): ShapeStyle {
+            val default = ShapeStyle()
+            return ShapeStyle(
+                shape = WidgetShape.entries.find { it.name == preferences[ShapeKey] } ?: default.shape,
+                showsCity = preferences[CityKey] ?: default.showsCity,
+            )
+        }
     }
 }

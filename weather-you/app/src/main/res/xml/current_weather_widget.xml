@@ -15,6 +15,6 @@
     android:widgetCategory="home_screen"
     android:previewImage="@drawable/widget_preview_forecast"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:widgetFeatures="reconfigurable|configuration_optional|hide_from_picker"
+    android:widgetFeatures="reconfigurable|hide_from_picker"
     android:configure="com.rodrigmatrix.weatheryou.presentation.widget.CurrentWeatherWidgetConfigurationActivity"
     tools:targetApi="s" />

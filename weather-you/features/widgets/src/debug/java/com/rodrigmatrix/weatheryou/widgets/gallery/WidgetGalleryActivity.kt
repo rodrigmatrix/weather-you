@@ -5,6 +5,7 @@ package com.rodrigmatrix.weatheryou.widgets.gallery
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -17,6 +18,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.view.children
+import androidx.core.view.drawToBitmap
 import androidx.glance.GlanceTheme
 import androidx.glance.action.action
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
@@ -28,6 +31,7 @@ import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import com.rodrigmatrix.weatheryou.domain.model.PrecipitationType
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import com.rodrigmatrix.weatheryou.widgets.weather.ShapeStyle
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.ForecastContent
@@ -46,12 +50,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
  * Debug builds only: every widget at many sizes with made-up weather.
  * adb shell am start -n <package>/com.rodrigmatrix.weatheryou.widgets.gallery.WidgetGalleryActivity
  *   --es scene day|warm|cool --es look Sky|Wallpaper --es page forecast|small|extra|new|shapes
+ * Add --ez city true to write the city on the shapes.
+ * Page previews has the widgets of the widget picker. Add --ez export true to save each widget as an image.
  * Add --es pin Shape|Sun|Wind|Uv|Moon|Rain|Tomorrow to put the real widget on the home screen.
  */
 class WidgetGalleryActivity : Activity() {
@@ -66,6 +73,7 @@ class WidgetGalleryActivity : Activity() {
                 .requestPinAppWidget(ComponentName(this, "com.rodrigmatrix.weatheryou.widgets.weather.${widget}WidgetReceiver"), null, null)
         }
         val look = WidgetLook.valueOf(intent.getStringExtra("look") ?: "Sky")
+        val showsCity = intent.getBooleanExtra("city", false)
         val weather = scene(intent.getStringExtra("scene") ?: "day")
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -99,6 +107,13 @@ class WidgetGalleryActivity : Activity() {
                     all.chunked(2).map { pair -> pair.map { DpSize(176.dp, 76.dp) to it } } +
                     all.map { listOf(DpSize(330.dp, 130.dp) to it) }
             }
+            "previews" -> listOf(
+                listOf(DpSize(370.dp, 176.dp) to forecast),
+                listOf(DpSize(370.dp, 180.dp) to { RainContent(weather) }),
+                listOf(DpSize(370.dp, 180.dp) to { TomorrowContent(weather) }),
+                listOf(DpSize(176.dp, 176.dp) to { SunContent(weather) }, DpSize(176.dp, 176.dp) to { WindContent(weather) }),
+                listOf(DpSize(176.dp, 176.dp) to { UvContent(weather) }, DpSize(176.dp, 176.dp) to { MoonContent(weather) }),
+            )
             "shapes" -> emptyList()
             else -> listOf(
                 listOf(DpSize(370.dp, 176.dp) to forecast),
@@ -113,23 +128,33 @@ class WidgetGalleryActivity : Activity() {
                 column.addView(line)
                 row.forEach { (size, content) -> line.show(size, weather, look, content, hasBackground = true) }
             }
-            if (intent.getStringExtra("page") == "extra") {
+            if (intent.getStringExtra("page") in listOf("extra", "previews")) {
                 val line = LinearLayout(this@WidgetGalleryActivity)
                 column.addView(line)
-                listOf(176.dp, 90.dp).forEach { side -> line.showShape(side, weather, look, WidgetShape.Cookie) }
+                listOf(176.dp, 90.dp).forEach { side -> line.showShape(side, weather, look, ShapeStyle(showsCity = showsCity)) }
             }
             if (intent.getStringExtra("page") == "shapes") {
                 WidgetShape.entries.chunked(3).forEach { shapes ->
                     val line = LinearLayout(this@WidgetGalleryActivity).apply { gravity = Gravity.CENTER }
                     column.addView(line)
-                    shapes.forEach { line.showShape(120.dp, weather, look, it) }
+                    shapes.forEach { line.showShape(120.dp, weather, look, ShapeStyle(it, showsCity)) }
                 }
+            }
+            if (intent.getBooleanExtra("export", false)) column.post { column.export("${intent.getStringExtra("page")}-$look") }
+        }
+    }
+
+    private fun ViewGroup.export(name: String) {
+        val widgets = children.flatMap { (it as ViewGroup).children }
+        widgets.forEachIndexed { index, widget ->
+            File(getExternalFilesDir(null), "$name-$index.png").outputStream().use {
+                widget.drawToBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
     }
 
-    private suspend fun LinearLayout.showShape(side: Dp, weather: WeatherLocation, look: WidgetLook, shape: WidgetShape) =
-        show(DpSize(side, side), weather, look, { ShapeContent(weather, look, shape, action {}) }, hasBackground = false)
+    private suspend fun LinearLayout.showShape(side: Dp, weather: WeatherLocation, look: WidgetLook, style: ShapeStyle) =
+        show(DpSize(side, side), weather, look, { ShapeContent(weather, look, style, action {}) }, hasBackground = false)
 
     private suspend fun LinearLayout.show(
         size: DpSize,

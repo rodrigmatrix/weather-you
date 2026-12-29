@@ -26,14 +26,15 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.unit.ColorProvider
 import com.rodrigmatrix.weatheryou.components.extensions.getGradientList
+import com.rodrigmatrix.weatheryou.components.extensions.getStaticIcon
 import com.rodrigmatrix.weatheryou.core.extensions.percentageString
 import com.rodrigmatrix.weatheryou.core.extensions.temperatureString
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.model.TemperaturePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.widgets.R
+import com.rodrigmatrix.weatheryou.widgets.weather.ShapeStyle
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
-import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Headline
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.TomorrowTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Trend
@@ -124,21 +125,40 @@ internal fun RainContent(weather: WeatherLocation) {
     }
 }
 
-/** Icon, temperature and city in the chosen shape. */
+/** Icon and temperature in the chosen shape, with the city for people who want it. */
 @Composable
 internal fun ShapeContent(
     weather: WeatherLocation,
     look: WidgetLook,
-    shape: WidgetShape,
+    style: ShapeStyle,
     onClick: Action,
     /** False in the widget settings, which draw the outline themselves to animate it. */
     drawsShape: Boolean = true,
 ) {
+    val context = LocalContext.current
     val size = LocalSize.current
     val side = min(size.width, size.height)
-    val scale = side / 153.dp * shape.contentScale
-    val pixels = side.value.toPx(LocalContext.current.resources.displayMetrics.density).coerceAtMost(600)
+    val pixels = side.value.toPx(context.resources.displayMetrics.density).coerceAtMost(600)
     val colors = LocalWidgetColors.current
+    val shape = style.shape
+    val showsCity = style.showsCity && side >= 110.dp
+    val fit = shape.fit(showsCity)
+    val scale = side / 153.dp * fit.scale
+    val temperature = weather.currentWeather.temperatureString()
+    val temperatureSize = 40f * scale * if (temperature.length > SHORT_TEMPERATURE) 0.82f else 1f
+    val citySize = (12f * scale).coerceIn(10f, 18f)
+
+    // Icons and letters have uneven empty space around them. What people see goes in the middle, not the boxes.
+    val iconSize = 44.dp * scale
+    val icon = iconInk(context, weather.currentCondition.getStaticIcon(weather.isDaylight))
+    val fontScale = context.resources.configuration.fontScale
+    val temperatureLetters = textLine(textSize(temperatureSize).value * fontScale)
+    val cityLetters = textLine(textSize(citySize).value * fontScale)
+    val iconGap = side * (IconLine.bottom * fit.scale) - iconSize * (icon.bottom - icon.top)
+    val lastLine = if (showsCity) CityLine else TemperatureLine
+    // How far something [share] below the top of the content is from the middle of the shape.
+    fun down(share: Float) = side * (fit.y - 0.5f + (share - lastLine.bottom / 2) * fit.scale) - iconGap / 2
+    val right = side * (fit.x - 0.5f)
     Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(GlanceModifier.size(side).clickable(onClick), contentAlignment = Alignment.Center) {
             if (!drawsShape) {
@@ -153,22 +173,46 @@ internal fun ShapeContent(
                     modifier = GlanceModifier.fillMaxSize(),
                 )
             }
-            val shift = side * shape.contentShift * 2
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = GlanceModifier.padding(top = shift.coerceAtLeast(0.dp), bottom = (-shift).coerceAtLeast(0.dp)),
+            Box(
+                GlanceModifier.moved(
+                    right = right + iconSize * (0.5f - (icon.left + icon.right) / 2),
+                    down = down(IconLine.bottom) + iconSize * (0.5f - icon.bottom),
+                ),
             ) {
-                ConditionIcon(weather, 44.dp * scale)
-                WidgetText(weather.currentWeather.temperatureString(), 40f * scale)
-                if (side >= 110.dp && shape.showsCity) {
-                    Box(GlanceModifier.width(side * 0.58f), contentAlignment = Alignment.Center) {
-                        WidgetText(weather.shortName, (12f * scale).coerceIn(11f, 18f), color = colors.muted)
+                ConditionIcon(weather, iconSize)
+            }
+            WidgetText(
+                temperature,
+                temperatureSize,
+                GlanceModifier.moved(
+                    right = right + temperatureLetters.degreeWidth * DEGREE_OUTSIDE,
+                    down = down(TemperatureLine.bottom) + temperatureLetters.height / 2 - temperatureLetters.baseline,
+                ),
+            )
+            if (showsCity) {
+                Box(GlanceModifier.moved(right, down(CityLine.bottom) + cityLetters.height / 2 - cityLetters.baseline)) {
+                    Box(GlanceModifier.width(side * (CityLine.width * fit.scale + 0.04f)), contentAlignment = Alignment.Center) {
+                        WidgetText(weather.shortName, citySize, color = colors.muted)
                     }
                 }
             }
         }
     }
 }
+
+/** The degree sign is light, so the number looks centered when the sign hangs out a little. */
+private const val DEGREE_OUTSIDE = 0.2f
+
+/** "21°" and "-5°". Longer ones are drawn smaller. */
+private const val SHORT_TEMPERATURE = 3
+
+/** Moves something that is centered in its parent. */
+private fun GlanceModifier.moved(right: Dp, down: Dp) = padding(
+    start = (right * 2).coerceAtLeast(0.dp),
+    end = (right * -2).coerceAtLeast(0.dp),
+    top = (down * 2).coerceAtLeast(0.dp),
+    bottom = (down * -2).coerceAtLeast(0.dp),
+)
 
 /** Today's high next to tomorrow's. */
 @Composable
