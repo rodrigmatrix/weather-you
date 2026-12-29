@@ -550,6 +550,7 @@ fun ExpressiveWeatherLocationCard(
                     WeatherIcon(
                         weatherCondition = weatherLocation.currentCondition,
                         isDaylight = weatherLocation.isDaylight,
+                        onSky = true,
                         alwaysStatic = alwaysStaticIcon,
                         contentDescription = conditionText,
                         modifier = Modifier.size(54.dp),

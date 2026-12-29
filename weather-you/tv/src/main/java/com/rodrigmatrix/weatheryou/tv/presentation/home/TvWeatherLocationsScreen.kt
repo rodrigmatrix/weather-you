@@ -843,6 +843,7 @@ private fun TvExpressiveLocationCard(
                         WeatherIcon(
                             weatherCondition = weatherLocation.currentCondition,
                             isDaylight = weatherLocation.isDaylight,
+                            onSky = true,
                             contentDescription = conditionText,
                             modifier = Modifier.size(28.dp),
                         )
