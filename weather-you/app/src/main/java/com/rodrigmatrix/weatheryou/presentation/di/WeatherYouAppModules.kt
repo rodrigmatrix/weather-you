@@ -19,7 +19,7 @@ object WeatherYouAppModules {
         viewModel {
             CurrentWeatherWidgetConfigurationViewModel(
                 setWidgetLocationUseCase = get(),
-                getWidgetTemperatureUseCase = get(),
+                getWidgetCityUseCase = get(),
                 getLocationsUseCase = get(),
             )
         }

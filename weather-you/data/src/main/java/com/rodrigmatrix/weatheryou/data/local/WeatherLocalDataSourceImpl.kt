@@ -106,6 +106,12 @@ class WeatherLocalDataSourceImpl(
         }.flowOn(coroutineDispatcher)
     }
 
+    override fun saveDefaultWidgetLocation(location: WeatherWidgetLocationEntity): Flow<Unit> {
+        return flow {
+            emit(widgetDataDao.setDefaultWidgetData(location))
+        }
+    }
+
     override fun deleteWidgetLocation(widgetId: String): Flow<Unit> {
         return flow {
             widgetDataDao.deleteWidgetData(widgetId)

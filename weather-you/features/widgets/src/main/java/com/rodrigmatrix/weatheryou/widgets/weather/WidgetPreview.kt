@@ -50,6 +50,8 @@ import com.rodrigmatrix.weatheryou.widgets.weather.ui.LocalWidgetColors
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.ShapeContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.WidgetColors
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.fitted
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val SmallestSide = 110.dp
 private val DefaultSide = 160.dp
@@ -84,6 +86,8 @@ fun WidgetPreview(
             )
         }
         LaunchedEffect(size, weather, look, shapeStyle, settings) {
+            // Finding the best place in a new shape takes a moment, so the morph does not wait for it.
+            shapeStyle?.let { withContext(Dispatchers.Default) { it.shape.fit(it.showsCity) } }
             views = glance.compose(context, size) {
                 CompositionLocalProvider(LocalWeatherYouAppSettings provides settings) {
                     if (shapeStyle == null) {

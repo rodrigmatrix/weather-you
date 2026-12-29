@@ -17,6 +17,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.absolutePadding
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -149,11 +150,10 @@ internal fun ShapeContent(
     val citySize = (12f * scale).coerceIn(10f, 18f)
 
     // Icons and letters have uneven empty space around them. What people see goes in the middle, not the boxes.
-    val iconSize = 44.dp * scale
     val icon = iconInk(context, weather.currentCondition.getStaticIcon(weather.isDaylight))
-    val fontScale = context.resources.configuration.fontScale
-    val temperatureLetters = textLine(textSize(temperatureSize).value * fontScale)
-    val cityLetters = textLine(textSize(citySize).value * fontScale)
+    val iconSize = min(44.dp * scale, side * (IconLine.bottom * fit.scale / (icon.bottom - icon.top)))
+    val temperatureLetters = textLine(context, textSize(temperatureSize))
+    val cityLetters = textLine(context, textSize(citySize))
     val iconGap = side * (IconLine.bottom * fit.scale) - iconSize * (icon.bottom - icon.top)
     val lastLine = if (showsCity) CityLine else TemperatureLine
     // How far something [share] below the top of the content is from the middle of the shape.
@@ -191,7 +191,7 @@ internal fun ShapeContent(
             )
             if (showsCity) {
                 Box(GlanceModifier.moved(right, down(CityLine.bottom) + cityLetters.height / 2 - cityLetters.baseline)) {
-                    Box(GlanceModifier.width(side * (CityLine.width * fit.scale + 0.04f)), contentAlignment = Alignment.Center) {
+                    Box(GlanceModifier.width(side * (CityLine.width * fit.scale + 0.04f).coerceAtLeast(SHORTEST_CITY)), contentAlignment = Alignment.Center) {
                         WidgetText(weather.shortName, citySize, color = colors.muted)
                     }
                 }
@@ -200,16 +200,19 @@ internal fun ShapeContent(
     }
 }
 
+/** Keeps short names whole in shapes with little room, where the text cannot get any smaller. */
+private const val SHORTEST_CITY = 0.42f
+
 /** The degree sign is light, so the number looks centered when the sign hangs out a little. */
 private const val DEGREE_OUTSIDE = 0.2f
 
 /** "21°" and "-5°". Longer ones are drawn smaller. */
 private const val SHORT_TEMPERATURE = 3
 
-/** Moves something that is centered in its parent. */
-private fun GlanceModifier.moved(right: Dp, down: Dp) = padding(
-    start = (right * 2).coerceAtLeast(0.dp),
-    end = (right * -2).coerceAtLeast(0.dp),
+/** Moves something that is centered in its parent. Shapes do not flip in Arabic, so this does not either. */
+private fun GlanceModifier.moved(right: Dp, down: Dp) = absolutePadding(
+    left = (right * 2).coerceAtLeast(0.dp),
+    right = (right * -2).coerceAtLeast(0.dp),
     top = (down * 2).coerceAtLeast(0.dp),
     bottom = (down * -2).coerceAtLeast(0.dp),
 )

@@ -147,7 +147,7 @@ fun CurrentWeatherWidgetConfigurationScreen(
         onConfigurationCancelled()
     }
     LaunchedEffect(Unit) {
-        viewModel.getLocations(widgetId)
+        if (!viewModel.start(widgetId)) return@LaunchedEffect
         runCatching { WeatherWidgets.getLook(context, widgetId.toInt()) }.onSuccess(viewModel::selectLook)
         runCatching { WeatherWidgets.getShapeStyle(context, widgetId.toInt()) }.onSuccess(viewModel::selectShapeStyle)
     }

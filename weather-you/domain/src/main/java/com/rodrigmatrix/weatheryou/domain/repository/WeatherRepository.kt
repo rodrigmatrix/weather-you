@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.domain.repository
 
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import com.rodrigmatrix.weatheryou.domain.model.WidgetCity
 import kotlinx.coroutines.flow.Flow
 
 interface WeatherRepository {
@@ -42,6 +43,9 @@ interface WeatherRepository {
     fun deleteWidgetWeather(widgetId: String): Flow<Unit>
 
     fun getWidgetWeather(widgetId: String): Flow<WeatherLocation?>
+
+    /** The city chosen for a widget, without loading its weather. Null when nobody chose one yet. */
+    fun getWidgetCity(widgetId: String): Flow<WidgetCity?>
 
     fun getWidgetLocationsSize(): Flow<Int>
 }

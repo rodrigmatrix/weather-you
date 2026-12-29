@@ -18,12 +18,13 @@ internal data class ShapeFit(val scale: Float, val x: Float, val y: Float)
  * What people see of one line, without the empty space around letters. Shares of the side at scale 1.
  *
  * @property bottom the line that letters stand on
+ * @property tail how far letters like g reach below it
  */
-internal class ShapeLine(val top: Float, val bottom: Float, val width: Float)
+internal class ShapeLine(val top: Float, val bottom: Float, val width: Float, val tail: Float = 0f)
 
 internal val IconLine = ShapeLine(top = 0f, bottom = 0.23f, width = 0.27f)
 internal val TemperatureLine = ShapeLine(top = 0.29f, bottom = 0.48f, width = 0.42f)
-internal val CityLine = ShapeLine(top = 0.55f, bottom = 0.61f, width = 0.46f)
+internal val CityLine = ShapeLine(top = 0.55f, bottom = 0.61f, width = 0.46f, tail = 0.02f)
 
 private val PlainLines = listOf(IconLine, TemperatureLine)
 private val CityLines = PlainLines + CityLine
@@ -49,7 +50,7 @@ internal fun shapeFit(polygon: RoundedPolygon, showsCity: Boolean): ShapeFit {
 
     fun fits(scale: Float, x: Float, y: Float): Boolean = lines.all { line ->
         val top = y + (line.top - height / 2) * scale - MARGIN
-        val bottom = y + (line.bottom - height / 2) * scale + MARGIN
+        val bottom = y + (line.bottom + line.tail - height / 2) * scale + MARGIN
         val half = line.width / 2 * scale + MARGIN
         (0..4).all { step -> filled.contains(x - half, x + half, top + (bottom - top) * step / 4) }
     }

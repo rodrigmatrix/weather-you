@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.util.TypedValue
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
@@ -38,10 +40,12 @@ internal fun iconInk(context: Context, @DrawableRes icon: Int): RectF = iconInks
 /** Where a line of bold text puts its letters. */
 internal class TextLine(val height: Dp, val baseline: Dp, val degreeWidth: Dp)
 
-internal fun textLine(size: Float): TextLine {
+internal fun textLine(context: Context, size: TextUnit): TextLine {
+    val screen = context.resources.displayMetrics
     val paint = Paint().apply {
         typeface = Typeface.DEFAULT_BOLD
-        textSize = size
+        // Android makes large text grow less than small text, so it has to do this conversion itself.
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.value, screen) / screen.density
     }
     val metrics = paint.fontMetrics
     return TextLine(

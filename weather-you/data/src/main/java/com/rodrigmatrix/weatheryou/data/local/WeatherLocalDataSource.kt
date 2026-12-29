@@ -37,5 +37,8 @@ interface WeatherLocalDataSource {
 
     fun saveWidgetLocation(location: WeatherWidgetLocationEntity): Flow<Unit>
 
+    /** Keeps the city when the widget already has one. */
+    fun saveDefaultWidgetLocation(location: WeatherWidgetLocationEntity): Flow<Unit>
+
     fun deleteWidgetLocation(widgetId: String): Flow<Unit>
 }
