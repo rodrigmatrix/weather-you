@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">Wetterkarte</string>
+    <string name="weather_map_open">Karte öffnen</string>
+    <string name="weather_map_card_precipitation">Niederschlagskarte</string>
+    <string name="weather_map_card_temperature">Temperaturkarte</string>
+    <string name="weather_map_card_wind">Windkarte</string>
+    <string name="weather_map_card_air_quality">Luftqualitätskarte</string>
+    <string name="weather_map_card_credits">NOAA-Vorhersage, © OpenStreetMap</string>
+    <string name="weather_map_precipitation">Niederschlag</string>
+    <string name="weather_map_temperature">Temperatur</string>
+    <string name="weather_map_wind">Wind</string>
+    <string name="weather_map_air_quality">Luftqualität</string>
+    <string name="weather_map_air_quality_index">AQI (PM2.5)</string>
+    <string name="weather_map_extreme">Extrem</string>
+    <string name="weather_map_heavy">Stark</string>
+    <string name="weather_map_moderate">Mäßig</string>
+    <string name="weather_map_light">Leicht</string>
+    <string name="weather_map_close">Karte schließen</string>
+    <string name="weather_map_zoom_in">Vergrößern</string>
+    <string name="weather_map_zoom_out">Verkleinern</string>
+    <string name="weather_map_locate">Zu meiner Stadt</string>
+    <string name="weather_map_play">Vorhersage abspielen</string>
+    <string name="weather_map_pause">Vorhersage anhalten</string>
+    <string name="weather_map_time">Vorhersagezeit</string>
+    <string name="weather_map_range">%1$d Std.</string>
+    <string name="weather_map_range_description">Nächste %1$d Stunden</string>
+    <string name="weather_map_now">Jetzt</string>
+    <string name="weather_map_error">Die Karte konnte nicht geladen werden. Prüfe deine Verbindung.</string>
+    <string name="weather_map_retry">Erneut versuchen</string>
+    <string name="weather_map_credits">NOAA-GFS-Vorhersage von %1$s. Karte: OpenFreeMap © OpenMapTiles, Daten © OpenStreetMap</string>
+    <string name="weather_map_credits_air">Nur Feinstaub, NOAA-GEFS-Vorhersage von %1$s. Karte: OpenFreeMap © OpenMapTiles, Daten © OpenStreetMap</string>
+</resources>

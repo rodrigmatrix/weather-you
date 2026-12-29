@@ -3,9 +3,8 @@
     <string name="current_location_not_found">Couldn\'t retrieve your current location</string>
     <string name="generic_error">Something went wrong. Try again later</string>
     <string name="try_again">Try again</string>
-    <string name="location_request_title">We need to use your location to check the current weather.</string>
+    <string name="location_request_title">Allow location access to check local weather.</string>
     <string name="grant_location_permission">Grant location permission</string>
-    <string name="feels_like">Feels like: %s</string>
     <string name="sunset">Sunset</string>
     <string name="sunrise">Sunrise</string>
     <string name="low">Low</string>
@@ -17,5 +16,52 @@
     <string name="day_weather_complication_label">Current Weather</string>
     <string name="uv_index_complication_label">UV Index</string>
     <string name="precipitation_chance_complication_label">Precipitation Chance</string>
-
+    <string name="watch_plus_title">WeatherYou Plus</string>
+    <string name="watch_donation_required">Unlock WeatherYou Plus in the phone app to access the watch app.</string>
+    <string name="watch_check_entitlement">Check again</string>
+    <string name="watch_checking_entitlement">Checking with your phone…</string>
+    <string name="watch_phone_not_synced">Open WeatherYou on your paired phone, then check again.</string>
+    <string name="watch_phone_unavailable">Could not check right now. Connect your watch to your phone and retry.</string>
+    <string name="watch_add_location">Add Location</string>
+    <string name="watch_manage_locations">Locations</string>
+    <string name="watch_settings">Settings</string>
+    <string name="watch_refresh">Refresh</string>
+    <string name="watch_allow">Allow</string>
+    <string name="watch_add">Add</string>
+    <string name="watch_empty_locations">No locations saved yet.</string>
+    <string name="watch_hourly">Hourly</string>
+    <string name="watch_forecast_5day">5-Day Forecast</string>
+    <string name="watch_feels_short">Feels %s</string>
+    <string name="watch_dew_point_short">Dew %s</string>
+    <string name="watch_peak">Peak</string>
+    <string name="watch_average">Average</string>
+    <string name="watch_rising">Rising</string>
+    <string name="watch_falling">Falling</string>
+    <string name="watch_steady">Steady</string>
+    <string name="watch_first_light">First light</string>
+    <string name="watch_last_light">Last light</string>
+    <string name="watch_day_length">Daylight</string>
+    <string name="watch_illuminated">%s illuminated</string>
+    <string name="watch_current">Right now</string>
+    <string name="watch_max">Highest</string>
+    <string name="watch_min">Lowest</string>
+    <string name="watch_unavailable">This information isn\'t available right now.</string>
+    <string name="high_low_complication_label">High and Low</string>
+    <string name="surface_open_app">Open WeatherYou to see the weather here.</string>
+    <string name="surface_open">Open</string>
+    <string name="surface_uv">UV</string>
+    <string name="surface_high_low">High %1$s, low %2$s</string>
+    <string name="tile_current_label">Weather Now</string>
+    <string name="tile_current_description">Temperature and conditions right now</string>
+    <string name="tile_hourly_label">Next Hours</string>
+    <string name="tile_hourly_description">Weather for the next hours</string>
+    <string name="tile_daily_label">Next Days</string>
+    <string name="tile_daily_description">Highs and lows for the next days</string>
+    <string name="tile_precipitation_description">Chance of rain or snow for the next 12 hours</string>
+    <string name="tile_conditions_label">Conditions</string>
+    <string name="tile_conditions_description">Wind, humidity, UV index and air quality</string>
+    <string name="tile_precipitation_dry">Dry for 12 hours</string>
+    <string name="tile_precipitation_peak">%1$s at %2$s</string>
+    <!-- The faces of the watchfaces module. They get the weather without asking for permission. -->
+    <string name="own_watch_faces" translatable="false">com.rodrigmatrix.weatheryou.watchface,com.rodrigmatrix.weatheryou.watchface.debug</string>
 </resources>

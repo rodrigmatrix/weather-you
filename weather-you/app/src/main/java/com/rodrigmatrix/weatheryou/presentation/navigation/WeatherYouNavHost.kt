@@ -10,23 +10,37 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationScreen
+import com.rodrigmatrix.weatheryou.ads.ui.ExpressiveNativeAdCard
+import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
+import com.rodrigmatrix.weatheryou.components.expressive.LocalWeatherMapCard
 import com.rodrigmatrix.weatheryou.core.extensions.toast
+import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
+import com.rodrigmatrix.weatheryou.presentation.donation.LocationLimitScreen
+import com.rodrigmatrix.weatheryou.presentation.donation.LocationLimitUpgradeScreen
+import com.rodrigmatrix.weatheryou.presentation.donation.PlusCard
+import com.rodrigmatrix.weatheryou.presentation.donation.PlusScreen
+import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeScreen
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeUiState
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewEffect
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewModel
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.HomeEntry
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.NavigationEntries
+import com.rodrigmatrix.weatheryou.presentation.map.weatherMapCard
+import com.rodrigmatrix.weatheryou.presentation.onboarding.onboardingTestSection
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -39,6 +53,8 @@ fun SharedTransitionScope.WeatherHomeNavHost(
     onUpdateWidgets: () -> Unit,
     homeScreenNavigator: ThreePaneScaffoldNavigator<Int>,
     modifier: Modifier = Modifier,
+    openColors: Boolean = false,
+    onColorsOpened: () -> Unit = { },
 ) {
     NavHost(
         navController = navController,
@@ -46,34 +62,94 @@ fun SharedTransitionScope.WeatherHomeNavHost(
         modifier = modifier,
     ) {
         composable(HomeEntry.Locations.route) {
-            HomeScreen(
-                navController = navController,
-                homeUiState = homeViewState,
-                homeViewEffect = homeViewModel.viewEffect,
-                navigator = homeScreenNavigator,
-                onAddLocation = {
-                    navController.navigate(NavigationEntries.ADD_LOCATION_ROUTE)
-                },
-                onPermissionGranted = homeViewModel::onLocationPermissionGranted,
-                onDialogStateChanged = homeViewModel::onDialogStateChanged,
-                onSwipeRefresh = homeViewModel::loadLocations,
-                onLocationSelected = homeViewModel::selectLocation,
-                onDeleteLocation = homeViewModel::deleteLocation,
-                onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
-                onOrderChanged = homeViewModel::orderLocations,
-                onUpdateWidgets = onUpdateWidgets,
-                animatedVisibilityScope = this@composable,
-                sharedTransitionScope = this@WeatherHomeNavHost,
-            )
+            CompositionLocalProvider(LocalWeatherMapCard provides weatherMapCard) {
+                HomeScreen(
+                    navController = navController,
+                    homeUiState = homeViewState,
+                    homeViewEffect = homeViewModel.viewEffect,
+                    navigator = homeScreenNavigator,
+                    onAddLocation = {
+                        navController.navigate(NavigationEntries.ADD_LOCATION_ROUTE)
+                    },
+                    onPermissionGranted = homeViewModel::onLocationPermissionGranted,
+                    onDialogStateChanged = homeViewModel::onDialogStateChanged,
+                    onSwipeRefresh = homeViewModel::loadLocations,
+                    onLocationSelected = homeViewModel::selectLocation,
+                    onDeleteLocation = homeViewModel::deleteLocation,
+                    onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
+                    onOrderChanged = homeViewModel::orderLocations,
+                    onUpdateWidgets = onUpdateWidgets,
+                    animatedVisibilityScope = this@composable,
+                    sharedTransitionScope = this@WeatherHomeNavHost,
+                    homeNativeAdSlot = {
+                        ExpressiveNativeAdCard(
+                            placement = NativeAdPlacement.HOME,
+                            onRemoveAdsClick = navController::openPlus,
+                        )
+                    },
+                    detailsNativeAdSlot = {
+                        ExpressiveNativeAdCard(
+                            placement = NativeAdPlacement.DETAILS,
+                            useGlassStyle = true,
+                            onRemoveAdsClick = navController::openPlus,
+                        )
+                    },
+                )
+            }
         }
         composable(HomeEntry.Settings.route) {
-            SettingsScreen(onFetchLocations = { })
+            SettingsScreen(
+                onFetchLocations = { },
+                debugSection = onboardingTestSection,
+                openColors = openColors,
+                onColorsOpened = onColorsOpened,
+            )
         }
         composable(HomeEntry.About.route) {
-            AboutScreen()
+            if (PLUS_AVAILABLE) {
+                AboutScreen(donationContent = { PlusCard(onClick = navController::openPlus) })
+            } else {
+                AboutScreen()
+            }
+        }
+        if (PLUS_AVAILABLE) {
+            composable(NavigationEntries.PLUS_ROUTE) {
+                PlusScreen(onDismiss = { navController.popBackStack() })
+            }
         }
         composable(NavigationEntries.ADD_LOCATION_ROUTE) {
-            AddLocationScreen(navController)
+            AddLocationScreen(
+                navController = navController,
+                onLocationLimitReached = { limit ->
+                    navController.navigate(NavigationEntries.locationLimitUpgradeRoute(limit))
+                },
+            )
+        }
+        composable(
+            route = NavigationEntries.LOCATION_LIMIT_UPGRADE_ROUTE,
+            arguments = listOf(
+                navArgument(NavigationEntries.LOCATION_LIMIT_ARG) {
+                    type = NavType.IntType
+                    defaultValue = PremiumPlanTier.FREE.defaultLocationLimit
+                },
+            ),
+        ) { backStackEntry ->
+            val limit = backStackEntry.arguments
+                ?.getInt(NavigationEntries.LOCATION_LIMIT_ARG)
+                ?: PremiumPlanTier.FREE.defaultLocationLimit
+            val onDismiss: () -> Unit = { navController.popBackStack() }
+            val onManageLocations: () -> Unit = {
+                navController.popBackStack(HomeEntry.Locations.route, inclusive = false)
+            }
+            if (PLUS_AVAILABLE) {
+                LocationLimitUpgradeScreen(onDismiss, onManageLocations, limit)
+            } else {
+                LocationLimitScreen(onDismiss, onManageLocations, limit)
+            }
         }
     }
+}
+
+private fun NavHostController.openPlus() {
+    navigate(NavigationEntries.PLUS_ROUTE) { launchSingleTop = true }
 }

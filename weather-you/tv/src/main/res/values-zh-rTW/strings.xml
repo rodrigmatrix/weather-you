@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_ad_sponsored">贊助內容</string>
+    <string name="tv_ad_hide">隱藏廣告</string>
+    <string name="tv_ad_learn_more">瞭解詳情</string>
+</resources>

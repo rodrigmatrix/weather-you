@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    WeatherYou Plus text. Nothing here is shown while PLUS_AVAILABLE is false, so it is not translated.
+    Before turning Plus back on, translate these and remove translatable="false".
+-->
+<resources>
+    <string name="plus_brand_name" translatable="false">WeatherYou Plus</string>
+    <string name="tv_plus_hero_description" translatable="false">Unlock WeatherYou Plus on your Google Play account from your phone to automatically sync across Phone, Android TV, and Wear OS.</string>
+    <string name="tv_plus_tier_subscription" translatable="false">Subscription: up to 20 saved cities</string>
+    <string name="tv_plus_tier_lifetime" translatable="false">One-Time Lifetime: up to 10 saved cities</string>
+    <string name="tv_plus_sync_note" translatable="false">Ad-free experience and Wear OS access included.</string>
+    <string name="plus_paywall_sub_title" translatable="false">Upgrade to WeatherYou Plus</string>
+    <string name="plus_paywall_sub_subtitle" translatable="false">Smarter weather across every screen you own.</string>
+    <string name="plus_benefit_locations_sub" translatable="false">Up to %1$d saved locations</string>
+    <string name="plus_benefit_locations_free_compare" translatable="false">vs %1$d free</string>
+    <string name="plus_benefit_ad_free" translatable="false">Ad-free experience</string>
+    <string name="plus_benefit_multi_device" translatable="false">Sync across Phone, TV &amp; Wear OS</string>
+    <string name="plus_benefit_wear_os" translatable="false">Unlocks the Wear OS app</string>
+    <string name="plus_plan_yearly" translatable="false">Yearly</string>
+    <string name="plus_plan_monthly" translatable="false">Monthly</string>
+    <string name="plus_plan_badge_best_value_trial" translatable="false">Best value, 7-day free trial</string>
+    <string name="plus_plan_badge_best_value" translatable="false">Best Value</string>
+    <string name="plus_plan_yearly_price_format" translatable="false">%s / year</string>
+    <string name="plus_plan_monthly_price_format" translatable="false">%s / month</string>
+    <string name="plus_plan_yearly_trial_caption" translatable="false">7 days free, then billed annually</string>
+    <string name="plus_plan_yearly_caption" translatable="false">Billed annually</string>
+    <string name="plus_plan_monthly_caption" translatable="false">Billed monthly, cancel anytime</string>
+    <string name="plus_cta_start_trial" translatable="false">Start 7-Day Free Trial</string>
+    <string name="plus_cta_subscribe" translatable="false">Subscribe Now</string>
+    <string name="plus_renewal_disclosure" translatable="false">Cancel anytime in Google Play. Auto-renews unless canceled.</string>
+    <string name="plus_paywall_lifetime_title" translatable="false">WeatherYou Plus: pay once</string>
+    <string name="plus_paywall_lifetime_subtitle" translatable="false">One simple purchase. No recurring subscription.</string>
+    <string name="plus_benefit_locations_lifetime" translatable="false">Up to %1$d saved locations</string>
+    <string name="plus_benefit_ad_free_forever" translatable="false">Ad-free experience forever</string>
+    <string name="plus_plan_lifetime_label" translatable="false">Lifetime Access</string>
+    <string name="plus_plan_lifetime_badge" translatable="false">Pay once, own forever</string>
+    <string name="plus_plan_lifetime_caption" translatable="false">Single Google Play purchase, no renewals</string>
+    <string name="plus_cta_unlock_forever" translatable="false">Unlock Forever</string>
+    <string name="plus_lifetime_disclosure" translatable="false">One-time purchase via Google Play. No recurring charges.</string>
+    <string name="plus_active_sub_title" translatable="false">WeatherYou Plus Active</string>
+    <string name="plus_active_sub_subtitle" translatable="false">Up to %1$d saved locations, no ads, synced across Phone, TV &amp; Wear OS</string>
+    <string name="plus_active_lifetime_title" translatable="false">WeatherYou Plus Lifetime</string>
+    <string name="plus_active_lifetime_subtitle" translatable="false">Up to %1$d saved locations, no ads, synced across Phone, TV &amp; Wear OS</string>
+    <string name="plus_manage_subscription" translatable="false">Manage Subscription</string>
+    <string name="plus_active_badge" translatable="false">Active</string>
+    <string name="plus_restore_purchases" translatable="false">Restore Purchases</string>
+    <string name="plus_loading_plans" translatable="false">Loading plans…</string>
+    <string name="plus_plans_unavailable" translatable="false">Plans are currently unavailable from Google Play. Please try again.</string>
+    <string name="plus_retry" translatable="false">Try again</string>
+    <string name="plus_status_processing" translatable="false">Waiting for Google Play to confirm your purchase…</string>
+    <string name="plus_status_pending" translatable="false">Your payment is pending. WeatherYou Plus will activate once Google Play confirms it.</string>
+    <string name="plus_status_acknowledgement_pending" translatable="false">Google Play could not confirm your purchase yet. Tap Restore Purchases to try again.</string>
+    <string name="plus_status_failed" translatable="false">Google Play couldn\'t complete the purchase. Please try again.</string>
+    <string name="plus_status_restoring" translatable="false">Checking Google Play purchases…</string>
+    <string name="plus_status_restored" translatable="false">Your WeatherYou Plus access has been restored.</string>
+    <string name="plus_status_restore_empty" translatable="false">No previous WeatherYou Plus purchases were found for this Google Play account.</string>
+    <string name="plus_status_restore_failed" translatable="false">Purchases couldn\'t be checked. Check your connection and try again.</string>
+    <string name="location_limit_upgrade_badge" translatable="false">LOCATION LIMIT REACHED</string>
+    <string name="location_limit_upgrade_title" translatable="false">All %1$d free locations are in use</string>
+    <string name="location_limit_upgrade_body_subscription" translatable="false">You\'ve filled every spot on the free plan. Upgrade to WeatherYou Plus to keep adding cities and unlock more of WeatherYou.</string>
+    <string name="location_limit_upgrade_body_one_time" translatable="false">You\'ve filled every spot on the free plan. Unlock WeatherYou Plus once to keep adding cities forever, no subscription needed.</string>
+    <string name="location_limit_upgrade_progress" translatable="false">%1$d of %2$d free locations saved</string>
+    <string name="location_limit_upgrade_benefit_locations_detail" translatable="false">That\'s %1$d more places than Free</string>
+    <string name="location_limit_upgrade_benefit_locations_detail_fallback" translatable="false">More places for every forecast</string>
+    <string name="location_limit_upgrade_benefit_ad_free_detail" translatable="false">Focus on the forecast, not banners</string>
+    <string name="location_limit_upgrade_benefit_multi_device_detail" translatable="false">Your cities stay in sync everywhere</string>
+    <string name="location_limit_upgrade_benefit_wear_os_detail" translatable="false">Glanceable weather on your wrist</string>
+    <string name="location_limit_upgrade_footer_hint" translatable="false">You can also remove a saved location to free up a spot.</string>
+    <string name="location_limit_upgrade_not_now" translatable="false">Not now</string>
+    <string name="location_limit_upgrade_manage_locations" translatable="false">Manage locations</string>
+    <string name="location_limit_upgrade_close" translatable="false">Close</string>
+    <string name="location_limit_upgrade_fdroid_body" translatable="false">Delete a saved location to free up a spot, then try adding this one again.</string>
+    <string name="tv_location_limit_upgrade_action" translatable="false">See WeatherYou Plus</string>
+    <string name="tv_location_limit_upgrade_benefits_sub" translatable="false">Up to %1$d cities and no ads. Syncs from your phone with the same Google account</string>
+    <string name="tv_location_limit_upgrade_benefits_lifetime" translatable="false">Up to %1$d cities and no ads, forever. Pay once on your phone and it syncs to TV</string>
+    <string name="plus_get">Get Plus</string>
+    <string name="plus_card_summary">Up to %1$d cities, no ads</string>
+    <string name="plus_see_plans">Plans</string>
+</resources>

@@ -3,4 +3,11 @@
     <style name="Theme.WeatherYou" parent="Theme.Material3.DayNight.NoActionBar">
 
     </style>
+
+    <!-- The page leaves its top empty, so the phone's own wallpaper shows behind the widget. -->
+    <style name="Theme.WeatherYou.WidgetSettings">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+    </style>
 </resources>

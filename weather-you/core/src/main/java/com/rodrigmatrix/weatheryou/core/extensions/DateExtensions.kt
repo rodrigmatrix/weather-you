@@ -2,11 +2,13 @@ package com.rodrigmatrix.weatheryou.core.extensions
 
 import android.content.Context
 import android.text.format.DateFormat
+import java.util.Locale
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import org.joda.time.LocalTime
 import org.joda.time.Period
 import org.joda.time.format.DateTimeFormat
+import org.joda.time.format.DateTimeFormatter
 
 fun String.getTimeZoneHourAndMinutes(context: Context): String {
     return try {
@@ -74,10 +76,22 @@ fun DateTime.getHourString(context: Context): String {
     }
 }
 
+/** The date parts in [skeleton], in the order and with the separators the current language uses. */
+fun localizedPattern(skeleton: String): DateTimeFormatter {
+    val locale = Locale.getDefault()
+    // Android can answer with letters Joda does not know: standalone month and day, and day periods.
+    val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+        .split("'")
+        .mapIndexed { index, part ->
+            if (index % 2 == 0) part.replace('L', 'M').replace('c', 'E').replace('B', 'a') else part
+        }
+        .joinToString("'")
+    return DateTimeFormat.forPattern(pattern).withLocale(locale)
+}
+
 fun DateTime.getDateWithMonth(): String {
     return try {
-        val pattern = DateTimeFormat.forPattern("EEEE, MMM dd")
-        pattern.print(this).replaceFirstChar { it.uppercase() }
+        localizedPattern("EEEEMMMd").print(this).replaceFirstChar { it.uppercase() }
     } catch (e: Exception) {
         ""
     }
@@ -85,8 +99,7 @@ fun DateTime.getDateWithMonth(): String {
 
 fun DateTime.getFullDate(): String {
     return try {
-        val pattern = DateTimeFormat.forPattern("EEEE, dd MMMM, YYYY")
-        pattern.print(this).replaceFirstChar { it.uppercase() }
+        localizedPattern("EEEEdMMMMyyyy").print(this).replaceFirstChar { it.uppercase() }
     } catch (e: Exception) {
         ""
     }

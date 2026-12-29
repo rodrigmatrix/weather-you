@@ -1,5 +1,14 @@
 package com.rodrigmatrix.weatheryou.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -43,13 +52,22 @@ fun SearchBar(
         },
     ),
 ) {
+    val focusManager = LocalFocusManager.current
+    var isFocused by remember { mutableStateOf(false) }
     Surface(
         color = WeatherYouTheme.colorScheme.secondaryContainer,
+        border = if (isFocused) BorderStroke(2.dp, WeatherYouTheme.colorScheme.primary) else null,
         shape = RoundedCornerShape(48.dp),
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
             .padding(start = 16.dp, end = 16.dp, top = 10.dp)
+            .onFocusChanged { isFocused = it.hasFocus }
+            .onPreviewKeyEvent {
+                // An empty field has no text to move through, so Left leaves it.
+                query.isEmpty() && it.key == Key.DirectionLeft && it.type == KeyEventType.KeyDown &&
+                    focusManager.moveFocus(FocusDirection.Left)
+            }
             .onKeyEvent {
                 if (it.type == KeyEventType.KeyDown) {
                     return@onKeyEvent false

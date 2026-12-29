@@ -17,8 +17,7 @@ import com.rodrigmatrix.weatheryou.domain.usecase.UpdateLocationsListOrderUseCas
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewEffect.Error
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
@@ -47,11 +46,11 @@ class HomeViewModel(
 
     private var updateCount = 0
 
-    private var updateLocationsJob = SupervisorJob() + coroutineDispatcher
+    private var updateLocationsJob: Job? = null
 
     init {
         loadLocations()
-        updateLocations()
+        updateLocations(forceUpdate = false)
         viewModelScope.launch {
             getAppSettingsUseCase()
                 .collect { settings ->
@@ -92,16 +91,25 @@ class HomeViewModel(
     }
 
     fun updateLocations() {
-        updateLocationsJob.cancelChildren()
+        updateLocations(forceUpdate = true)
+    }
+
+    fun updateLocations(forceUpdate: Boolean) {
+        updateLocationsJob?.cancel()
         updateCount = 0
         updateLocationsJob = viewModelScope.launch {
             while (updateCount < 5) {
+                val shouldForce = forceUpdate && updateCount == 0
                 updateCount++
+                val startTime = System.currentTimeMillis()
                 setState { it.copy(isRefreshingLocations = true) }
-                updateLocationsUseCase()
+                val minDisplayDurationMs = if (shouldForce) 1350L else 550L
+                updateLocationsUseCase(forceUpdate = shouldForce)
                     .flowOn(coroutineDispatcher)
                     .catch {
                         firebaseAnalytics.logEvent("UPDATE_LOCATIONS_ERROR", bundleOf("error" to it.localizedMessage))
+                        val elapsed = System.currentTimeMillis() - startTime
+                        if (elapsed < minDisplayDurationMs) delay(minDisplayDurationMs - elapsed)
                         setState {
                             it.copy(
                                 isRefreshingLocations = false,
@@ -111,10 +119,12 @@ class HomeViewModel(
                     }
                     .firstOrNull().let {
                         firebaseAnalytics.logEvent("UPDATED_LOCATIONS", bundleOf())
+                        val elapsed = System.currentTimeMillis() - startTime
+                        if (elapsed < minDisplayDurationMs) delay(minDisplayDurationMs - elapsed)
                         setState {
                             it.copy(
                                 isLoading = false,
-                                isRefreshingLocations = false
+                                isRefreshingLocations = false,
                             )
                         }
                         setEffect { HomeViewEffect.UpdateWidgets }

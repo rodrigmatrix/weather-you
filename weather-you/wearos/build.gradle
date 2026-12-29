@@ -18,8 +18,8 @@ android {
         applicationId Sdk.applicationId
         minSdk Sdk.wearMinSdk
         targetSdk Sdk.targetSdk
-        versionCode 1
-        versionName "1.0"
+        versionCode computeVersionCode()
+        versionName "1.2"
         vectorDrawables {
             useSupportLibrary true
         }
@@ -53,6 +53,7 @@ android {
     }
     buildFeatures {
         compose true
+        buildConfig true
     }
     composeOptions {
         kotlinCompilerExtensionVersion '1.1.0-rc02'
@@ -60,6 +61,7 @@ android {
     packagingOptions {
         resources {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
+            excludes += '/META-INF/versions/9/OSGI-INF/MANIFEST.MF'
         }
     }
 }
@@ -74,12 +76,15 @@ dependencies {
     implementation(libs.androidx.ktx)
     implementation(libs.androidx.lifecycle)
     implementation(libs.androidx.splash.screen)
+    implementation(libs.kotlin.coroutines.android)
 
      implementation platform(libs.compose.bom)
     implementation(libs.compose.ui)
     implementation(libs.compose.wearable.material)
+    implementation(libs.compose.wearable.material3)
     implementation(libs.compose.wearable.foundation)
     implementation(libs.compose.wearable.navigation)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.wear.input)
     implementation(libs.android.material)
     implementation(libs.compose.preview)
@@ -87,11 +92,13 @@ dependencies {
     implementation(libs.accompanist.permissions)
     implementation(libs.compose.constraint.layout)
 
-    implementation(libs.androidx.watchface)
     implementation(libs.androidx.watchface.complications.data.source)
     implementation(libs.androidx.watchface.complications.data.source.ktx)
-    implementation(libs.androidx.watchface.complications.rendering)
-    implementation(libs.androidx.watchface.editor)
+
+    implementation(libs.androidx.wear.tiles)
+    implementation(libs.androidx.wear.protolayout)
+    implementation(libs.androidx.wear.protolayout.material3)
+    implementation(libs.workManager)
 
     implementation platform(libs.firebase.bom)
     implementation(libs.firebase.remote.config)
@@ -112,5 +119,14 @@ dependencies {
     debugImplementation(libs.composeUiTooling)
     debugImplementation(libs.composeTestManifest)
 
+    testImplementation(libs.junit)
     androidTestImplementation(libs.composeUiTestJunit)
+}
+
+static def computeVersionCode() {
+    def buildNumber = System.getenv("VERSION_CODE") ?: System.getenv("CIRCLE_BUILD_NUM")
+    if (buildNumber == null || !buildNumber.trim().isInteger()) {
+        return 1
+    }
+    return buildNumber.trim().toInteger()
 }

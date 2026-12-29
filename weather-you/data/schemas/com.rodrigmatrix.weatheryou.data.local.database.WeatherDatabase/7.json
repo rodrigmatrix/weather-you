@@ -2,78 +2,34 @@
   "formatVersion": 1,
   "database": {
     "version": 7,
-    "identityHash": "0febf1676b6549995c3223a98fb8398c",
+    "identityHash": "4e91c16cd765e31613e27ca0d6ab9463",
     "entities": [
       {
-        "tableName": "locations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `name` TEXT NOT NULL, `countryCode` TEXT NOT NULL, `timezone` TEXT NOT NULL)",
+        "tableName": "weather",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `isCurrentLocation` INTEGER NOT NULL, `currentWeather` REAL NOT NULL, `currentCondition` TEXT NOT NULL, `maxTemperature` REAL NOT NULL, `lowestTemperature` REAL NOT NULL, `feelsLike` REAL NOT NULL, `currentTime` TEXT NOT NULL, `isDaylight` INTEGER NOT NULL, `expirationDate` TEXT NOT NULL, `timeZone` TEXT NOT NULL, `precipitationProbability` REAL NOT NULL, `precipitationType` TEXT NOT NULL, `humidity` REAL NOT NULL, `dewPoint` REAL NOT NULL, `windSpeed` REAL NOT NULL, `windDirection` REAL NOT NULL, `uvIndex` REAL NOT NULL, `sunrise` TEXT NOT NULL, `sunset` TEXT NOT NULL, `visibility` REAL NOT NULL, `pressure` REAL NOT NULL, `countryCode` TEXT NOT NULL, `minWeekTemperature` REAL NOT NULL, `maxWeekTemperature` REAL NOT NULL, `cloudCover` REAL NOT NULL, `pressureTrend` TEXT NOT NULL, `windGust` REAL NOT NULL, `days` TEXT NOT NULL, `hours` TEXT NOT NULL, `alerts` TEXT NOT NULL DEFAULT '[]', `precipitationIntensity` REAL NOT NULL DEFAULT 0.0, `cloudCoverLow` REAL NOT NULL DEFAULT 0.0, `cloudCoverMid` REAL NOT NULL DEFAULT 0.0, `cloudCoverHigh` REAL NOT NULL DEFAULT 0.0, `nextHourForecast` TEXT DEFAULT NULL, `airQuality` TEXT DEFAULT NULL, `enrichmentUpdatedAt` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`latitude`, `longitude`))",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isCurrentLocation",
+            "columnName": "isCurrentLocation",
             "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "latitude",
-            "columnName": "latitude",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "longitude",
-            "columnName": "longitude",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "countryCode",
-            "columnName": "countryCode",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "timezone",
-            "columnName": "timezone",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [],
-        "foreignKeys": []
-      },
-      {
-        "tableName": "weatherWidgetLocationCache",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `currentWeather` REAL NOT NULL, `currentCondition` TEXT NOT NULL, `isDaylight` INTEGER NOT NULL, `countryCode` TEXT NOT NULL, `timezone` TEXT NOT NULL, `sunrise` TEXT NOT NULL, `sunset` TEXT NOT NULL, `maxWeather` REAL NOT NULL, `minWeather` REAL NOT NULL, `lastUpdate` TEXT NOT NULL, `days` TEXT NOT NULL, `hours` TEXT NOT NULL, `id` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "latitude",
-            "columnName": "latitude",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "longitude",
-            "columnName": "longitude",
-            "affinity": "REAL",
             "notNull": true
           },
           {
@@ -89,21 +45,87 @@
             "notNull": true
           },
           {
+            "fieldPath": "maxTemperature",
+            "columnName": "maxTemperature",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lowestTemperature",
+            "columnName": "lowestTemperature",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "feelsLike",
+            "columnName": "feelsLike",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentTime",
+            "columnName": "currentTime",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
             "fieldPath": "isDaylight",
             "columnName": "isDaylight",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "countryCode",
-            "columnName": "countryCode",
+            "fieldPath": "expirationDate",
+            "columnName": "expirationDate",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "timezone",
-            "columnName": "timezone",
+            "fieldPath": "timeZone",
+            "columnName": "timeZone",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "precipitationProbability",
+            "columnName": "precipitationProbability",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "precipitationType",
+            "columnName": "precipitationType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "humidity",
+            "columnName": "humidity",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dewPoint",
+            "columnName": "dewPoint",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "windSpeed",
+            "columnName": "windSpeed",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "windDirection",
+            "columnName": "windDirection",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uvIndex",
+            "columnName": "uvIndex",
+            "affinity": "REAL",
             "notNull": true
           },
           {
@@ -119,21 +141,51 @@
             "notNull": true
           },
           {
-            "fieldPath": "maxWeather",
-            "columnName": "maxWeather",
+            "fieldPath": "visibility",
+            "columnName": "visibility",
             "affinity": "REAL",
             "notNull": true
           },
           {
-            "fieldPath": "minWeather",
-            "columnName": "minWeather",
+            "fieldPath": "pressure",
+            "columnName": "pressure",
             "affinity": "REAL",
             "notNull": true
           },
           {
-            "fieldPath": "lastUpdate",
-            "columnName": "lastUpdate",
+            "fieldPath": "countryCode",
+            "columnName": "countryCode",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minWeekTemperature",
+            "columnName": "minWeekTemperature",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxWeekTemperature",
+            "columnName": "maxWeekTemperature",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cloudCover",
+            "columnName": "cloudCover",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pressureTrend",
+            "columnName": "pressureTrend",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "windGust",
+            "columnName": "windGust",
+            "affinity": "REAL",
             "notNull": true
           },
           {
@@ -149,26 +201,72 @@
             "notNull": true
           },
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "alerts",
+            "columnName": "alerts",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "precipitationIntensity",
+            "columnName": "precipitationIntensity",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.0"
+          },
+          {
+            "fieldPath": "cloudCoverLow",
+            "columnName": "cloudCoverLow",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.0"
+          },
+          {
+            "fieldPath": "cloudCoverMid",
+            "columnName": "cloudCoverMid",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.0"
+          },
+          {
+            "fieldPath": "cloudCoverHigh",
+            "columnName": "cloudCoverHigh",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0.0"
+          },
+          {
+            "fieldPath": "nextHourForecast",
+            "columnName": "nextHourForecast",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "airQuality",
+            "columnName": "airQuality",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "enrichmentUpdatedAt",
+            "columnName": "enrichmentUpdatedAt",
             "affinity": "INTEGER",
-            "notNull": true
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "id"
+            "latitude",
+            "longitude"
           ]
-        },
-        "indices": [],
-        "foreignKeys": []
+        }
       }
     ],
-    "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0febf1676b6549995c3223a98fb8398c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4e91c16cd765e31613e27ca0d6ab9463')"
     ]
   }
 }

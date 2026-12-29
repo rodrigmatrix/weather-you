@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_onboarding_look_text">設定からいつでも変更できます。</string>
+    <string name="tv_onboarding_point_cities">すべての都市を大画面で</string>
+    <string name="tv_onboarding_remote">リモコンの矢印で移動し、OK で選択します。</string>
+    <string name="tv_onboarding_blocked">WeatherYou ではオフになっています。テレビの設定でオンにできます。</string>
+    <string name="tv_onboarding_denied">問題ありません。次の画面で都市を追加できます。</string>
+</resources>

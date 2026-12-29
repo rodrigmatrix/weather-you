@@ -10,7 +10,9 @@ import com.rodrigmatrix.weatheryou.data.exception.CurrentLocationNotFoundExcepti
 import com.rodrigmatrix.weatheryou.data.local.UserLocationDataSource
 import com.rodrigmatrix.weatheryou.data.local.WeatherLocalDataSource
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherLocationEntity
+import com.rodrigmatrix.weatheryou.data.local.model.WeatherWidgetLocationEntity
 import com.rodrigmatrix.weatheryou.data.mapper.getCurrentTime
+import com.rodrigmatrix.weatheryou.data.mapper.toDateTimeZoneOrNull
 import com.rodrigmatrix.weatheryou.data.mapper.toDomain
 import com.rodrigmatrix.weatheryou.data.mapper.toEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherEntity
@@ -18,6 +20,8 @@ import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocation
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocationEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherWidgetLocationEntity
 import com.rodrigmatrix.weatheryou.data.remote.WeatherYouRemoteDataSource
+import com.rodrigmatrix.weatheryou.data.remote.inmet.InmetAlertsDataSource
+import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
 import com.rodrigmatrix.weatheryou.domain.model.CurrentLocation
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.domain.repository.SearchRepository
@@ -25,7 +29,9 @@ import com.rodrigmatrix.weatheryou.domain.repository.WeatherRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.withTimeoutOrNull
 import org.joda.time.DateTime
+import org.joda.time.DateTimeZone
 import org.joda.time.Minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,6 +42,8 @@ class WeatherRepositoryImpl(
     private val searchRepository: SearchRepository,
     private val applicationContext: Context,
     private val firebaseAnalytics: FirebaseAnalytics,
+    private val weatherApiEnrichmentDataSource: WeatherApiEnrichmentDataSource? = null,
+    private val inmetAlertsDataSource: InmetAlertsDataSource? = null,
 ) : WeatherRepository {
 
     override fun addLocation(
@@ -46,9 +54,14 @@ class WeatherRepositoryImpl(
     ): Flow<Unit> {
         return searchRepository.getTimezone(latitude, longitude)
             .flatMapLatest { timezone ->
+                val existingLocations = weatherLocalDataSource.getAllLocations().firstOrNull().orEmpty()
+                val nextOrderIndex = (existingLocations.maxOfOrNull { it.orderIndex } ?: -1) + 1
+                // Adding a city again updates it instead of taking a second slot.
+                val saved = existingLocations.find { it.latitude == latitude && it.longitude == longitude }
                 val weatherEntity = WeatherLocationEntity(
+                    id = saved?.id ?: 0,
                     latitude = latitude,
-                    orderIndex = getLocationsSize().firstOrNull() ?: 0,
+                    orderIndex = saved?.orderIndex ?: nextOrderIndex,
                     longitude = longitude,
                     name = name,
                     countryCode = countryCode.uppercase(),
@@ -113,7 +126,7 @@ class WeatherRepositoryImpl(
                     }
                 }
 
-                val fetchedLocations = weatherLocations.mapNotNull { weatherEntity ->
+                weatherLocations.forEach { weatherEntity ->
                     getOrUpdateLocation(
                         name = weatherEntity.name,
                         latitude = weatherEntity.latitude,
@@ -121,18 +134,8 @@ class WeatherRepositoryImpl(
                         countryCode = weatherEntity.countryCode,
                         timeZone = weatherEntity.timeZone,
                         forceUpdate = forceUpdate,
-                    )?.copy(
-                        id = weatherEntity.id,
-                        name = weatherEntity.name,
-                        orderIndex = weatherEntity.orderIndex
                     )
-                }.toMutableList()
-
-                fetchedLocations
-                    .filter { it.isCurrentLocation.not() }
-                    .forEach {
-                        weatherLocalDataSource.upsertWeather(it.toWeatherEntity()).firstOrNull()
-                    }
+                }
             }
     }
 
@@ -200,57 +203,94 @@ class WeatherRepositoryImpl(
         return weatherLocalDataSource.deleteWidgetLocation(widgetId)
     }
 
+    /**
+     * Starts with the saved forecast, so a widget can draw without waiting for the location or the
+     * network. A new one is only requested when the saved one is missing or getting old.
+     */
     override fun getWidgetWeather(widgetId: String): Flow<WeatherLocation?> {
         return weatherLocalDataSource.getWidgetLocation(widgetId)
-            .map { weatherWidget ->
-                weatherWidget?.let {
-                    if (weatherWidget.isCurrentLocation) {
-                        getWidgetCurrentLocation(
-                            widgetId = widgetId,
-                            forceUpdate = true,
-                        )
-                    } else {
-                        getOrUpdateLocation(
-                            name = weatherWidget.name,
-                            latitude = weatherWidget.latitude,
-                            longitude = weatherWidget.longitude,
-                            countryCode = weatherWidget.countryCode,
-                            timeZone = weatherWidget.timeZone,
-                            forceUpdate = true,
-                            widgetId = widgetId,
-                        )?.copy(
-                            widgetId = widgetId,
-                            name = weatherWidget.name,
-                        )
-                    }
-                } ?: if (hasLocationPermission()) {
-                    getWidgetCurrentLocation(
-                        widgetId = widgetId,
-                        forceUpdate = true,
-                    )?.also {
-                        setSavedLocation(it, widgetId)
-                            .firstOrNull()
-                    }
-                } else {
-                    getLocationsList().firstOrNull()?.firstOrNull()?.let { location ->
-                        getOrUpdateLocation(
-                            name = location.name,
-                            latitude = location.latitude,
-                            longitude = location.longitude,
-                            countryCode = location.countryCode,
-                            timeZone = location.timeZone,
-                            forceUpdate = true,
-                            widgetId = widgetId,
-                        )?.copy(
-                            widgetId = widgetId,
-                            name = location.name,
-                        )?.also {
-                            setSavedLocation(it, widgetId)
-                                .firstOrNull()
-                        }
-                    }
+            .transform { widget ->
+                val saved = getSavedWidgetWeather(widget, widgetId)
+                if (saved != null) emit(saved)
+                if (saved == null || !saved.isFreshForWidget()) {
+                    val latest = fetchWidgetWeather(widget, widgetId)
+                    if (latest != null || saved == null) emit(latest)
                 }
+            }
+    }
+
+    private suspend fun getSavedWidgetWeather(
+        widget: WeatherWidgetLocationEntity?,
+        widgetId: String,
+    ): WeatherLocation? {
+        val usesCurrentLocation = widget?.isCurrentLocation ?: hasLocationPermission()
+        val weather = if (usesCurrentLocation) {
+            weatherLocalDataSource.getCurrentLocationWeather().firstOrNull()
+        } else {
+            // Nothing is saved for a widget without a city until its first forecast arrives.
+            widget?.let { weatherLocalDataSource.getWeather(it.latitude, it.longitude).firstOrNull() }
+        }?.toWeatherLocation(id = -1, orderIndex = -1, widgetId = widgetId)
+        return weather
+            ?.let { if (usesCurrentLocation || widget == null) it else it.copy(name = widget.name) }
+            ?.takeUnless { it.isMissingForecast() }
+    }
+
+    private suspend fun fetchWidgetWeather(
+        widget: WeatherWidgetLocationEntity?,
+        widgetId: String,
+    ): WeatherLocation? = when {
+        widget == null -> getDefaultWidgetWeather(widgetId)
+        widget.isCurrentLocation -> getWidgetCurrentLocation(
+            widgetId = widgetId,
+            forceUpdate = true,
+        )
+        else -> getOrUpdateLocation(
+            name = widget.name,
+            latitude = widget.latitude,
+            longitude = widget.longitude,
+            countryCode = widget.countryCode,
+            timeZone = widget.timeZone,
+            forceUpdate = true,
+            widgetId = widgetId,
+        )?.copy(
+            widgetId = widgetId,
+            name = widget.name,
+        )
+    }
+
+    /**
+     * The weather of a widget nobody chose a city for: the current location, or else the first saved
+     * city. The city is only remembered for the widget when the current location cannot be used at
+     * all, so a widget that is just waiting for a position still finds it later.
+     */
+    private suspend fun getDefaultWidgetWeather(widgetId: String): WeatherLocation? {
+        val canLocate = hasLocationPermission()
+        if (canLocate) {
+            getWidgetCurrentLocation(
+                widgetId = widgetId,
+                forceUpdate = true,
+            )?.let { weather ->
+                setSavedLocation(weather, widgetId).firstOrNull()
+                return weather
+            }
         }
+        val location = getLocationsList().firstOrNull()?.firstOrNull() ?: return null
+        val weather = getOrUpdateLocation(
+            name = location.name,
+            latitude = location.latitude,
+            longitude = location.longitude,
+            countryCode = location.countryCode,
+            timeZone = location.timeZone,
+            forceUpdate = true,
+            widgetId = widgetId,
+        )?.copy(
+            widgetId = widgetId,
+            name = location.name,
+        )
+        if (weather != null && !canLocate) {
+            setSavedLocation(weather, widgetId).firstOrNull()
+        }
+        return weather
     }
 
     override fun getLocationsList(): Flow<List<WeatherLocation>> {
@@ -261,14 +301,14 @@ class WeatherRepositoryImpl(
             locationsList to currentLocationInfo
         }.flatMapLatest { pair ->
             val locations = pair.first.toMutableList()
-            var currentLocationFlow: Flow<WeatherLocation>? = null
+            var currentLocationFlow: Flow<WeatherLocation?>? = null
             if (pair.second != null) {
-                currentLocationFlow = weatherLocalDataSource.getCurrentLocationWeather().mapNotNull {
+                currentLocationFlow = weatherLocalDataSource.getCurrentLocationWeather().map {
                     it?.toWeatherLocation(id = -1, orderIndex = -1)
                 }
             }
             val locationDetailFlows = locations.map { location ->
-                weatherLocalDataSource.getWeather(location.latitude, location.longitude).mapNotNull {
+                weatherLocalDataSource.getWeather(location.latitude, location.longitude).map {
                     it?.toWeatherLocation(id = location.id, orderIndex = location.orderIndex)
                 }
             } + if (currentLocationFlow != null) listOf(currentLocationFlow) else emptyList()
@@ -277,7 +317,7 @@ class WeatherRepositoryImpl(
                 flowOf(emptyList())
             } else {
                 combine(locationDetailFlows) {
-                    it.asList()
+                    it.filterNotNull()
                 }
             }
         }
@@ -286,24 +326,26 @@ class WeatherRepositoryImpl(
     override fun getLocation(id: Int, isCurrentLocation: Boolean): Flow<WeatherLocation> {
         return if (isCurrentLocation) {
             weatherLocalDataSource.getCurrentLocation()
-                .flatMapLatest { locationEntity ->
+                .flatMapLatest { _ ->
                     weatherLocalDataSource.getCurrentLocationWeather()
+                        .filterNotNull()
                         .map { weather ->
-                            weather?.toWeatherLocation(
+                            weather.toWeatherLocation(
                                 id = 0,
                                 orderIndex = 0,
-                            ) ?: throw Exception("Weather not found")
+                            )
                         }
                 }
         } else {
             weatherLocalDataSource.getLocation(id = id)
                 .flatMapLatest { locationEntity ->
                     weatherLocalDataSource.getWeather(latitude = locationEntity.latitude, longitude = locationEntity.longitude)
+                        .filterNotNull()
                         .map { weather ->
-                            weather?.toWeatherLocation(
+                            weather.toWeatherLocation(
                                 id = locationEntity.id,
                                 orderIndex = locationEntity.orderIndex,
-                            ) ?: throw Exception("Weather not found")
+                            )
                         }
                 }
         }
@@ -325,17 +367,20 @@ class WeatherRepositoryImpl(
             DateTime.now(),
         )
         return if (hasLocationPermission && (forceUpdate || minutesBetween.minutes > 60 || currentLocationEntity == null)) {
-            userLocationDataSource.getCurrentLocation()
-                .firstOrNull() ?: try {
+            withTimeoutOrNull(8_000L) {
+                userLocationDataSource.getCurrentLocation().firstOrNull()
+            } ?: try {
+                withTimeoutOrNull(4_000L) {
                     userLocationDataSource.getLastKnownLocation().firstOrNull()
-                } catch (e: Exception) {
-                    currentLocationEntity?.also {
-                        firebaseAnalytics.logEvent("LOCATION_SERVICES_ERROR", bundleOf(
-                            "error" to "Both current and last known location failed",
-                            "last_known_error" to e.localizedMessage
-                        ))
-                    }
+                } ?: currentLocationEntity
+            } catch (e: Exception) {
+                currentLocationEntity?.also {
+                    firebaseAnalytics.logEvent("LOCATION_SERVICES_ERROR", bundleOf(
+                        "error" to "Both current and last known location failed",
+                        "last_known_error" to e.localizedMessage
+                    ))
                 }
+            }
         } else {
             currentLocationEntity
         }
@@ -350,20 +395,21 @@ class WeatherRepositoryImpl(
         forceUpdate: Boolean,
         widgetId: String = "",
     ): WeatherLocation? {
-        val location = weatherLocalDataSource.getWeather(
+        val cachedEntity = weatherLocalDataSource.getWeather(
             latitude,
             longitude,
-        ).firstOrNull()?.toWeatherLocation(
+        ).firstOrNull()
+        val location = cachedEntity?.toWeatherLocation(
             id = -1,
             orderIndex = -1,
             widgetId = widgetId,
         )?.copy(name = name)
-        return if (forceUpdate || location == null || location.expirationDate.isBefore(location.timeZone.getCurrentTime())) {
+        return if (forceUpdate || location == null || location.isMissingForecast() || location.expirationDate.isBefore(location.timeZone.getCurrentTime())) {
             fetchLocation(
                 latitude = latitude,
                 longitude = longitude,
                 countryCode = countryCode,
-                timezone = timeZone,
+                timezone = resolveTimeZone(timeZone, latitude, longitude),
             ).map {
                 Result.success<WeatherLocation?>(it)
             }.catch {
@@ -376,14 +422,59 @@ class WeatherRepositoryImpl(
                 ?.copy(
                     name = name,
                     widgetId = widgetId,
-                )?.also {
-                    weatherLocalDataSource.upsertWeather(it.toWeatherEntity())
-                        .firstOrNull()
+                )?.let { fresh ->
+                    val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                        fresh = fresh,
+                        cached = location,
+                        previousEnrichmentAt = cachedEntity?.enrichmentUpdatedAt ?: 0L,
+                        skipEnrichment = widgetId.isNotEmpty(),
+                    )
+                    weatherLocalDataSource.upsertWeather(
+                        enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                    ).firstOrNull()
+                    enriched
                 }
         } else {
-            location
+            val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                fresh = location,
+                cached = location,
+                previousEnrichmentAt = cachedEntity?.enrichmentUpdatedAt ?: 0L,
+                skipEnrichment = widgetId.isNotEmpty(),
+            )
+            if (enrichedAt != (cachedEntity?.enrichmentUpdatedAt ?: 0L) || enriched.alerts != location.alerts) {
+                weatherLocalDataSource.upsertWeather(
+                    enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                ).firstOrNull()
+            }
+            enriched
         }
     }
+
+    /**
+     * Cities can be saved without a time zone when the lookup returned nothing. The forecast
+     * request needs one, so look it up again and store it. Falls back to the device zone for this
+     * request only, leaving the city unresolved so the next refresh retries.
+     */
+    private suspend fun resolveTimeZone(
+        savedTimeZone: String,
+        latitude: Double,
+        longitude: Double,
+    ): String {
+        if (savedTimeZone.toDateTimeZoneOrNull() != null) return savedTimeZone
+        val resolved = searchRepository.getTimezone(latitude, longitude)
+            .catch {
+                firebaseAnalytics.logEvent("RESOLVE_TIMEZONE_ERROR", bundleOf("error" to it.localizedMessage))
+            }
+            .firstOrNull()
+            ?.takeIf { it.toDateTimeZoneOrNull() != null }
+            ?: return DateTimeZone.getDefault().id
+        weatherLocalDataSource.getLocation(latitude, longitude).firstOrNull()?.let { saved ->
+            weatherLocalDataSource.upsertLocation(saved.copy(timeZone = resolved)).firstOrNull()
+        }
+        return resolved
+    }
+
+    private fun WeatherLocation.isMissingForecast() = days.isEmpty() || hours.isEmpty()
 
     private suspend fun getOrUpdateCurrentLocation(
         forceUpdate: Boolean,
@@ -402,16 +493,16 @@ class WeatherRepositoryImpl(
             ))
             return null
         }
-        
-        val currentLocationData = weatherLocalDataSource.getCurrentLocationWeather()
-            .firstOrNull()?.toWeatherLocation(
-                id = -1,
-                orderIndex = -1,
-                widgetId = widgetId,
-            )
+
+        val cachedCurrentEntity = weatherLocalDataSource.getCurrentLocationWeather().firstOrNull()
+        val currentLocationData = cachedCurrentEntity?.toWeatherLocation(
+            id = -1,
+            orderIndex = -1,
+            widgetId = widgetId,
+        )
         weatherLocalDataSource.upsertCurrentLocation(currentLocation.toEntity())
             .firstOrNull()
-        if (forceUpdate || currentLocationData == null || currentLocationData.expirationDate.isBefore(currentLocationData.timeZone.getCurrentTime())) {
+        if (forceUpdate || currentLocationData == null || currentLocationData.isMissingForecast() || currentLocationData.expirationDate.isBefore(currentLocationData.timeZone.getCurrentTime())) {
             val location = fetchLocation(
                 latitude = currentLocation.latitude,
                 longitude = currentLocation.longitude,
@@ -431,14 +522,99 @@ class WeatherRepositoryImpl(
                     name = currentLocation.name,
                     isCurrentLocation = true,
                     widgetId = widgetId,
-                )?.also {
-                    weatherLocalDataSource.upsertCurrentWeather(it.toWeatherEntity())
-                        .firstOrNull()
+                )?.let { fresh ->
+                    val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                        fresh = fresh,
+                        cached = currentLocationData,
+                        previousEnrichmentAt = cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L,
+                        skipEnrichment = widgetId.isNotEmpty(),
+                    )
+                    weatherLocalDataSource.upsertCurrentWeather(
+                        enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                    ).firstOrNull()
+                    enriched
                 }
             return location ?: currentLocationData
         } else {
-            return currentLocationData
+            val (enriched, enrichedAt) = enrichWithOptionalWeatherApi(
+                fresh = currentLocationData,
+                cached = currentLocationData,
+                previousEnrichmentAt = cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L,
+                skipEnrichment = widgetId.isNotEmpty(),
+            )
+            if (enrichedAt != (cachedCurrentEntity?.enrichmentUpdatedAt ?: 0L) || enriched.alerts != currentLocationData.alerts) {
+                weatherLocalDataSource.upsertCurrentWeather(
+                    enriched.toWeatherEntity(enrichmentUpdatedAt = enrichedAt),
+                ).firstOrNull()
+            }
+            return enriched
         }
+    }
+
+    /**
+     * Enriches WeatherKit results with optional WeatherAPI data (Air Quality + fallback Alerts)
+     * strictly respecting the 3-hour TTL & preserving non-expired cached enrichment when skipped.
+     */
+    private suspend fun enrichWithOptionalWeatherApi(
+        fresh: WeatherLocation,
+        cached: WeatherLocation?,
+        previousEnrichmentAt: Long,
+        skipEnrichment: Boolean,
+    ): Pair<WeatherLocation, Long> {
+        val dataSource = weatherApiEnrichmentDataSource
+        val now = System.currentTimeMillis()
+        val needsEnrichment = !skipEnrichment &&
+            dataSource != null &&
+            dataSource.isEnabled() &&
+            (now - previousEnrichmentAt >= dataSource.cacheTtlMillis())
+
+        val enrichment = if (needsEnrichment) {
+            dataSource?.fetchEnrichment(
+                latitude = fresh.latitude,
+                longitude = fresh.longitude,
+                timezone = fresh.timeZone,
+            )
+        } else {
+            null
+        }
+
+        val activeCachedAlerts = cached?.alerts.orEmpty().filter { alert ->
+            val exp = alert.expireTime ?: alert.eventEndTime
+            exp == null || exp.isAfterNow
+        }
+
+        val baseAlerts = when {
+            fresh.alerts.isNotEmpty() -> fresh.alerts
+            enrichment != null && enrichment.alerts.isNotEmpty() -> enrichment.alerts
+            else -> activeCachedAlerts
+        }
+
+        // Official Brazilian INMET fallback (free, no key, 30-min national feed cache, zero WeatherAPI quota)
+        val inmet = inmetAlertsDataSource
+        val mergedAlerts = if (
+            !skipEnrichment &&
+            fresh.alerts.isEmpty() &&
+            (enrichment == null || enrichment.alerts.isEmpty()) &&
+            inmet != null &&
+            inmet.isBrazilLocation(fresh.countryCode, fresh.latitude, fresh.longitude)
+        ) {
+            val inmetAlerts = inmet.getAlertsForLocation(
+                latitude = fresh.latitude,
+                longitude = fresh.longitude,
+                timezone = fresh.timeZone,
+            )
+            if (inmetAlerts.isNotEmpty()) inmetAlerts else baseAlerts
+        } else {
+            baseAlerts
+        }
+
+        val mergedAirQuality = enrichment?.airQuality ?: cached?.airQuality
+        val updatedAt = enrichment?.fetchedAtMillis ?: previousEnrichmentAt
+
+        return fresh.copy(
+            alerts = mergedAlerts,
+            airQuality = mergedAirQuality,
+        ) to updatedAt
     }
 
     private suspend fun getWidgetCurrentLocation(
@@ -471,3 +647,9 @@ class WeatherRepositoryImpl(
                     android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
     }
 }
+
+private const val WIDGET_FRESH_MINUTES = 15
+
+/** Shorter than the half hour between the automatic updates of a widget, so each of those gets new weather. */
+internal fun WeatherLocation.isFreshForWidget(now: DateTime = DateTime.now()): Boolean =
+    Minutes.minutesBetween(currentTime, now).minutes in 0 until WIDGET_FRESH_MINUTES

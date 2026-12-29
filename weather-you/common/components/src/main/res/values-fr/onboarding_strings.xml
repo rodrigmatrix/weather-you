@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">Bienvenue dans WeatherYou</string>
+    <string name="onboarding_welcome_new_text">Configurons l\'application comme vous l\'aimez. Cela prend environ une minute.</string>
+    <string name="onboarding_welcome_update_title">WeatherYou fait peau neuve</string>
+    <string name="onboarding_welcome_update_text">Découvrez les nouveautés et faites quelques choix rapides. Vos villes sont toujours là.</string>
+    <string name="onboarding_point_look">Deux styles au choix</string>
+    <string name="onboarding_point_widgets">Nouveaux widgets pour l’écran d’accueil</string>
+    <string name="onboarding_point_local">Les prévisions là où vous êtes</string>
+    <string name="onboarding_look_title">Choisissez votre style</string>
+    <string name="onboarding_look_material">Couleurs Material</string>
+    <string name="onboarding_look_sky_text">Un ciel animé derrière vos prévisions suit la météo et le moment de la journée.</string>
+    <string name="onboarding_look_material_text">Vos prévisions utilisent les couleurs de votre thème, sur un fond fixe.</string>
+    <string name="onboarding_look_tap">Touchez une heure pour voir sa météo. Vous pourrez changer cela dans les paramètres.</string>
+    <string name="onboarding_colors_title">Choisissez vos couleurs</string>
+    <string name="onboarding_colors_text">Ces couleurs sont utilisées dans toute l\'application.</string>
+    <string name="onboarding_colors_sky_text">Vos prévisions affichent le ciel. Ces couleurs servent partout ailleurs, comme dans les paramètres et la recherche.</string>
+    <string name="onboarding_location_title">La météo là où vous êtes</string>
+    <string name="onboarding_location_text">Autorisez la localisation pour voir les prévisions de l\'endroit où vous êtes. Vous pouvez aussi ajouter des villes.</string>
+    <string name="onboarding_location_allow">Autoriser la localisation</string>
+    <string name="onboarding_background_title">Garder les widgets à jour</string>
+    <string name="onboarding_background_text">WeatherYou peut utiliser votre position même lorsque l\'application est fermée, pour que les widgets affichent la météo là où vous êtes. Choisissez « Toujours autoriser » sur l\'écran suivant.</string>
+    <string name="onboarding_background_allow">Continuer</string>
+    <string name="onboarding_notifications_title">Restez informé</string>
+    <string name="onboarding_notifications_text">Recevez de temps en temps un message sur les nouveautés de WeatherYou.</string>
+    <string name="onboarding_notifications_allow">Autoriser les notifications</string>
+    <string name="onboarding_allowed">Autorisé</string>
+    <string name="onboarding_blocked">Cette option est désactivée pour WeatherYou. Vous pouvez l\'activer dans les paramètres du téléphone.</string>
+    <string name="onboarding_denied">Pas de souci. Vous pourrez l\'activer plus tard dans les paramètres du téléphone.</string>
+    <string name="onboarding_open_settings">Ouvrir les paramètres</string>
+    <string name="onboarding_start">Commencer</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_back">Retour</string>
+    <string name="onboarding_not_now">Pas maintenant</string>
+    <string name="onboarding_finish">Voir ma météo</string>
+</resources>

@@ -100,7 +100,7 @@ class OpenWeatherRemoteMapper(
                 cloudCover = it.clouds?.toDouble() ?: 0.0,
                 feelsLike = it.feelsLike ?: 0.0,
                 humidity = it.humidity ?: 0.0,
-                visibility = it.visibility ?: 0.0,
+                visibility = (it.visibility ?: 0.0) / 1000.0,
                 windSpeed = it.windSpeed ?: 0.0,
                 windDirection = it.windDeg ?: 0,
                 uvIndex = it.uvi ?: 0.0,

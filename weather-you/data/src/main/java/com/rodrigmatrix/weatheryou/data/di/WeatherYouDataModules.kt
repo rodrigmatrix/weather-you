@@ -38,6 +38,8 @@ import com.rodrigmatrix.weatheryou.data.remote.search.SearchLocalDataSource
 import com.rodrigmatrix.weatheryou.data.remote.search.SearchLocalDataSourceImpl
 import com.rodrigmatrix.weatheryou.data.remote.search.SearchRemoteDataSource
 import com.rodrigmatrix.weatheryou.data.remote.search.SearchRemoteDataSourceImpl
+import com.rodrigmatrix.weatheryou.data.remote.inmet.InmetAlertsDataSource
+import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
 import com.rodrigmatrix.weatheryou.data.remote.weatherkit.WeatherKitRemoteDataSourceImpl
 import com.rodrigmatrix.weatheryou.data.remote.weatherkit.jwt.WeatherKitTokenGenerator
 import com.rodrigmatrix.weatheryou.data.repository.RemoteConfigRepositoryImpl
@@ -49,6 +51,8 @@ import com.rodrigmatrix.weatheryou.data.service.LocationIqService
 import com.rodrigmatrix.weatheryou.data.service.OpenWeatherService
 import com.rodrigmatrix.weatheryou.data.service.SearchLocationService
 import com.rodrigmatrix.weatheryou.data.service.VisualCrossingService
+import com.rodrigmatrix.weatheryou.data.service.InmetAlertsService
+import com.rodrigmatrix.weatheryou.data.service.WeatherApiService
 import com.rodrigmatrix.weatheryou.data.service.WeatherKitService
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SearchRepository
@@ -94,10 +98,11 @@ object WeatherYouDataModules {
         factory {
             AddLocationUseCase(
                 weatherRepository = get(),
-                getRemoteConfigLongUseCase = get(),
+                getPlusPlanLimitsUseCase = get(),
                 settingsRepository = get(),
             )
         }
+        factory { GetPlusPlanLimitsUseCase(getRemoteConfigLongUseCase = get()) }
         factory { DeleteLocationUseCase(weatherRepository = get()) }
         factory { UpdateLocationsUseCase(weatherRepository = get()) }
         factory { FetchLocationUseCase(weatherRepository = get()) }
@@ -124,6 +129,8 @@ object WeatherYouDataModules {
                 searchRepository = get(),
                 applicationContext = androidApplication(),
                 firebaseAnalytics = get(),
+                weatherApiEnrichmentDataSource = get(),
+                inmetAlertsDataSource = get(),
             )
         }
         factory<SearchRepository> {
@@ -146,6 +153,7 @@ object WeatherYouDataModules {
             WeatherKitRemoteDataSourceImpl(
                 weatherKitService = get(),
                 weatherKitRemoteMapper = WeatherKitRemoteMapper(WeatherKitConditionMapper()),
+                geoCoder = get(),
             )
 //            when (provider) {
 //                OPEN_WEATHER -> {
@@ -346,6 +354,47 @@ object WeatherYouDataModules {
                 httpClient = interceptor
             )
             searchRetrofit.create(SearchLocationService::class.java)
+        }
+        single {
+            WeatherApiEnrichmentDataSource(
+                weatherApiService = get(),
+                remoteConfigDataSource = get(),
+            )
+        }
+        single {
+            InmetAlertsDataSource(
+                inmetAlertsService = get(),
+                json = get(),
+                getString = androidContext()::getString,
+            )
+        }
+        single {
+            val client = OkHttpClient.Builder().apply {
+                if (BuildConfig.DEBUG) {
+                    val logging = HttpLoggingInterceptor()
+                    logging.setLevel(HttpLoggingInterceptor.Level.BASIC)
+                    addNetworkInterceptor(logging)
+                }
+            }.build()
+            RetrofitClientGenerator().create(
+                baseUrl = InmetAlertsDataSource.BASE_URL,
+                converterFactory = get<Json>().asConverterFactory("application/json".toMediaType()),
+                httpClient = client,
+            ).create(InmetAlertsService::class.java)
+        }
+        single {
+            val client = OkHttpClient.Builder().apply {
+                if (BuildConfig.DEBUG) {
+                    val logging = HttpLoggingInterceptor()
+                    logging.setLevel(HttpLoggingInterceptor.Level.BASIC)
+                    addNetworkInterceptor(logging)
+                }
+            }.build()
+            RetrofitClientGenerator().create(
+                baseUrl = BuildConfig.WEATHER_API_URL,
+                converterFactory = get<Json>().asConverterFactory("application/json".toMediaType()),
+                httpClient = client,
+            ).create(WeatherApiService::class.java)
         }
         single { LocationServices.getFusedLocationProviderClient(androidApplication()) }
         factory { Geocoder(androidApplication(), Locale.getDefault()) }

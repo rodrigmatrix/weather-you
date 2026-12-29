@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_onboarding_look_text">Puoi cambiarlo quando vuoi nelle Impostazioni.</string>
+    <string name="tv_onboarding_point_cities">Tutte le tue città sul grande schermo</string>
+    <string name="tv_onboarding_remote">Usa le frecce del telecomando per spostarti e OK per scegliere.</string>
+    <string name="tv_onboarding_blocked">È disattivato per WeatherYou. Puoi attivarlo nelle impostazioni della TV.</string>
+    <string name="tv_onboarding_denied">Nessun problema. Puoi aggiungere la tua città nella prossima schermata.</string>
+</resources>

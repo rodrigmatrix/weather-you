@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">Загрузка погоды…</string>
+    <string name="widget_no_data">Нажмите, чтобы открыть WeatherYou</string>
+    <string name="widget_rain_from">Дождь с %1$s</string>
+    <string name="widget_rain_until">Дождь до %1$s</string>
+    <string name="widget_snow_from">Снег с %1$s</string>
+    <string name="widget_snow_until">Снег до %1$s</string>
+    <string name="widget_until">%1$s до %2$s</string>
+    <string name="widget_warmer_tomorrow">Завтра теплее</string>
+    <string name="widget_cooler_tomorrow">Завтра прохладнее</string>
+    <string name="widget_similar_tomorrow">Завтра так же</string>
+    <string name="widget_warmer">Теплее</string>
+    <string name="widget_cooler">Прохладнее</string>
+    <string name="widget_similar">Так же</string>
+    <string name="widget_high_of">Максимум %1$s</string>
+    <string name="widget_high_tomorrow">Завтра %1$s</string>
+    <string name="widget_high_more">Максимум на %1$s выше, чем сегодня</string>
+    <string name="widget_high_less">Максимум на %1$s ниже, чем сегодня</string>
+    <string name="widget_high_same">Максимум как сегодня</string>
+    <string name="widget_chance_at">Вероятность %1$s в %2$s</string>
+    <string name="widget_rain_chance">Дождь %1$s</string>
+    <string name="widget_wind">Ветер %1$s</string>
+    <string name="widget_no_rain">Дождя не ожидается</string>
+    <string name="widget_rain_all_day">Дождь несколько часов</string>
+    <string name="widget_look">Вид</string>
+    <string name="widget_look_sky">Небо</string>
+    <string name="widget_look_wallpaper">Обои</string>
+    <string name="widget_city">Город</string>
+    <string name="widget_save">Сохранить</string>
+    <string name="widget_forecast_name">Прогноз</string>
+    <string name="widget_forecast_description">Погода сейчас, в ближайшие часы и дни. Чем больше виджет, тем больше данных</string>
+    <string name="widget_rain_name">Дождь</string>
+    <string name="widget_rain_description">Вероятность дождя на ближайшие 12 часов</string>
+    <string name="widget_shape_name">Фигура</string>
+    <string name="widget_shape_description">Температура в выразительной форме</string>
+    <string name="widget_tomorrow_name">Завтра</string>
+    <string name="widget_tomorrow_description">Завтра будет теплее или прохладнее?</string>
+    <string name="widget_sun_description">Когда взойдёт или сядет солнце</string>
+    <string name="widget_wind_description">Скорость, направление и порывы</string>
+    <string name="widget_uv_description">Насколько сильно солнце сейчас</string>
+    <string name="widget_moon_description">Луна сегодня ночью</string>
+    <string name="widget_shape_number">Форма %1$d</string>
+</resources>

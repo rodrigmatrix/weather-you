@@ -27,6 +27,15 @@ enum class WeatherCard(
     Humidity(
         fullSpan = false,
     ),
+    Precipitation(
+        fullSpan = false,
+    ),
+    Moon(
+        fullSpan = false,
+    ),
+    CloudCover(
+        fullSpan = true,
+    ),
     SunriseSunset(
         fullSpan = true,
     ),

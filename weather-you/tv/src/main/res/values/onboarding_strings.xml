@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_onboarding_look_text">Change it any time in Settings.</string>
+    <string name="tv_onboarding_point_cities">All your cities on the big screen</string>
+    <string name="tv_onboarding_remote">Use the arrows on your remote to move, and OK to choose.</string>
+    <string name="tv_onboarding_blocked">This is turned off for WeatherYou. You can turn it on in your TV\'s settings.</string>
+    <string name="tv_onboarding_denied">That\'s fine. You can add your city on the next screen.</string>
+</resources>

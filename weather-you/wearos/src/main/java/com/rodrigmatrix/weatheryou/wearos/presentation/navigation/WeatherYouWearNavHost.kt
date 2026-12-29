@@ -1,17 +1,29 @@
 package com.rodrigmatrix.weatheryou.wearos.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.rodrigmatrix.weatheryou.wearos.presentation.editlocations.EditLocationsScreen
+import com.rodrigmatrix.weatheryou.wearos.presentation.details.WearDetailSection
+import com.rodrigmatrix.weatheryou.wearos.presentation.details.WearDetailsScreen
 import com.rodrigmatrix.weatheryou.wearos.presentation.home.HomeScreen
+import com.rodrigmatrix.weatheryou.wearos.presentation.home.viewmodel.HomeViewModel
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.AddLocationScreen
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.AddLocationViewModel
 import com.rodrigmatrix.weatheryou.wearos.presentation.location.SearchLocationScreen
+import com.rodrigmatrix.weatheryou.wearos.surfaces.PageRequest
+import com.rodrigmatrix.weatheryou.wearos.presentation.settings.SettingsScreen
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalPermissionsApi::class)
@@ -19,9 +31,22 @@ import org.koin.androidx.compose.koinViewModel
 fun WeatherYouWearNavHost(
     modifier: Modifier = Modifier,
     particleTick: Long,
+    requestedPage: PageRequest? = null,
+    onPageOpened: () -> Unit = {},
     navController: NavHostController = rememberSwipeDismissableNavController(),
     addLocationViewModel: AddLocationViewModel = koinViewModel<AddLocationViewModel>(),
 ) {
+    // The navigation graph keeps the first value it was built with, a state stays current.
+    val currentRequest by rememberUpdatedState(requestedPage)
+    LaunchedEffect(requestedPage) {
+        if (requestedPage != null) {
+            // Home opens the other pages, so go back there first when the app was left on one of them.
+            if (navController.currentDestination != null) {
+                navController.popBackStack(WeatherYouNavigation.Home.route, inclusive = false)
+            }
+            if (requestedPage.section == null) onPageOpened()
+        }
+    }
     SwipeDismissableNavHost(
         navController = navController,
         startDestination = WeatherYouNavigation.Home.route,
@@ -32,6 +57,16 @@ fun WeatherYouWearNavHost(
                 navController = navController,
                 particleTick = particleTick,
             )
+            val homeState by koinViewModel<HomeViewModel>().viewState.collectAsStateWithLifecycle()
+            // A tile or complication asked for a page of the city it shows.
+            val shownCity = homeState.weatherLocations.run { firstOrNull { it.isCurrentLocation } ?: firstOrNull() }
+            val section = currentRequest?.section
+            LaunchedEffect(section, shownCity?.id) {
+                if (section != null && shownCity != null) {
+                    navController.navigate(WeatherYouNavigation.detailsRoute(shownCity.id, section))
+                    onPageOpened()
+                }
+            }
         }
         composable(WeatherYouNavigation.AddLocation.route) {
             AddLocationScreen(
@@ -50,11 +85,22 @@ fun WeatherYouWearNavHost(
                 particleTick = particleTick,
             )
         }
-
         composable(WeatherYouNavigation.Settings.route) {
-            EditLocationsScreen(
-                particleTick = particleTick,
-            )
+            SettingsScreen()
+        }
+        composable(
+            route = WeatherYouNavigation.Details.route,
+            arguments = listOf(navArgument(WeatherYouNavigation.LOCATION_ID) { type = NavType.IntType }),
+        ) { entry ->
+            // Shares the home screen's data, so the page opens at once and stays up to date.
+            val homeEntry = remember(entry) { navController.getBackStackEntry(WeatherYouNavigation.Home.route) }
+            val homeState by koinViewModel<HomeViewModel>(viewModelStoreOwner = homeEntry)
+                .viewState.collectAsStateWithLifecycle()
+            val locationId = entry.arguments?.getInt(WeatherYouNavigation.LOCATION_ID)
+            val section = WearDetailSection.valueOf(entry.arguments?.getString(WeatherYouNavigation.SECTION).orEmpty())
+            homeState.weatherLocations.firstOrNull { it.id == locationId }?.let { location ->
+                WearDetailsScreen(section = section, location = location)
+            }
         }
     }
 }

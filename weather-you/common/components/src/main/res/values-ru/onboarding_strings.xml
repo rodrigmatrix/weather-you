@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">Добро пожаловать в WeatherYou</string>
+    <string name="onboarding_welcome_new_text">Настроим приложение под вас. Это займёт около минуты.</string>
+    <string name="onboarding_welcome_update_title">У WeatherYou новый дизайн</string>
+    <string name="onboarding_welcome_update_text">Узнайте, что нового, и выберите несколько настроек. Ваши города на месте.</string>
+    <string name="onboarding_point_look">Два варианта оформления</string>
+    <string name="onboarding_point_widgets">Новые виджеты для главного экрана</string>
+    <string name="onboarding_point_local">Прогноз для вашего места</string>
+    <string name="onboarding_look_title">Выберите оформление</string>
+    <string name="onboarding_look_material">Цвета Material</string>
+    <string name="onboarding_look_sky_text">За прогнозом движется небо, которое меняется с погодой и временем суток.</string>
+    <string name="onboarding_look_material_text">Прогноз использует цвета темы и неподвижный фон.</string>
+    <string name="onboarding_look_tap">Нажмите на час, чтобы увидеть погоду. Это можно изменить позже в настройках.</string>
+    <string name="onboarding_colors_title">Выберите цвета</string>
+    <string name="onboarding_colors_text">Эти цвета используются во всём приложении.</string>
+    <string name="onboarding_colors_sky_text">В прогнозе показано небо. Эти цвета используются в остальных местах, например в настройках и поиске.</string>
+    <string name="onboarding_location_title">Погода там, где вы</string>
+    <string name="onboarding_location_text">Разрешите доступ к местоположению, чтобы видеть прогноз там, где вы находитесь. Города можно добавить и вручную.</string>
+    <string name="onboarding_location_allow">Разрешить местоположение</string>
+    <string name="onboarding_background_title">Обновлять виджеты</string>
+    <string name="onboarding_background_text">WeatherYou может использовать местоположение, даже когда приложение закрыто, чтобы виджеты показывали погоду там, где вы. На следующем экране выберите «Разрешить в любом режиме».</string>
+    <string name="onboarding_background_allow">Продолжить</string>
+    <string name="onboarding_notifications_title">Будьте в курсе</string>
+    <string name="onboarding_notifications_text">Иногда получайте сообщения о новых функциях и новостях WeatherYou.</string>
+    <string name="onboarding_notifications_allow">Разрешить уведомления</string>
+    <string name="onboarding_allowed">Разрешено</string>
+    <string name="onboarding_blocked">Для WeatherYou это отключено. Включить можно в настройках телефона.</string>
+    <string name="onboarding_denied">Ничего страшного. Это можно включить позже в настройках телефона.</string>
+    <string name="onboarding_open_settings">Открыть настройки</string>
+    <string name="onboarding_start">Начать</string>
+    <string name="onboarding_next">Далее</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_not_now">Не сейчас</string>
+    <string name="onboarding_finish">Смотреть погоду</string>
+</resources>

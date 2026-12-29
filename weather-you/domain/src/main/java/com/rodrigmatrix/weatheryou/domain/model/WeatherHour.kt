@@ -21,4 +21,6 @@ data class WeatherHour(
     val snowfallIntensity: Double,
     val pressure: Double,
     val pressureTrend: PressureTrend,
+    val dewPoint: Double = 0.0,
+    val precipitationIntensity: Double = 0.0,
 )

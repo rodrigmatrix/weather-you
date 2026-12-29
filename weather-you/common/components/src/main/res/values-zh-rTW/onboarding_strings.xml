@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">歡迎使用 WeatherYou</string>
+    <string name="onboarding_welcome_new_text">來依你的喜好設定，大約只需一分鐘。</string>
+    <string name="onboarding_welcome_update_title">WeatherYou 全新改版</string>
+    <string name="onboarding_welcome_update_text">看看有哪些新功能，並快速選幾項設定。你的城市都還在。</string>
+    <string name="onboarding_point_look">兩種外觀任你選</string>
+    <string name="onboarding_point_widgets">全新主畫面小工具</string>
+    <string name="onboarding_point_local">你所在位置的天氣預報</string>
+    <string name="onboarding_look_title">選擇外觀</string>
+    <string name="onboarding_look_material">Material 配色</string>
+    <string name="onboarding_look_sky_text">預報後方的動態天空會隨天氣與時段變化。</string>
+    <string name="onboarding_look_material_text">預報會使用你的主題顏色與靜態背景。</string>
+    <string name="onboarding_look_tap">點一下某個小時即可查看當時的天氣。之後可以在設定中變更。</string>
+    <string name="onboarding_colors_title">選擇顏色</string>
+    <string name="onboarding_colors_text">這些顏色會用於整個應用程式。</string>
+    <string name="onboarding_colors_sky_text">預報會顯示天空。這些顏色用於其他地方，例如設定與搜尋。</string>
+    <string name="onboarding_location_title">你所在位置的天氣</string>
+    <string name="onboarding_location_text">允許存取位置，即可查看所在地的預報。你也可以自行新增城市。</string>
+    <string name="onboarding_location_allow">允許位置</string>
+    <string name="onboarding_background_title">讓小工具保持更新</string>
+    <string name="onboarding_background_text">即使應用程式已關閉，WeatherYou 仍可使用你的位置，讓小工具顯示所在地天氣。請在下一個畫面選擇「一律允許」。</string>
+    <string name="onboarding_background_allow">繼續</string>
+    <string name="onboarding_notifications_title">掌握最新消息</string>
+    <string name="onboarding_notifications_text">偶爾接收 WeatherYou 新功能與最新消息的通知。</string>
+    <string name="onboarding_notifications_allow">允許通知</string>
+    <string name="onboarding_allowed">已允許</string>
+    <string name="onboarding_blocked">WeatherYou 目前已關閉此權限。你可以在手機設定中開啟。</string>
+    <string name="onboarding_denied">沒關係，你之後可以在手機設定中開啟。</string>
+    <string name="onboarding_open_settings">開啟設定</string>
+    <string name="onboarding_start">開始</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_back">返回</string>
+    <string name="onboarding_not_now">暫時不要</string>
+    <string name="onboarding_finish">查看天氣</string>
+</resources>

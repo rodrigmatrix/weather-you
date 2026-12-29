@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.core.extensions
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
@@ -37,14 +38,15 @@ fun Double.percentageString(): String {
     }
 }
 
+/** Converts a speed in km/h, the unit used by the weather data. */
 fun Double.convertSpeed(
     preference: WindUnitPreference,
 ): String {
     return when (preference) {
         WindUnitPreference.KPH -> this.roundToInt().toString()
         WindUnitPreference.MPH -> (this * 0.621371).roundToInt().toString()
-        WindUnitPreference.MS -> (this * 3.6).roundToInt().toString()
-        WindUnitPreference.KN -> (this * 1.852).roundToInt().toString()
+        WindUnitPreference.MS -> (this / 3.6).roundToInt().toString()
+        WindUnitPreference.KN -> (this / 1.852).roundToInt().toString()
     }
 }
 
@@ -94,7 +96,10 @@ fun Double.pressureUnitString(
 }
 
 @Composable
-fun Double.windDirectionIndicator(): String {
+fun Double.windDirectionIndicator(): String = stringResource(windDirectionRes())
+
+@StringRes
+fun Double.windDirectionRes(): Int {
     val directions = listOf(
         R.string.wind_dir_n, R.string.wind_dir_nne, R.string.wind_dir_ne, R.string.wind_dir_ene,
         R.string.wind_dir_e, R.string.wind_dir_ese, R.string.wind_dir_se, R.string.wind_dir_sse,
@@ -102,7 +107,7 @@ fun Double.windDirectionIndicator(): String {
         R.string.wind_dir_w, R.string.wind_dir_wnw, R.string.wind_dir_nw, R.string.wind_dir_nnw
     )
     val index = (((this.roundToInt() % 360) + 11.25) / 22.5).toInt() % 16
-    return stringResource(id = directions[index])
+    return directions[index]
 }
 
 

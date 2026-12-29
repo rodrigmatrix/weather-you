@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The hour that is left fades out, and before it is gone the new one fades in while it moves up a little. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <set>
+            <objectAnimator
+                android:duration="@integer/widget_fade"
+                android:propertyName="alpha"
+                android:startOffset="@integer/widget_fade_in_delay"
+                android:valueTo="1"
+                android:valueType="floatType" />
+            <objectAnimator
+                android:duration="@integer/widget_fade"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="translationY"
+                android:startOffset="@integer/widget_fade_in_delay"
+                android:valueTo="0dp"
+                android:valueType="floatType" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator
+                android:duration="@integer/widget_fade_out"
+                android:propertyName="alpha"
+                android:startOffset="0"
+                android:valueTo="0"
+                android:valueType="floatType" />
+            <objectAnimator
+                android:duration="0"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="translationY"
+                android:startOffset="@integer/widget_fade_out"
+                android:valueTo="6dp"
+                android:valueType="floatType" />
+        </set>
+    </item>
+</selector>

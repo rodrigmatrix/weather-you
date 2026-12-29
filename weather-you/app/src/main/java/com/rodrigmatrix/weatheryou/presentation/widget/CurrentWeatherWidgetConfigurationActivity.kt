@@ -2,23 +2,35 @@ package com.rodrigmatrix.weatheryou.presentation.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.glance.appwidget.updateAll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
-import com.rodrigmatrix.weatheryou.widgets.weather.CurrentWeatherWidget
-import com.rodrigmatrix.weatheryou.widgets.weather.animated.CurrentAnimatedWeatherWidget
+import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
+import com.rodrigmatrix.weatheryou.domain.model.AppSettings
+import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
+import com.rodrigmatrix.weatheryou.presentation.app.colorMode
+import com.rodrigmatrix.weatheryou.presentation.app.themeMode
+import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import org.koin.android.ext.android.inject
 
 class CurrentWeatherWidgetConfigurationActivity : AppCompatActivity() {
 
-    @OptIn(ExperimentalMaterial3Api::class)
+    private val getAppSettingsUseCase by inject<GetAppSettingsUseCase>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The top of the page is the wallpaper with a dark shade, so the icons on it are always white.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         setContent {
             val intent = intent
@@ -27,26 +39,32 @@ class CurrentWeatherWidgetConfigurationActivity : AppCompatActivity() {
                 AppWidgetManager.EXTRA_APPWIDGET_ID,
                 AppWidgetManager.INVALID_APPWIDGET_ID
             ) ?: AppWidgetManager.INVALID_APPWIDGET_ID)
-            WeatherYouTheme {
-                CurrentWeatherWidgetConfigurationScreen(
-                    widgetId = widgetId.toString(),
-                    onConfigurationCancelled = {
-                        val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                        setResult(RESULT_CANCELED, resultValue)
-                        finish()
-                    },
-                    onConfigurationComplete = {
-                        val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                        lifecycleScope.launch {
-                            runCatching {
-                                CurrentAnimatedWeatherWidget().updateAll(this@CurrentWeatherWidgetConfigurationActivity)
-                                CurrentWeatherWidget().updateAll(this@CurrentWeatherWidgetConfigurationActivity)
-                            }
-                            setResult(RESULT_OK, resultValue)
+            val settings by remember { getAppSettingsUseCase() }.collectAsState(AppSettings.DEFAULT)
+            CompositionLocalProvider(LocalWeatherYouAppSettings provides settings) {
+                WeatherYouTheme(themeMode = settings.themeMode(), colorMode = settings.colorMode()) {
+                    CurrentWeatherWidgetConfigurationScreen(
+                        widgetId = widgetId.toString(),
+                        onConfigurationCancelled = {
+                            val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                            setResult(RESULT_CANCELED, resultValue)
                             finish()
+                        },
+                        onConfigurationComplete = { look, shape ->
+                            val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                            lifecycleScope.launch {
+                                runCatching {
+                                    WeatherWidgets.setLook(this@CurrentWeatherWidgetConfigurationActivity, widgetId, look)
+                                    if (shape != null) {
+                                        WeatherWidgets.setShape(this@CurrentWeatherWidgetConfigurationActivity, widgetId, shape)
+                                    }
+                                    WeatherWidgets.updateAll(this@CurrentWeatherWidgetConfigurationActivity)
+                                }
+                                setResult(RESULT_OK, resultValue)
+                                finish()
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }

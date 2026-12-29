@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">正在載入天氣…</string>
+    <string name="widget_no_data">點一下即可開啟 WeatherYou</string>
+    <string name="widget_rain_from">%1$s 起有雨</string>
+    <string name="widget_rain_until">雨持續到 %1$s</string>
+    <string name="widget_snow_from">%1$s 起有雪</string>
+    <string name="widget_snow_until">雪持續到 %1$s</string>
+    <string name="widget_until">%1$s持續到 %2$s</string>
+    <string name="widget_warmer_tomorrow">明天更溫暖</string>
+    <string name="widget_cooler_tomorrow">明天更涼爽</string>
+    <string name="widget_similar_tomorrow">明天差不多</string>
+    <string name="widget_warmer">更溫暖</string>
+    <string name="widget_cooler">更涼爽</string>
+    <string name="widget_similar">差不多</string>
+    <string name="widget_high_of">最高 %1$s</string>
+    <string name="widget_high_tomorrow">明天 %1$s</string>
+    <string name="widget_high_more">最高溫比今天高 %1$s</string>
+    <string name="widget_high_less">最高溫比今天低 %1$s</string>
+    <string name="widget_high_same">最高溫與今天相同</string>
+    <string name="widget_chance_at">%2$s 機率 %1$s</string>
+    <string name="widget_rain_chance">降雨 %1$s</string>
+    <string name="widget_wind">風速 %1$s</string>
+    <string name="widget_no_rain">預計無雨</string>
+    <string name="widget_rain_all_day">持續數小時有雨</string>
+    <string name="widget_look">外觀</string>
+    <string name="widget_look_sky">天空</string>
+    <string name="widget_look_wallpaper">桌布</string>
+    <string name="widget_city">城市</string>
+    <string name="widget_save">儲存</string>
+    <string name="widget_forecast_name">天氣預報</string>
+    <string name="widget_forecast_description">目前、未來數小時與數天的天氣。放大即可顯示更多</string>
+    <string name="widget_rain_name">降雨</string>
+    <string name="widget_rain_description">未來 12 小時的降雨機率</string>
+    <string name="widget_shape_name">造型</string>
+    <string name="widget_shape_description">以獨特造型顯示溫度</string>
+    <string name="widget_tomorrow_name">明天</string>
+    <string name="widget_tomorrow_description">明天比今天更暖還是更涼？</string>
+    <string name="widget_sun_description">下一次日出或日落</string>
+    <string name="widget_wind_description">風速、風向與陣風</string>
+    <string name="widget_uv_description">目前的紫外線強度</string>
+    <string name="widget_moon_description">今晚的月亮</string>
+    <string name="widget_shape_number">形狀 %1$d</string>
+</resources>

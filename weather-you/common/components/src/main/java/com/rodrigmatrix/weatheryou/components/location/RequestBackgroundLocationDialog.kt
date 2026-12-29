@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
 @Composable
 fun RequestBackgroundLocationDialog(
@@ -57,13 +59,13 @@ fun RequestBackgroundLocationDialog(
                     modifier = Modifier.size(48.dp),
                 )
                 Text(
-                    text = "Background Location Access",
+                    text = stringResource(DomainR.string.background_location_title),
                     textAlign = TextAlign.Center,
                     style = WeatherYouTheme.typography.headlineSmall,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "We also need your permission for background location access. This will help us update your widgets and send weather alerts. This permission is not required but will impact those features if not enabled.",
+                    text = stringResource(DomainR.string.background_location_description),
                     textAlign = TextAlign.Center,
                     style = WeatherYouTheme.typography.bodyMedium,
                 )
@@ -73,7 +75,7 @@ fun RequestBackgroundLocationDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Grant Permission",
+                        text = stringResource(DomainR.string.grant_location_permission),
                     )
                 }
                 TextButton(
@@ -81,7 +83,7 @@ fun RequestBackgroundLocationDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Don't Allow",
+                        text = stringResource(DomainR.string.dont_allow),
                     )
                 }
             }

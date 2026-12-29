@@ -1,0 +1,105 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M102,116L178,116" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M166,136L148,116L166,96" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M102,116L140,181.82" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M116.68,181.43L125,155.84L151.32,161.43" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M102,116L64,181.82" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M52.68,161.43L79,155.84L87.32,181.43" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M102,116L26,116" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M38,96L56,116L38,136" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M102,116L64,50.18" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M87.32,50.57L79,76.16L52.68,70.57" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M102,116L140,50.18" />
+    <path
+        android:strokeColor="#ADE8FF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M151.32,70.57L125,76.16L116.68,50.57" />
+    <path
+        android:strokeColor="#D7D7D7"
+        android:strokeWidth="37"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M200,180L200,94" />
+    <path
+        android:fillColor="#D7D7D7"
+        android:pathData="M200,152.5C217.4,152.5 231.5,166.6 231.5,184C231.5,201.4 217.4,215.5 200,215.5C182.6,215.5 168.5,201.4 168.5,184C168.5,166.6 182.6,152.5 200,152.5z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="28"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M200,180L200,94" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M200,157C214.91,157 227,169.09 227,184C227,198.91 214.91,211 200,211C185.09,211 173,198.91 173,184C173,169.09 185.09,157 200,157z" />
+    <path
+        android:strokeColor="#5DB9F0"
+        android:strokeWidth="13"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M200,180L200,155.92" />
+    <path
+        android:fillColor="#5DB9F0"
+        android:pathData="M200,167C209.39,167 217,174.61 217,184C217,193.39 209.39,201 200,201C190.61,201 183,193.39 183,184C183,174.61 190.61,167 200,167z" />
+</vector>

@@ -1,0 +1,32 @@
+<resources>
+    <string name="weather_map_title">Weather map</string>
+    <string name="weather_map_open">Open map</string>
+    <string name="weather_map_card_precipitation">Precipitation map</string>
+    <string name="weather_map_card_temperature">Temperature map</string>
+    <string name="weather_map_card_wind">Wind map</string>
+    <string name="weather_map_card_air_quality">Air quality map</string>
+    <string name="weather_map_card_credits">NOAA forecast, © OpenStreetMap</string>
+    <string name="weather_map_precipitation">Precipitation</string>
+    <string name="weather_map_temperature">Temperature</string>
+    <string name="weather_map_wind">Wind</string>
+    <string name="weather_map_air_quality">Air quality</string>
+    <string name="weather_map_air_quality_index">AQI (PM2.5)</string>
+    <string name="weather_map_extreme">Extreme</string>
+    <string name="weather_map_heavy">Heavy</string>
+    <string name="weather_map_moderate">Moderate</string>
+    <string name="weather_map_light">Light</string>
+    <string name="weather_map_close">Close map</string>
+    <string name="weather_map_zoom_in">Zoom in</string>
+    <string name="weather_map_zoom_out">Zoom out</string>
+    <string name="weather_map_locate">Go to my city</string>
+    <string name="weather_map_play">Play forecast</string>
+    <string name="weather_map_pause">Pause forecast</string>
+    <string name="weather_map_time">Forecast time</string>
+    <string name="weather_map_range">%1$dh</string>
+    <string name="weather_map_range_description">Next %1$d hours</string>
+    <string name="weather_map_now">Now</string>
+    <string name="weather_map_error">The map could not load. Check your connection.</string>
+    <string name="weather_map_retry">Try again</string>
+    <string name="weather_map_credits">NOAA GFS forecast from %1$s. Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap</string>
+    <string name="weather_map_credits_air">Fine particles only, NOAA GEFS forecast from %1$s. Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">جارٍ تحميل الطقس…</string>
+    <string name="widget_no_data">اضغط لفتح WeatherYou</string>
+    <string name="widget_rain_from">مطر من %1$s</string>
+    <string name="widget_rain_until">مطر حتى %1$s</string>
+    <string name="widget_snow_from">ثلج من %1$s</string>
+    <string name="widget_snow_until">ثلج حتى %1$s</string>
+    <string name="widget_until">%1$s حتى %2$s</string>
+    <string name="widget_warmer_tomorrow">أدفأ غداً</string>
+    <string name="widget_cooler_tomorrow">أبرد غداً</string>
+    <string name="widget_similar_tomorrow">مماثل غداً</string>
+    <string name="widget_warmer">أدفأ</string>
+    <string name="widget_cooler">أبرد</string>
+    <string name="widget_similar">مماثل</string>
+    <string name="widget_high_of">العظمى %1$s</string>
+    <string name="widget_high_tomorrow">%1$s غداً</string>
+    <string name="widget_high_more">العظمى أعلى من اليوم بـ %1$s</string>
+    <string name="widget_high_less">العظمى أقل من اليوم بـ %1$s</string>
+    <string name="widget_high_same">نفس عظمى اليوم</string>
+    <string name="widget_chance_at">احتمال %1$s عند %2$s</string>
+    <string name="widget_rain_chance">المطر %1$s</string>
+    <string name="widget_wind">الرياح %1$s</string>
+    <string name="widget_no_rain">لا مطر متوقع</string>
+    <string name="widget_rain_all_day">مطر لساعات</string>
+    <string name="widget_look">المظهر</string>
+    <string name="widget_look_sky">السماء</string>
+    <string name="widget_look_wallpaper">الخلفية</string>
+    <string name="widget_city">المدينة</string>
+    <string name="widget_save">حفظ</string>
+    <string name="widget_forecast_name">التوقعات</string>
+    <string name="widget_forecast_description">الطقس الآن والساعات والأيام القادمة. يعرض المزيد عند تكبيره</string>
+    <string name="widget_rain_name">المطر</string>
+    <string name="widget_rain_description">احتمال المطر خلال 12 ساعة القادمة</string>
+    <string name="widget_shape_name">شكل</string>
+    <string name="widget_shape_description">درجة الحرارة في شكل معبّر</string>
+    <string name="widget_tomorrow_name">غداً</string>
+    <string name="widget_tomorrow_description">هل غداً أدفأ أم أبرد من اليوم؟</string>
+    <string name="widget_sun_description">موعد الشروق أو الغروب التالي</string>
+    <string name="widget_wind_description">السرعة والاتجاه والهبّات</string>
+    <string name="widget_uv_description">مدى قوة الشمس الآن</string>
+    <string name="widget_moon_description">قمر الليلة</string>
+    <string name="widget_shape_number">الشكل %1$d</string>
+</resources>

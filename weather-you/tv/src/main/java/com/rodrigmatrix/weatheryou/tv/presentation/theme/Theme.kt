@@ -1,17 +1,11 @@
 package com.rodrigmatrix.weatheryou.tv.presentation.theme
 
-import android.annotation.SuppressLint
-import android.app.Activity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.lerp
 import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.MaterialTheme
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
@@ -25,44 +19,84 @@ import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouColors
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTypography
 
-fun ColorScheme.toWeatherYouColors() = WeatherYouColors(
-    primary = this.primary,
-    onPrimary = this.onPrimary,
-    primaryContainer = this.primaryContainer,
-    onPrimaryContainer = this.onPrimaryContainer,
-    inversePrimary = this.inversePrimary,
-    secondary = this.secondary,
-    onSecondaryContainer = this.onSecondaryContainer,
-    onSecondary = this.onSecondary,
-    secondaryContainer = this.secondaryContainer,
-    tertiary = this.tertiary,
-    onTertiary = this.onTertiary,
-    tertiaryContainer = this.tertiaryContainer,
-    onTertiaryContainer = this.onTertiary,
-    background = this.background,
-    onBackground = this.onBackground,
-    surface = this.surface,
-    onSurface = this.onSurface,
-    surfaceVariant = this.surfaceVariant,
-    onSurfaceVariant = this.onSurfaceVariant,
-    surfaceTint = this.surfaceTint,
-    inverseSurface = this.inverseSurface,
-    inverseOnSurface = this.inverseOnSurface,
-    error = this.error,
-    onError = this.onError,
-    errorContainer = this.errorContainer,
-    onErrorContainer = this.onErrorContainer,
-    outline = Color.Unspecified,
-    outlineVariant = Color.Unspecified,
-    scrim = this.scrim,
-    surfaceBright = Color.Unspecified,
-    surfaceDim = Color.Unspecified,
-    surfaceContainer = Color.Unspecified,
-    surfaceContainerHigh = Color.Unspecified,
-    surfaceContainerHighest = Color.Unspecified,
-    surfaceContainerLow = Color.Unspecified,
-    surfaceContainerLowest = Color.Unspecified,
-)
+fun ColorScheme.toWeatherYouColors(darkTheme: Boolean = true): WeatherYouColors {
+    val surfaceContainerLowest = if (darkTheme) {
+        lerp(surface, Color.Black, 0.35f)
+    } else {
+        Color.White
+    }
+    val surfaceContainerLow = if (darkTheme) {
+        lerp(surface, Color.White, 0.04f)
+    } else {
+        lerp(surface, primary, 0.03f)
+    }
+    val surfaceContainer = if (darkTheme) {
+        lerp(surface, primary, 0.07f)
+    } else {
+        lerp(surface, primary, 0.06f)
+    }
+    val surfaceContainerHigh = if (darkTheme) {
+        lerp(surface, primary, 0.11f)
+    } else {
+        lerp(surface, primary, 0.09f)
+    }
+    val surfaceContainerHighest = if (darkTheme) {
+        lerp(surface, primary, 0.16f)
+    } else {
+        lerp(surface, primary, 0.13f)
+    }
+    val surfaceDim = if (darkTheme) {
+        lerp(surface, Color.Black, 0.15f)
+    } else {
+        lerp(surface, Color.Black, 0.08f)
+    }
+    val surfaceBright = if (darkTheme) {
+        lerp(surface, Color.White, 0.14f)
+    } else {
+        Color.White
+    }
+    val outline = onSurfaceVariant.copy(alpha = 0.55f)
+    val outlineVariant = onSurfaceVariant.copy(alpha = if (darkTheme) 0.28f else 0.26f)
+
+    return WeatherYouColors(
+        primary = this.primary,
+        onPrimary = this.onPrimary,
+        primaryContainer = this.primaryContainer,
+        onPrimaryContainer = this.onPrimaryContainer,
+        inversePrimary = this.inversePrimary,
+        secondary = this.secondary,
+        onSecondaryContainer = this.onSecondaryContainer,
+        onSecondary = this.onSecondary,
+        secondaryContainer = this.secondaryContainer,
+        tertiary = this.tertiary,
+        onTertiary = this.onTertiary,
+        tertiaryContainer = this.tertiaryContainer,
+        onTertiaryContainer = this.onTertiaryContainer,
+        background = this.background,
+        onBackground = this.onBackground,
+        surface = this.surface,
+        onSurface = this.onSurface,
+        surfaceVariant = this.surfaceVariant,
+        onSurfaceVariant = this.onSurfaceVariant,
+        surfaceTint = this.surfaceTint,
+        inverseSurface = this.inverseSurface,
+        inverseOnSurface = this.inverseOnSurface,
+        error = this.error,
+        onError = this.onError,
+        errorContainer = this.errorContainer,
+        onErrorContainer = this.onErrorContainer,
+        outline = outline,
+        outlineVariant = outlineVariant,
+        scrim = this.scrim,
+        surfaceBright = surfaceBright,
+        surfaceDim = surfaceDim,
+        surfaceContainer = surfaceContainer,
+        surfaceContainerHigh = surfaceContainerHigh,
+        surfaceContainerHighest = surfaceContainerHighest,
+        surfaceContainerLow = surfaceContainerLow,
+        surfaceContainerLowest = surfaceContainerLowest,
+    )
+}
 
 @Composable
 fun WeatherYouTvTheme(
@@ -75,7 +109,7 @@ fun WeatherYouTvTheme(
     val colorScheme = when (colorMode) {
         ColorMode.Dynamic -> when {
             darkTheme -> TvDarkColorScheme.switch()
-            else -> TvLightColorScheme
+            else -> TvLightColorScheme.switch()
         }
         ColorMode.Default -> when {
             darkTheme -> TvDarkColorScheme.switch()
@@ -128,7 +162,7 @@ fun WeatherYouTvTheme(
         labelSmall = MaterialTheme.typography.labelSmall,
     )
     CompositionLocalProvider(
-        LocalWeatherYouColorScheme provides colorScheme.toWeatherYouColors(),
+        LocalWeatherYouColorScheme provides colorScheme.toWeatherYouColors(darkTheme),
         LocalWeatherYouTypography provides typography,
         LocalWeatherYouThemeMode provides themeMode,
         LocalWeatherYouColorMode provides colorMode,

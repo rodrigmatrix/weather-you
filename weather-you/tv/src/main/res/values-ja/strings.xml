@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_ad_sponsored">スポンサー</string>
+    <string name="tv_ad_hide">広告を非表示</string>
+    <string name="tv_ad_learn_more">詳細</string>
+</resources>

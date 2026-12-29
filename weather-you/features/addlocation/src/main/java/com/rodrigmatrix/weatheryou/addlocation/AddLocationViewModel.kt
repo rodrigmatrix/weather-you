@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.addlocation
 
 import android.app.Activity
+import android.content.pm.ApplicationInfo
 import androidx.core.os.bundleOf
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -21,6 +22,7 @@ import com.rodrigmatrix.weatheryou.domain.model.City
 import com.rodrigmatrix.weatheryou.domain.model.SearchAutocompleteLocation
 import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationSizeUseCase
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AddLocationViewModel(
     private val addLocationUseCase: AddLocationUseCase,
@@ -42,31 +44,36 @@ class AddLocationViewModel(
         activity: Activity,
         showAds: Boolean = true,
     ) {
-        setState { it.copy(isLoading = true) }
+        if (location == null) return
+        val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         viewModelScope.launch {
+            val reachedLimit = withContext(coroutineDispatcher) { addLocationUseCase.reachedLimit() }
+            if (reachedLimit != null) {
+                handleLocationLimitReached(reachedLimit)
+                return@launch
+            }
+            setState { it.copy(isLoading = true) }
             adsManager.showRewardedInterstitial(
                 activity = activity,
-                showAd = showAds && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1,
+                showAd = !isDebugApp && showAds && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1,
                 flagId = "location_added_rewarded_interstitial_ad_id",
                 onRewardGranted = {
                     viewModelScope.launch {
-                        if (location != null) {
-                            addLocationUseCase(
-                                location.name,
-                                location.lat,
-                                location.long,
-                                location.countryCode,
-                            ).flowOn(coroutineDispatcher)
-                                .onStart { setState { it.copy(isLoading = true) } }
-                                .catch { exception ->
-                                    exception.handleError()
-                                }
-                                .collect {
-                                    checkForReviewRequest()
-                                    firebaseAnalytics.logEvent("ADDED_LOCATION", bundleOf("name" to location.name))
-                                    setEffect { LocationAdded }
-                                }
-                        }
+                        addLocationUseCase(
+                            name = location.name,
+                            latitude = location.lat,
+                            longitude = location.long,
+                            countryCode = location.countryCode,
+                        ).flowOn(coroutineDispatcher)
+                            .onStart { setState { it.copy(isLoading = true) } }
+                            .catch { exception ->
+                                exception.handleError()
+                            }
+                            .collect {
+                                checkForReviewRequest()
+                                firebaseAnalytics.logEvent("ADDED_LOCATION", bundleOf("name" to location.name))
+                                setEffect { LocationAdded }
+                            }
                     }
                 }
             )
@@ -87,19 +94,25 @@ class AddLocationViewModel(
     }
 
     fun addFamousLocation(city: City, activity: Activity, showAds: Boolean = true) {
-        setState { it.copy(isLoading = true) }
+        val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         viewModelScope.launch {
+            val reachedLimit = withContext(coroutineDispatcher) { addLocationUseCase.reachedLimit() }
+            if (reachedLimit != null) {
+                handleLocationLimitReached(reachedLimit)
+                return@launch
+            }
+            setState { it.copy(isLoading = true) }
             adsManager.showRewardedInterstitial(
                 activity = activity,
-                showAd = true,
+                showAd = !isDebugApp && showAds,
                 flagId = "location_added_rewarded_interstitial_ad_id",
                 onRewardGranted = {
                     viewModelScope.launch {
                         addLocationUseCase(
-                            activity.getString(city.name),
-                            city.lat,
-                            city.long,
-                            city.countryCode,
+                            name = activity.getString(city.name),
+                            latitude = city.lat,
+                            longitude = city.long,
+                            countryCode = city.countryCode,
                         ).flowOn(coroutineDispatcher)
                             .onStart { setState { it.copy(isLoading = true) } }
                             .catch { exception ->
@@ -169,14 +182,28 @@ class AddLocationViewModel(
         }
     }
 
+    private fun handleLocationLimitReached(limit: Int) {
+        firebaseAnalytics.logEvent(
+            "location_limit_reached",
+            bundleOf("limit" to limit),
+        )
+        setEffect { AddLocationViewEffect.LocationLimitReached(limit) }
+        setState {
+            it.copy(
+                isLoading = false,
+                addAttemptFinishedTick = it.addAttemptFinishedTick + 1,
+            )
+        }
+    }
+
     private fun Throwable.handleError() {
+        if (this is LocationLimitException) {
+            handleLocationLimitReached(locationLimit)
+            return
+        }
         firebaseCrashlytics.recordException(this)
         firebaseAnalytics.logEvent("ADD_LOCATION_ERROR", bundleOf("error" to this.localizedMessage))
-        val exception = when (this) {
-            is LocationLimitException -> R.string.add_location_limit_error
-            else -> R.string.add_location_error
-        }
-        setEffect { ShowError(exception) }
+        setEffect { ShowError(R.string.add_location_error) }
         setState { it.copy(isLoading = false) }
     }
 

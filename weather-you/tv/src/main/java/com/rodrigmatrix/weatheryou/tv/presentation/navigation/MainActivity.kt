@@ -3,57 +3,85 @@ package com.rodrigmatrix.weatheryou.tv.presentation.navigation
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Icon
-import androidx.tv.material3.NavigationDrawer
+import androidx.tv.material3.ModalNavigationDrawer
 import androidx.tv.material3.NavigationDrawerItem
+import androidx.tv.material3.NavigationDrawerItemDefaults
 import androidx.tv.material3.Text
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStore
 import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
-import com.rodrigmatrix.weatheryou.tv.R
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
+import com.rodrigmatrix.weatheryou.domain.usecase.SetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
+import com.rodrigmatrix.weatheryou.tv.R
+import com.rodrigmatrix.weatheryou.tv.presentation.onboarding.TvOnboardingScreen
 import com.rodrigmatrix.weatheryou.tv.presentation.theme.WeatherYouTvTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
-import kotlin.getValue
 
 class MainActivity : AppCompatActivity() {
 
     private val getAppSettingsUseCase by inject<GetAppSettingsUseCase>()
+    private val setAppSettingsUseCase by inject<SetAppSettingsUseCase>()
     private val appThemeManager: AppThemeManager by inject()
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -87,13 +115,12 @@ class MainActivity : AppCompatActivity() {
                     appSettings = it
                 }
             }
+            var onboarding by rememberSaveable { mutableStateOf(OnboardingStore.pendingScenario(this)) }
+            var addCity by rememberSaveable { mutableStateOf(false) }
             val navController = rememberNavController()
-            var currentDestination by remember {
-                mutableStateOf(navController.currentDestination?.route.orEmpty())
-            }
-            navController.addOnDestinationChangedListener { _, destination, _ ->
-                currentDestination = destination.route.orEmpty()
-            }
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentDestination = navBackStackEntry?.destination?.route
+                ?: TvRoutes.Home.javaClass.canonicalName.orEmpty()
             val infiniteTransition = rememberInfiniteTransition(label = "particleTick")
             val particleTick by infiniteTransition.animateFloat(
                 initialValue = 0f,
@@ -121,68 +148,183 @@ class MainActivity : AppCompatActivity() {
                         enableThemeColorForWeatherAnimations = appSettings.enableThemeColorWithWeatherAnimations,
                     ),
                 ) {
-                    NavigationDrawer(
-                        drawerContent = {
-                            Column {
-                                Spacer(Modifier.height(8.dp))
-                                NavigationDrawerItem(
-                                    selected = false,
-                                    onClick = { },
-                                    leadingContent = {
-                                        Image(
-                                            painter = painterResource(id = R.drawable.ic_launcher),
-                                            contentDescription = null,
-                                            modifier = Modifier.clip(CircleShape),
-                                        )
-                                    },
-                                    modifier = Modifier
-                                        .focusable(enabled = false)
-                                        .focusProperties {
-                                            canFocus = false
-                                        }
-                                        .padding(horizontal = 8.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(id = R.string.app_name),
-                                        style = WeatherYouTheme.typography.headlineSmall,
-                                    )
-                                }
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(
-                                        space = 8.dp,
-                                        alignment = Alignment.CenterVertically,
-                                    ),
-                                    modifier = Modifier.fillMaxHeight(),
-                                ) {
-                                    TvScreenEntry.entries.forEach { entry ->
-                                        val route = entry.route.javaClass.canonicalName
-                                        NavigationDrawerItem(
-                                            selected = navController.currentDestination?.route == route,
-                                            onClick = {
-                                                navController.navigate(entry.route)
-                                            },
-                                            leadingContent = {
-                                                Icon(
-                                                    imageVector = entry.icon,
-                                                    contentDescription = null,
-                                                )
-                                            },
-                                            modifier = Modifier.padding(horizontal = 8.dp),
-                                        ) {
-                                            Text(
-                                                text = stringResource(entry.stringRes),
-                                                style = WeatherYouTheme.typography.titleMedium,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                    AnimatedContent(
+                        targetState = onboarding,
+                        transitionSpec = {
+                            fadeIn(tween(420, delayMillis = 120)) togetherWith
+                                (fadeOut(tween(320)) + scaleOut(tween(420), targetScale = 1.08f))
                         },
-                    ) {
-                        WeatherYouTvNavHost(navController)
+                        label = "tvOnboarding",
+                    ) { scenario ->
+                        if (scenario != null) {
+                            TvOnboardingScreen(
+                                scenario = scenario,
+                                settings = appSettings,
+                                onSettingsChange = { settings ->
+                                    lifecycleScope.launch { setAppSettingsUseCase(settings).collect { } }
+                                },
+                                onFinish = { hasLocation ->
+                                    OnboardingStore.markSeen(this@MainActivity)
+                                    addCity = !hasLocation && !scenario.isReturningUser
+                                    onboarding = null
+                                },
+                            )
+                        } else {
+                            TvAppContent(navController, currentDestination)
+                            LaunchedEffect(Unit) {
+                                if (!addCity) return@LaunchedEffect
+                                addCity = false
+                                // The navigation graph is set once the first screen is drawn.
+                                withFrameNanos { }
+                                navController.navigate(TvRoutes.Search) { launchSingleTop = true }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+private val ClosedDrawerWidth = 80.dp
+
+/** The navigation on the side and the open screen. */
+@Composable
+private fun TvAppContent(navController: NavHostController, currentDestination: String) {
+    val drawerColors = NavigationDrawerItemDefaults.colors(
+        containerColor = Color.Transparent,
+        contentColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+        inactiveContentColor = WeatherYouTheme.colorScheme.onSurfaceVariant,
+        selectedContainerColor = WeatherYouTheme.colorScheme.primaryContainer,
+        selectedContentColor = WeatherYouTheme.colorScheme.onPrimaryContainer,
+        focusedContainerColor = WeatherYouTheme.colorScheme.primary,
+        focusedContentColor = WeatherYouTheme.colorScheme.onPrimary,
+        focusedSelectedContainerColor = WeatherYouTheme.colorScheme.primary,
+        focusedSelectedContentColor = WeatherYouTheme.colorScheme.onPrimary,
+        pressedContainerColor = WeatherYouTheme.colorScheme.primary.copy(alpha = 0.85f),
+        pressedContentColor = WeatherYouTheme.colorScheme.onPrimary,
+        pressedSelectedContainerColor = WeatherYouTheme.colorScheme.primary.copy(alpha = 0.85f),
+        pressedSelectedContentColor = WeatherYouTheme.colorScheme.onPrimary,
+    )
+    val drawerItemShape = NavigationDrawerItemDefaults.shape(
+        shape = CircleShape,
+        focusedShape = CircleShape,
+        pressedShape = CircleShape,
+        selectedShape = CircleShape,
+        focusedSelectedShape = CircleShape,
+        pressedSelectedShape = CircleShape,
+    )
+    val content = remember { FocusRequester() }
+    val selectedItem = remember { FocusRequester() }
+    // Picking a page closes the menu and starts on that page's content, which may still be loading.
+    LaunchedEffect(currentDestination) {
+        // Until the last page is gone, it could take the focus and lose it again.
+        navController.visibleEntries.first { it.size == 1 }
+        repeat(40) {
+            delay(50)
+            if (runCatching { content.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        }
+    }
+    // The open menu covers the screen instead of squeezing it.
+    ModalNavigationDrawer(
+        drawerContent = { drawerValue ->
+            val railBg = if (WeatherYouTheme.isDarkTheme) {
+                Color(0xFF0E131F)
+            } else {
+                WeatherYouTheme.colorScheme.surfaceContainerLow
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .focusProperties { onEnter = { selectedItem.requestFocus() } }
+                    .focusGroup()
+                    .background(railBg)
+                    .padding(vertical = 20.dp, horizontal = 10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_logo),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp)),
+                    )
+                    AnimatedVisibility(
+                        visible = drawerValue == DrawerValue.Open,
+                        enter = NavigationDrawerItemDefaults.ContentAnimationEnter,
+                        exit = NavigationDrawerItemDefaults.ContentAnimationExit,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(id = R.string.app_name),
+                                style = WeatherYouTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = WeatherYouTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(
+                        space = 8.dp,
+                        alignment = Alignment.CenterVertically,
+                    ),
+                    modifier = Modifier.fillMaxHeight(),
+                ) {
+                    TvScreenEntry.entries.forEach { entry ->
+                        val route = entry.route.javaClass.canonicalName
+                        val isSelected = currentDestination == route
+                        NavigationDrawerItem(
+                            selected = isSelected,
+                            onClick = {
+                                if (entry.route == TvRoutes.Home) {
+                                    // Restoring here would bring back the page that was open over Home.
+                                    navController.popBackStack(TvRoutes.Home, inclusive = false)
+                                } else navController.navigate(entry.route) {
+                                    launchSingleTop = true
+                                    restoreState = true
+                                    popUpTo(TvRoutes.Home) {
+                                        saveState = true
+                                    }
+                                }
+                            },
+                            shape = drawerItemShape,
+                            colors = drawerColors,
+                            leadingContent = {
+                                Icon(
+                                    imageVector = if (isSelected) entry.selectedIcon else entry.icon,
+                                    contentDescription = null,
+                                )
+                            },
+                            modifier = Modifier
+                                .padding(horizontal = 2.dp)
+                                .then(if (isSelected) Modifier.focusRequester(selectedItem) else Modifier),
+                        ) {
+                            Text(
+                                text = stringResource(entry.stringRes),
+                                style = WeatherYouTheme.typography.titleMedium.copy(
+                                    fontWeight = if (isSelected) {
+                                        FontWeight.SemiBold
+                                    } else {
+                                        FontWeight.Medium
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+    ) {
+        WeatherYouTvNavHost(
+            navController,
+            Modifier.padding(start = ClosedDrawerWidth).focusRequester(content).focusGroup(),
+        )
     }
 }

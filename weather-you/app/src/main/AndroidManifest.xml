@@ -39,7 +39,14 @@
         </activity>
 
         <activity
+            android:name=".presentation.map.WeatherMapActivity"
+            android:exported="false"
+            android:label="@string/weather_map_title"
+            android:theme="@style/Theme.WeatherYou" />
+
+        <activity
             android:name=".presentation.widget.CurrentWeatherWidgetConfigurationActivity"
+            android:theme="@style/Theme.WeatherYou.WidgetSettings"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
@@ -47,6 +54,7 @@
         </activity>
 
         <receiver android:name=".widgets.weather.CurrentWeatherWidgetReceiver"
+            android:label="@string/widget_forecast_name"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -58,6 +66,7 @@
         </receiver>
 
         <receiver android:name=".widgets.weather.animated.CurrentWeatherAnimatedWidgetReceiver"
+            android:label="@string/widget_forecast_name"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -66,6 +75,76 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/current_weather_animated_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.RainWidgetReceiver"
+            android:label="@string/widget_rain_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/rain_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.ShapeWidgetReceiver"
+            android:label="@string/widget_shape_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/shape_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.TomorrowWidgetReceiver"
+            android:label="@string/widget_tomorrow_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/tomorrow_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.SunWidgetReceiver"
+            android:label="@string/sunrise_sunset"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/sun_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.WindWidgetReceiver"
+            android:label="@string/wind"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/wind_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.UvWidgetReceiver"
+            android:label="@string/uv_index"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/uv_widget" />
+        </receiver>
+
+        <receiver android:name=".widgets.weather.MoonWidgetReceiver"
+            android:label="@string/moon"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/moon_widget" />
         </receiver>
     </application>
 

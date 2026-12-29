@@ -395,7 +395,7 @@ private fun ConditionHeader(
             )
         }
         Text(
-            text = "Gusts: " + windGust.speedString(),
+            text = "${stringResource(R.string.gusts)}: ${windGust.speedString()}",
             style = WeatherYouTheme.typography.bodyLarge,
             color = WeatherYouTheme.colorScheme.onBackground,
         )

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">Wetter wird geladen…</string>
+    <string name="widget_no_data">Tippen, um WeatherYou zu öffnen</string>
+    <string name="widget_rain_from">Regen ab %1$s</string>
+    <string name="widget_rain_until">Regen bis %1$s</string>
+    <string name="widget_snow_from">Schnee ab %1$s</string>
+    <string name="widget_snow_until">Schnee bis %1$s</string>
+    <string name="widget_until">%1$s bis %2$s</string>
+    <string name="widget_warmer_tomorrow">Morgen wärmer</string>
+    <string name="widget_cooler_tomorrow">Morgen kühler</string>
+    <string name="widget_similar_tomorrow">Morgen ähnlich</string>
+    <string name="widget_warmer">Wärmer</string>
+    <string name="widget_cooler">Kühler</string>
+    <string name="widget_similar">Ähnlich</string>
+    <string name="widget_high_of">Höchstwert %1$s</string>
+    <string name="widget_high_tomorrow">Morgen %1$s</string>
+    <string name="widget_high_more">Höchstwert %1$s höher als heute</string>
+    <string name="widget_high_less">Höchstwert %1$s niedriger als heute</string>
+    <string name="widget_high_same">Gleicher Höchstwert wie heute</string>
+    <string name="widget_chance_at">%1$s Risiko um %2$s</string>
+    <string name="widget_rain_chance">Regen %1$s</string>
+    <string name="widget_wind">Wind %1$s</string>
+    <string name="widget_no_rain">Kein Regen erwartet</string>
+    <string name="widget_rain_all_day">Stundenlang Regen</string>
+    <string name="widget_look">Aussehen</string>
+    <string name="widget_look_sky">Himmel</string>
+    <string name="widget_look_wallpaper">Hintergrund</string>
+    <string name="widget_city">Stadt</string>
+    <string name="widget_save">Speichern</string>
+    <string name="widget_forecast_name">Vorhersage</string>
+    <string name="widget_forecast_description">Wetter jetzt, in den nächsten Stunden und Tagen. Zeigt mehr, wenn du es vergrößerst</string>
+    <string name="widget_rain_name">Regen</string>
+    <string name="widget_rain_description">Regenrisiko für die nächsten 12 Stunden</string>
+    <string name="widget_shape_name">Form</string>
+    <string name="widget_shape_description">Temperatur in einer ausdrucksstarken Form</string>
+    <string name="widget_tomorrow_name">Morgen</string>
+    <string name="widget_tomorrow_description">Wird es morgen wärmer oder kühler als heute?</string>
+    <string name="widget_sun_description">Wann die Sonne als Nächstes auf- oder untergeht</string>
+    <string name="widget_wind_description">Geschwindigkeit, Richtung und Böen</string>
+    <string name="widget_uv_description">Wie stark die Sonne gerade ist</string>
+    <string name="widget_moon_description">Der Mond heute Nacht</string>
+    <string name="widget_shape_number">Form %1$d</string>
+</resources>

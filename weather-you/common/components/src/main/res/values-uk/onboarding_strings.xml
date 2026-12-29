@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_welcome_new_title">Вітаємо у WeatherYou</string>
+    <string name="onboarding_welcome_new_text">Налаштуймо застосунок під вас. Це займе близько хвилини.</string>
+    <string name="onboarding_welcome_update_title">WeatherYou має новий дизайн</string>
+    <string name="onboarding_welcome_update_text">Дізнайтеся, що нового, і виберіть кілька налаштувань. Ваші міста на місці.</string>
+    <string name="onboarding_point_look">Два варіанти оформлення</string>
+    <string name="onboarding_point_widgets">Нові віджети для головного екрана</string>
+    <string name="onboarding_point_local">Прогноз для вашого місця</string>
+    <string name="onboarding_look_title">Виберіть оформлення</string>
+    <string name="onboarding_look_material">Кольори Material</string>
+    <string name="onboarding_look_sky_text">За прогнозом рухається небо, яке змінюється з погодою та часом доби.</string>
+    <string name="onboarding_look_material_text">Прогноз використовує кольори теми та нерухомий фон.</string>
+    <string name="onboarding_look_tap">Торкніться години, щоб побачити погоду. Це можна змінити пізніше в налаштуваннях.</string>
+    <string name="onboarding_colors_title">Виберіть кольори</string>
+    <string name="onboarding_colors_text">Ці кольори використовуються в усьому застосунку.</string>
+    <string name="onboarding_colors_sky_text">У прогнозі показано небо. Ці кольори використовуються в інших місцях, як-от у налаштуваннях і пошуку.</string>
+    <string name="onboarding_location_title">Погода там, де ви</string>
+    <string name="onboarding_location_text">Дозвольте доступ до місцезнаходження, щоб бачити прогноз там, де ви є. Міста можна додати й вручну.</string>
+    <string name="onboarding_location_allow">Дозволити місцезнаходження</string>
+    <string name="onboarding_background_title">Оновлювати віджети</string>
+    <string name="onboarding_background_text">WeatherYou може використовувати місцезнаходження, навіть коли застосунок закрито, щоб віджети показували погоду там, де ви є. На наступному екрані виберіть «Дозволити завжди».</string>
+    <string name="onboarding_background_allow">Продовжити</string>
+    <string name="onboarding_notifications_title">Будьте в курсі</string>
+    <string name="onboarding_notifications_text">Час від часу отримуйте повідомлення про нові функції та новини WeatherYou.</string>
+    <string name="onboarding_notifications_allow">Дозволити сповіщення</string>
+    <string name="onboarding_allowed">Дозволено</string>
+    <string name="onboarding_blocked">Для WeatherYou це вимкнено. Увімкнути можна в налаштуваннях телефону.</string>
+    <string name="onboarding_denied">Нічого страшного. Це можна ввімкнути пізніше в налаштуваннях телефону.</string>
+    <string name="onboarding_open_settings">Відкрити налаштування</string>
+    <string name="onboarding_start">Почати</string>
+    <string name="onboarding_next">Далі</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_not_now">Не зараз</string>
+    <string name="onboarding_finish">Переглянути погоду</string>
+</resources>

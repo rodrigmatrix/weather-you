@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.domain.usecase
 
 import com.rodrigmatrix.weatheryou.domain.exception.LocationLimitException
+import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import com.rodrigmatrix.weatheryou.domain.repository.WeatherRepository
 import kotlinx.coroutines.flow.Flow
@@ -9,32 +10,51 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 
-private const val MAX_LOCATIONS_KEY = "locations_limit"
-
 class AddLocationUseCase(
     private val weatherRepository: WeatherRepository,
-    private val getRemoteConfigLongUseCase: GetRemoteConfigLongUseCase,
+    private val getPlusPlanLimitsUseCase: GetPlusPlanLimitsUseCase,
     private val settingsRepository: SettingsRepository,
 ) {
+
+    /**
+     * Returns the allowed location limit when the current plan is already full, or null when
+     * another location can still be added. Used to surface the upgrade screen before running
+     * rewarded ads or attempting a write.
+     */
+    suspend fun reachedLimit(): Int? {
+        val locationsCount = weatherRepository.getLocationsSize().first()
+        val allowedLocations = getPlusPlanLimitsUseCase().limitFor(resolvePlanTier())
+        return allowedLocations.takeIf { locationsCount >= it }
+    }
 
     operator fun invoke(
         name: String,
         latitude: Double,
         longitude: Double,
         countryCode: String,
+        ignoreLocationLimit: Boolean = false,
     ): Flow<Unit> {
         return flow {
-            val locationsCount = weatherRepository.getLocationsSize().first()
-            var maxLocations = getRemoteConfigLongUseCase(MAX_LOCATIONS_KEY).toInt()
-            if (maxLocations <= 0) {
-                maxLocations = 4
+            if (!ignoreLocationLimit) {
+                val allowedLocations = reachedLimit()
+                if (allowedLocations != null) {
+                    throw LocationLimitException(allowedLocations)
+                }
             }
-            val isPremium = settingsRepository.getIsPremiumUser().firstOrNull() == true
-            if (!isPremium && (locationsCount >= maxLocations)) {
-                throw LocationLimitException(maxLocations)
-            } else{
-                emitAll(weatherRepository.addLocation(name, latitude, longitude, countryCode))
-            }
+            emitAll(weatherRepository.addLocation(name, latitude, longitude, countryCode))
+        }
+    }
+
+    private suspend fun resolvePlanTier(): PremiumPlanTier {
+        val persistedTier = settingsRepository.getPremiumPlanTier().firstOrNull()
+            ?: PremiumPlanTier.FREE
+        return if (
+            persistedTier == PremiumPlanTier.FREE &&
+            settingsRepository.getIsPremiumUser().firstOrNull() == true
+        ) {
+            PremiumPlanTier.LIFETIME
+        } else {
+            persistedTier
         }
     }
 }

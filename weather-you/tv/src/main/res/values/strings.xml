@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">Weather You</string>
+    <string name="tv_ad_sponsored">Sponsored</string>
+    <string name="tv_ad_hide">Hide ad</string>
+    <string name="tv_ad_learn_more">Learn more</string>
 </resources>

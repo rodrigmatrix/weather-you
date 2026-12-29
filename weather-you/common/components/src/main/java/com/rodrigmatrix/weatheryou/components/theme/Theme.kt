@@ -47,6 +47,8 @@ fun WeatherYouTheme(
             }
         }
         ColorMode.Default -> when {
+            themeSettings.enableExpressiveUi && darkTheme -> WeatherYouExpressiveTokens.ExpressiveDarkColorScheme.switch()
+            themeSettings.enableExpressiveUi -> WeatherYouExpressiveTokens.ExpressiveLightColorScheme.switch()
             darkTheme -> DarkColorScheme.switch()
             else -> LightColorScheme.switch()
         }
@@ -180,6 +182,8 @@ object WeatherYouTheme {
 data class ThemeSettings(
     val showWeatherAnimations: Boolean = false,
     val enableThemeColorForWeatherAnimations: Boolean = false,
+    /** Always on. Only the TV city screen and its shared conditions sheet still read it. */
+    val enableExpressiveUi: Boolean = true,
 )
 
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_ad_sponsored">Patrocinado</string>
+    <string name="tv_ad_hide">Ocultar anuncio</string>
+    <string name="tv_ad_learn_more">Más información</string>
+</resources>

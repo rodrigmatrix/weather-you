@@ -28,6 +28,7 @@
         <activity
             android:name="com.rodrigmatrix.weatheryou.wearos.presentation.MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/Theme.AppTheme">
             <intent-filter>
@@ -37,60 +38,268 @@
             </intent-filter>
         </activity>
 
-        <!-- Complications -->
-        <service android:name=".complications.CurrentWeatherComplicationProviderService"
+        <service
+            android:name=".sync.WatchEntitlementListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/weatheryou/entitlement" />
+            </intent-filter>
+        </service>
+
+        <!-- Complications. Refreshed at least every hour, and whenever new weather arrives. -->
+        <service
+            android:name=".complications.CurrentWeatherComplicationProviderService"
             android:exported="true"
-            android:icon="@drawable/ic_weather_partly_cloudy"
+            android:icon="@drawable/ic_mono_partly_day"
             android:label="@string/day_weather_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
             </intent-filter>
             <meta-data
-                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0"/>
-
-            <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="ICON,SMALL_IMAGE, RANGED_VALUE" />
+                android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT,SMALL_IMAGE,ICON" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
         </service>
 
-        <service android:name=".complications.UvIndexComplicationProviderService"
+        <!-- Only for our watch face. Without the intent filter it stays out of the lists people choose from. -->
+        <service
+            android:name=".complications.WatchFaceWeatherComplicationProviderService"
             android:exported="true"
-            android:icon="@drawable/ic_sunny"
-            android:label="@string/uv_index_complication_label"
+            android:icon="@drawable/ic_mono_partly_day"
+            android:label="@string/day_weather_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
-
-            <intent-filter>
-                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
-            </intent-filter>
-
-            <meta-data
-                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0"/>
-
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
                 android:value="RANGED_VALUE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
         </service>
 
-        <service android:name=".complications.PrecipitationChanceComplicationProviderService"
+        <service
+            android:name=".complications.HighLowComplicationProviderService"
             android:exported="true"
-            android:icon="@drawable/ic_weather_rainyday"
+            android:icon="@drawable/ic_mono_thermometer"
+            android:label="@string/high_low_complication_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT,LONG_TEXT,RANGED_VALUE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
+        <service
+            android:name=".complications.PrecipitationChanceComplicationProviderService"
+            android:exported="true"
+            android:icon="@drawable/ic_mono_umbrella"
             android:label="@string/precipitation_chance_complication_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
-
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0"/>
-
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="RANGED_VALUE" />
+                android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
+        <service
+            android:name=".complications.UvIndexComplicationProviderService"
+            android:exported="true"
+            android:icon="@drawable/ic_mono_sunny"
+            android:label="@string/uv_index_complication_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
+        <service
+            android:name=".complications.WindComplicationProviderService"
+            android:exported="true"
+            android:icon="@drawable/ic_mono_wind"
+            android:label="@string/wind"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
+        <service
+            android:name=".complications.HumidityComplicationProviderService"
+            android:exported="true"
+            android:icon="@drawable/ic_mono_humidity"
+            android:label="@string/humidity"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE,SHORT_TEXT,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
+        <service
+            android:name=".complications.SunComplicationProviderService"
+            android:exported="true"
+            android:icon="@drawable/ic_mono_sunset"
+            android:label="@string/sunrise_sunset"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
+        <service
+            android:name=".complications.AirQualityComplicationProviderService"
+            android:exported="true"
+            android:icon="@drawable/ic_mono_air_quality"
+            android:label="@string/air_quality"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="RANGED_VALUE,LONG_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="@string/own_watch_faces" />
+        </service>
+
+        <!-- Tiles -->
+        <service
+            android:name=".tiles.CurrentWeatherTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/tile_current_label"
+            android:description="@string/tile_current_description"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_preview_current" />
+        </service>
+
+        <service
+            android:name=".tiles.HourlyTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/tile_hourly_label"
+            android:description="@string/tile_hourly_description"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_preview_hourly" />
+        </service>
+
+        <service
+            android:name=".tiles.DailyTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/tile_daily_label"
+            android:description="@string/tile_daily_description"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_preview_daily" />
+        </service>
+
+        <service
+            android:name=".tiles.PrecipitationTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/precipitation"
+            android:description="@string/tile_precipitation_description"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_preview_precipitation" />
+        </service>
+
+        <service
+            android:name=".tiles.ConditionsTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/tile_conditions_label"
+            android:description="@string/tile_conditions_description"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_preview_conditions" />
         </service>
 
     </application>

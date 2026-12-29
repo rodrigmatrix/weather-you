@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_map_title">Карта погоды</string>
+    <string name="weather_map_open">Открыть карту</string>
+    <string name="weather_map_card_precipitation">Карта осадков</string>
+    <string name="weather_map_card_temperature">Карта температуры</string>
+    <string name="weather_map_card_wind">Карта ветра</string>
+    <string name="weather_map_card_air_quality">Карта качества воздуха</string>
+    <string name="weather_map_card_credits">Прогноз NOAA, © OpenStreetMap</string>
+    <string name="weather_map_precipitation">Осадки</string>
+    <string name="weather_map_temperature">Температура</string>
+    <string name="weather_map_wind">Ветер</string>
+    <string name="weather_map_air_quality">Качество воздуха</string>
+    <string name="weather_map_air_quality_index">AQI (PM2.5)</string>
+    <string name="weather_map_extreme">Экстремальные</string>
+    <string name="weather_map_heavy">Сильные</string>
+    <string name="weather_map_moderate">Умеренные</string>
+    <string name="weather_map_light">Слабые</string>
+    <string name="weather_map_close">Закрыть карту</string>
+    <string name="weather_map_zoom_in">Приблизить</string>
+    <string name="weather_map_zoom_out">Отдалить</string>
+    <string name="weather_map_locate">К моему городу</string>
+    <string name="weather_map_play">Воспроизвести прогноз</string>
+    <string name="weather_map_pause">Приостановить прогноз</string>
+    <string name="weather_map_time">Время прогноза</string>
+    <string name="weather_map_range">%1$d ч</string>
+    <string name="weather_map_range_description">Ближайшие %1$d ч</string>
+    <string name="weather_map_now">Сейчас</string>
+    <string name="weather_map_error">Не удалось загрузить карту. Проверьте подключение.</string>
+    <string name="weather_map_retry">Повторить</string>
+    <string name="weather_map_credits">Прогноз NOAA GFS от %1$s. Карта: OpenFreeMap © OpenMapTiles, данные © OpenStreetMap</string>
+    <string name="weather_map_credits_air">Только мелкие частицы, прогноз NOAA GEFS от %1$s. Карта: OpenFreeMap © OpenMapTiles, данные © OpenStreetMap</string>
+</resources>
