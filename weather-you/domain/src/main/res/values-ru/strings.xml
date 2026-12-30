@@ -376,4 +376,16 @@
         <item quantity="other">%d дня</item>
     </plurals>
     <string name="previewing_hour">Показано: %1$s</string>
+    <string name="notifications">Уведомления</string>
+    <string name="alert_notifications_description">Получайте уведомление, когда для ваших мест есть официальное предупреждение.</string>
+    <string name="alert_notifications_blocked">Уведомления для этого приложения отключены. Нажмите, чтобы разрешить.</string>
+    <string name="alert_level">Уровень предупреждений</string>
+    <string name="alert_level_all">Все предупреждения</string>
+    <string name="alert_level_severe">Только серьёзные и экстремальные</string>
+    <string name="alert_places">Места</string>
+    <string name="alert_places_all">Все места</string>
+    <string name="alert_places_current">Только текущее местоположение</string>
+    <string name="alert_channel_severe">Серьёзные погодные предупреждения</string>
+    <string name="alert_channel_other">Другие погодные предупреждения</string>
+    <string name="alert_from">С %s</string>
 </resources>

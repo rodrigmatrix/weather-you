@@ -9,7 +9,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +50,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
@@ -109,6 +113,8 @@ import com.rodrigmatrix.weatheryou.components.theme.mosqueLightScheme
 import com.rodrigmatrix.weatheryou.components.theme.peruTanDarkScheme
 import com.rodrigmatrix.weatheryou.components.theme.peruTanLightScheme
 import com.rodrigmatrix.weatheryou.domain.R
+import com.rodrigmatrix.weatheryou.domain.model.AlertLevelPreference
+import com.rodrigmatrix.weatheryou.domain.model.AlertPlacesPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
@@ -132,7 +138,7 @@ private enum class SegmentedPosition {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ExpressiveSettingsScreen(
+internal fun ExpressiveSettingsScreen(
     viewState: SettingsViewState,
     onEditTheme: () -> Unit,
     onSettingsUpdate: (AppSettings) -> Unit,
@@ -145,6 +151,7 @@ fun ExpressiveSettingsScreen(
     requestLocationPermission: () -> Unit,
     onPermissionChanged: () -> Unit,
     debugSection: (@Composable () -> Unit)? = null,
+    notificationAccess: NotificationAccess? = null,
 ) {
     val colors = WeatherYouTheme.colorScheme
 
@@ -204,6 +211,26 @@ fun ExpressiveSettingsScreen(
             entries = PressureUnitPreference.entries,
             onNewUnit = {
                 onSettingsUpdate(viewState.appSettings.copy(pressureUnitPreference = it))
+            },
+            onDismissRequest = onDismissDialog,
+        )
+        SettingsDialogState.AlertLevel -> ExpressiveUnitsDialog(
+            title = R.string.alert_level,
+            itemTitle = { it.title },
+            selected = viewState.appSettings.alertLevelPreference,
+            entries = AlertLevelPreference.entries,
+            onNewUnit = {
+                onSettingsUpdate(viewState.appSettings.copy(alertLevelPreference = it))
+            },
+            onDismissRequest = onDismissDialog,
+        )
+        SettingsDialogState.AlertPlaces -> ExpressiveUnitsDialog(
+            title = R.string.alert_places,
+            itemTitle = { it.title },
+            selected = viewState.appSettings.alertPlacesPreference,
+            entries = AlertPlacesPreference.entries,
+            onNewUnit = {
+                onSettingsUpdate(viewState.appSettings.copy(alertPlacesPreference = it))
             },
             onDismissRequest = onDismissDialog,
         )
@@ -375,10 +402,23 @@ fun ExpressiveSettingsScreen(
             }
         }
 
-        // Group 3: Location Permissions (only when missing)
-        if (!viewState.hasLocationPermission || !viewState.hasBackgroundLocationPermission) {
+        if (notificationAccess != null) {
             Spacer(Modifier.height(24.dp))
             ExpressiveStaggeredGroup(index = 3) {
+                ExpressiveSectionHeader(title = stringResource(R.string.notifications))
+                AlertNotificationRows(
+                    settings = viewState.appSettings,
+                    access = notificationAccess,
+                    onSettingsUpdate = onSettingsUpdate,
+                    onDialogStateChanged = onDialogStateChanged,
+                )
+            }
+        }
+
+        // Group 4: Location Permissions (only when missing)
+        if (!viewState.hasLocationPermission || !viewState.hasBackgroundLocationPermission) {
+            Spacer(Modifier.height(24.dp))
+            ExpressiveStaggeredGroup(index = 4) {
                 ExpressiveSectionHeader(title = stringResource(R.string.location))
                 val isForegroundMissing = !viewState.hasLocationPermission
                 ExpressiveLocationPermissionCard(
@@ -408,6 +448,89 @@ fun ExpressiveSettingsScreen(
 
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Spacer(Modifier.height(120.dp + navBarBottom))
+    }
+}
+
+@Composable
+private fun AlertNotificationRows(
+    settings: AppSettings,
+    access: NotificationAccess,
+    onSettingsUpdate: (AppSettings) -> Unit,
+    onDialogStateChanged: (SettingsDialogState) -> Unit,
+) {
+    val colors = WeatherYouTheme.colorScheme
+    val isOn = settings.enableAlertNotifications && access.isAllowed
+    val isBlocked = settings.enableAlertNotifications && !access.isAllowed
+
+    Column(Modifier.fillMaxWidth()) {
+        ExpressiveSwitchRow(
+            title = stringResource(R.string.weather_alerts),
+            subtitle = stringResource(
+                if (isBlocked) R.string.alert_notifications_blocked else R.string.alert_notifications_description,
+            ),
+            checked = isOn,
+            position = if (isOn) SegmentedPosition.Top else SegmentedPosition.Single,
+            iconContent = {
+                Icon(
+                    imageVector = Icons.Rounded.Notifications,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+            iconContainerColor = colors.primaryContainer,
+            iconTint = colors.onPrimaryContainer,
+            onCheckedChange = { isChecked ->
+                if (settings.enableAlertNotifications != isChecked) {
+                    onSettingsUpdate(settings.copy(enableAlertNotifications = isChecked))
+                }
+                if (isChecked && !access.isAllowed) access.request()
+            },
+        )
+        AnimatedVisibility(
+            visible = isOn,
+            enter = expandVertically(WeatherYouExpressiveTokens.defaultSpatialSpec()) +
+                fadeIn(WeatherYouExpressiveTokens.defaultEffectsSpec()),
+            exit = shrinkVertically(WeatherYouExpressiveTokens.defaultSpatialSpec()) +
+                fadeOut(WeatherYouExpressiveTokens.defaultEffectsSpec()),
+        ) {
+            Column(
+                modifier = Modifier.padding(top = 3.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                ExpressiveOptionRow(
+                    title = stringResource(R.string.alert_level),
+                    subtitle = stringResource(settings.alertLevelPreference.title),
+                    valuePill = null,
+                    position = SegmentedPosition.Middle,
+                    iconContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    iconContainerColor = colors.tertiaryContainer,
+                    iconTint = colors.onTertiaryContainer,
+                    onClick = { onDialogStateChanged(SettingsDialogState.AlertLevel) },
+                )
+                ExpressiveOptionRow(
+                    title = stringResource(R.string.alert_places),
+                    subtitle = stringResource(settings.alertPlacesPreference.title),
+                    valuePill = null,
+                    position = SegmentedPosition.Bottom,
+                    iconContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    iconContainerColor = colors.secondaryContainer,
+                    iconTint = colors.onSecondaryContainer,
+                    onClick = { onDialogStateChanged(SettingsDialogState.AlertPlaces) },
+                )
+            }
+        }
     }
 }
 

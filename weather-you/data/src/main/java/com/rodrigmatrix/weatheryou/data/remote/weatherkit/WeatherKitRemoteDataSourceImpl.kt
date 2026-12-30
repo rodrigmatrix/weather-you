@@ -6,6 +6,7 @@ import android.util.Log
 import com.rodrigmatrix.weatheryou.data.mapper.WeatherKitRemoteMapper
 import com.rodrigmatrix.weatheryou.data.remote.WeatherYouRemoteDataSource
 import com.rodrigmatrix.weatheryou.data.service.WeatherKitService
+import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -48,6 +49,29 @@ class WeatherKitRemoteDataSourceImpl(
         }.map { (response, resolvedCountryCode) ->
             weatherKitRemoteMapper.map(response, latitude, longitude, timezone, resolvedCountryCode)
         }
+    }
+
+    override suspend fun getAlerts(
+        latitude: Double,
+        longitude: Double,
+        countryCode: String,
+        timezone: String,
+    ): List<WeatherAlert> {
+        val response = weatherKitService.getWeather(
+            locale = Locale.getDefault().toLanguageTag().ifBlank { "en-US" },
+            latitude = latitude,
+            longitude = longitude,
+            // Apple answers 400 when only weatherAlerts is asked for.
+            dataSets = "currentWeather,weatherAlerts",
+            countryCode = resolveIsoCountryCode(
+                rawCountryCode = countryCode,
+                timezone = timezone,
+                latitude = latitude,
+                longitude = longitude,
+            ),
+            timezone = timezone,
+        )
+        return weatherKitRemoteMapper.mapAlerts(response, timezone)
     }
 
     override fun getWeather(name: String): Flow<WeatherLocation> {

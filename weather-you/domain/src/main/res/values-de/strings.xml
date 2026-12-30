@@ -375,4 +375,16 @@
         <item quantity="other">%d Tage</item>
     </plurals>
     <string name="previewing_hour">Anzeige für %1$s</string>
+    <string name="notifications">Benachrichtigungen</string>
+    <string name="alert_notifications_description">Erhalte eine Benachrichtigung, wenn es eine amtliche Warnung für deine Orte gibt.</string>
+    <string name="alert_notifications_blocked">Benachrichtigungen sind für diese App deaktiviert. Tippe, um sie zu erlauben.</string>
+    <string name="alert_level">Warnstufe</string>
+    <string name="alert_level_all">Alle Warnungen</string>
+    <string name="alert_level_severe">Nur schwere und extreme</string>
+    <string name="alert_places">Orte</string>
+    <string name="alert_places_all">Alle Orte</string>
+    <string name="alert_places_current">Nur aktueller Standort</string>
+    <string name="alert_channel_severe">Schwere Wetterwarnungen</string>
+    <string name="alert_channel_other">Andere Wetterwarnungen</string>
+    <string name="alert_from">Ab %s</string>
 </resources>

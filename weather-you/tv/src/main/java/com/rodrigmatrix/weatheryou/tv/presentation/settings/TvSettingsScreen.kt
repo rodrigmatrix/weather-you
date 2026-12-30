@@ -162,6 +162,8 @@ fun TvSettingsScreen(
 
     when (viewState.dialogState) {
         SettingsDialogState.HIDDEN -> Unit
+        // The TV app has no alert notifications.
+        SettingsDialogState.AlertLevel, SettingsDialogState.AlertPlaces -> Unit
         SettingsDialogState.THEME -> TvThemeAndColorModeSelector(
             themeMode = appSettings.appThemePreference,
             colorMode = appSettings.appColorPreference,

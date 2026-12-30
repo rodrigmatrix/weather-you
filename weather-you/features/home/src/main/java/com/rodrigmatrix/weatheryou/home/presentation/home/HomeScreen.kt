@@ -217,7 +217,7 @@ fun HomeScreen(
     }
     LaunchedEffect(homeUiState.locationToOpen) {
         val id = homeUiState.locationToOpen ?: return@LaunchedEffect
-        val page = homeUiState.locationsList.indexOfFirst { it.id == id && !it.isCurrentLocation }
+        val page = homeUiState.locationsList.indexOfFirst { it.id == id }
         try {
             if (page >= 0) {
                 coroutineScope {

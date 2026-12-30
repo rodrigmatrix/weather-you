@@ -379,4 +379,16 @@
         <item quantity="other">%d يوم</item>
     </plurals>
     <string name="previewing_hour">عرض %1$s</string>
+    <string name="notifications">الإشعارات</string>
+    <string name="alert_notifications_description">تلقَّ إشعارًا عند وجود تنبيه رسمي لأماكنك.</string>
+    <string name="alert_notifications_blocked">إشعارات هذا التطبيق متوقفة. انقر للسماح بها.</string>
+    <string name="alert_level">مستوى التنبيه</string>
+    <string name="alert_level_all">كل التنبيهات</string>
+    <string name="alert_level_severe">الحادة والشديدة فقط</string>
+    <string name="alert_places">الأماكن</string>
+    <string name="alert_places_all">كل الأماكن</string>
+    <string name="alert_places_current">الموقع الحالي فقط</string>
+    <string name="alert_channel_severe">تنبيهات الطقس الحادة</string>
+    <string name="alert_channel_other">تنبيهات الطقس الأخرى</string>
+    <string name="alert_from">من %s</string>
 </resources>

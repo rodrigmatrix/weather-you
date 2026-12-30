@@ -11,6 +11,9 @@ data class AppSettings(
     val distanceUnitPreference: DistanceUnitPreference,
     val pressureUnitPreference: PressureUnitPreference,
     val weatherCardList: List<WeatherCard>,
+    val enableAlertNotifications: Boolean = false,
+    val alertLevelPreference: AlertLevelPreference = AlertLevelPreference.ALL,
+    val alertPlacesPreference: AlertPlacesPreference = AlertPlacesPreference.ALL,
 ) {
     companion object {
         val DEFAULT = AppSettings(

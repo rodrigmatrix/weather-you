@@ -374,4 +374,16 @@
         <item quantity="other">%d 天</item>
     </plurals>
     <string name="previewing_hour">顯示 %1$s</string>
+    <string name="notifications">通知</string>
+    <string name="alert_notifications_description">你的地點有官方警報時會收到通知。</string>
+    <string name="alert_notifications_blocked">此應用程式的通知已關閉。輕觸即可允許。</string>
+    <string name="alert_level">警報等級</string>
+    <string name="alert_level_all">所有警報</string>
+    <string name="alert_level_severe">僅限嚴重和極端</string>
+    <string name="alert_places">地點</string>
+    <string name="alert_places_all">所有地點</string>
+    <string name="alert_places_current">僅限目前位置</string>
+    <string name="alert_channel_severe">嚴重天氣警報</string>
+    <string name="alert_channel_other">其他天氣警報</string>
+    <string name="alert_from">從 %s 起</string>
 </resources>

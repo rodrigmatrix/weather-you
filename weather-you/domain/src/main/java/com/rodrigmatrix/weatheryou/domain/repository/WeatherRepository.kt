@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.domain.repository
 
+import com.rodrigmatrix.weatheryou.domain.model.LocationAlerts
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.domain.model.WidgetCity
 import kotlinx.coroutines.flow.Flow
@@ -48,4 +49,10 @@ interface WeatherRepository {
     fun getWidgetCity(widgetId: String): Flow<WidgetCity?>
 
     fun getWidgetLocationsSize(): Flow<Int>
+
+    /**
+     * The alerts in effect or coming up for the saved places, without loading their forecast.
+     * Places that could not be checked come without alerts. Fails when none of them could.
+     */
+    fun fetchAlerts(onlyCurrentLocation: Boolean): Flow<List<LocationAlerts>>
 }

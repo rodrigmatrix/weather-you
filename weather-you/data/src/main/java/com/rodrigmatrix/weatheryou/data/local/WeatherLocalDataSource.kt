@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.data.local
 
 import com.rodrigmatrix.weatheryou.data.local.model.CurrentLocationEntity
+import com.rodrigmatrix.weatheryou.data.local.model.WeatherEnrichmentUpdate
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherLocationEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherWidgetLocationEntity
@@ -32,6 +33,8 @@ interface WeatherLocalDataSource {
     fun getCurrentLocationWeather(): Flow<WeatherEntity?>
 
     fun upsertWeather(weatherEntity: WeatherEntity): Flow<Unit>
+
+    fun updateEnrichment(update: WeatherEnrichmentUpdate): Flow<Unit>
 
     fun getWidgetWeatherList(): Flow<List<WeatherWidgetLocationEntity>>
 

@@ -24,6 +24,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.rodrigmatrix.weatheryou.addlocation.AddLocationScreen
 import com.rodrigmatrix.weatheryou.ads.ui.ExpressiveNativeAdCard
 import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
+import com.rodrigmatrix.weatheryou.alerts.AlertChecks
 import com.rodrigmatrix.weatheryou.components.expressive.LocalWeatherMapCard
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
@@ -56,6 +57,7 @@ fun SharedTransitionScope.WeatherHomeNavHost(
     openColors: Boolean = false,
     onColorsOpened: () -> Unit = { },
 ) {
+    val context = LocalContext.current
     NavHost(
         navController = navController,
         startDestination = HomeEntry.Locations.route,
@@ -103,6 +105,7 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                 debugSection = onboardingTestSection,
                 openColors = openColors,
                 onColorsOpened = onColorsOpened,
+                onAlertNotificationsAllowed = { AlertChecks.checkNow(context) },
             )
         }
         composable(HomeEntry.About.route) {

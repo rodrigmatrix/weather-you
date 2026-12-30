@@ -9,6 +9,7 @@ import com.google.firebase.remoteconfig.ktx.remoteConfig
 import com.google.firebase.remoteconfig.ktx.remoteConfigSettings
 import com.rodrigmatrix.weatheryou.addlocation.di.AddLocationModule
 import com.rodrigmatrix.weatheryou.ads.di.WeatherYouAdsModule
+import com.rodrigmatrix.weatheryou.alerts.AlertChecks
 import com.rodrigmatrix.weatheryou.data.di.WeatherYouDataModules
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.home.di.HomeModule
@@ -49,6 +50,7 @@ class WeatherYouApp: Application() {
         }
         initRemoteConfig()
         setAppTheme()
+        mainScope.launch { AlertChecks.followSettings(this@WeatherYouApp, get()) }
     }
 
     private fun initRemoteConfig() {

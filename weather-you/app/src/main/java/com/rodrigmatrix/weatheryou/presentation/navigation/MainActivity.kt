@@ -1,5 +1,6 @@
 package com.rodrigmatrix.weatheryou.presentation.navigation
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -7,6 +8,9 @@ import android.view.ViewTreeObserver
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,16 +23,43 @@ class MainActivity : AppCompatActivity() {
 
     private var isLaunchContentReady = false
 
+    /** The place of a tapped alert notification, until it is shown. */
+    private var alertLocationId by mutableStateOf<Int?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            WeatherYouMobileApp(onLaunchContentReady = { isLaunchContentReady = true })
+            WeatherYouMobileApp(
+                onLaunchContentReady = { isLaunchContentReady = true },
+                alertLocationId = alertLocationId,
+                onAlertLocationOpened = { alertLocationId = null },
+            )
         }
-        if (savedInstanceState == null) {
+        if (savedInstanceState != null) {
+            alertLocationId = savedInstanceState.alertLocationId()
+        } else {
+            // Reopening from recent apps repeats the last intent.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                alertLocationId = intent.extras?.alertLocationId()
+            }
             holdSplashUntilContentReady()
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.extras?.alertLocationId()?.let { alertLocationId = it }
+    }
+
+    /** The app can restart its screen before the place is shown, to change the theme for example. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        alertLocationId?.let { outState.putInt(EXTRA_ALERT_LOCATION_ID, it) }
+    }
+
+    private fun Bundle.alertLocationId(): Int? =
+        if (containsKey(EXTRA_ALERT_LOCATION_ID)) getInt(EXTRA_ALERT_LOCATION_ID) else null
 
     override fun onStop() {
         super.onStop()
@@ -54,5 +85,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         )
+    }
+
+    companion object {
+        const val EXTRA_ALERT_LOCATION_ID = "alert_location_id"
     }
 }

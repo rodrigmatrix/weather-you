@@ -379,4 +379,16 @@
         <item quantity="many">%d di giorni</item>
     </plurals>
     <string name="previewing_hour">Mostra %1$s</string>
+    <string name="notifications">Notifiche</string>
+    <string name="alert_notifications_description">Ricevi una notifica quando c’è un’allerta ufficiale per i tuoi luoghi.</string>
+    <string name="alert_notifications_blocked">Le notifiche di questa app sono disattivate. Tocca per consentirle.</string>
+    <string name="alert_level">Livello di allerta</string>
+    <string name="alert_level_all">Tutte le allerte</string>
+    <string name="alert_level_severe">Solo gravi ed estreme</string>
+    <string name="alert_places">Luoghi</string>
+    <string name="alert_places_all">Tutti i luoghi</string>
+    <string name="alert_places_current">Solo la posizione attuale</string>
+    <string name="alert_channel_severe">Allerte meteo gravi</string>
+    <string name="alert_channel_other">Altre allerte meteo</string>
+    <string name="alert_from">Da %s</string>
 </resources>

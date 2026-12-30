@@ -185,6 +185,7 @@ dependencies {
     googlePlayImplementation(libs.google.play.billing)
 
     implementation(libs.jodaTime)
+    implementation(libs.workManager)
 
     implementation(libs.gson)
 

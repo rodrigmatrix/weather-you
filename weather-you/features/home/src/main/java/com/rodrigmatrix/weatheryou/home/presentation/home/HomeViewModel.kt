@@ -15,6 +15,7 @@ import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationByLatLongUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.UpdateLocationsListOrderUseCase
 import com.rodrigmatrix.weatheryou.home.presentation.home.HomeViewEffect.Error
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,9 @@ private const val FIVE_MINUTES_MILLI = 300000L
 
 private val ADDED_LOCATION_TIMEOUT = 10.seconds
 
+/** Longer, because the place can be the last one of the list to get its weather. */
+private val ALERT_LOCATION_TIMEOUT = 30.seconds
+
 class HomeViewModel(
     private val updateLocationsUseCase: UpdateLocationsUseCase,
     private val getLocationsUseCase: GetLocationsUseCase,
@@ -51,8 +55,8 @@ class HomeViewModel(
 
     private var updateLocationsJob: Job? = null
 
-    /** Latitude and longitude of an added city that is not in the list yet. */
-    private var addedLocation: Pair<Double, Double>? = null
+    /** Finds a place to show that is not in the list yet. */
+    private var pendingLocation: ((WeatherLocation) -> Boolean)? = null
 
     init {
         loadLocations()
@@ -92,7 +96,7 @@ class HomeViewModel(
                             isLoading = false,
                         )
                     }
-                    openAddedLocationIfLoaded()
+                    openPendingLocationIfLoaded()
                 }
         }
     }
@@ -203,13 +207,22 @@ class HomeViewModel(
 
     /** Shows a city that was just added, as soon as its weather is in the list. */
     fun openAddedLocation(latitude: Double, longitude: Double) {
-        val location = latitude to longitude
-        addedLocation = location
-        openAddedLocationIfLoaded()
+        openWhenLoaded(ADDED_LOCATION_TIMEOUT) { !it.isCurrentLocation && it.latitude == latitude && it.longitude == longitude }
+    }
+
+    /** Shows the place an alert notification is about, with new weather so the alert is there too. */
+    fun openAlertLocation(id: Int) {
+        openWhenLoaded(ALERT_LOCATION_TIMEOUT) { it.id == id }
+        updateLocations()
+    }
+
+    private fun openWhenLoaded(timeout: Duration, isLocation: (WeatherLocation) -> Boolean) {
+        pendingLocation = isLocation
+        openPendingLocationIfLoaded()
         viewModelScope.launch {
             // Without weather for it by now, a later refresh must not pull the user away from another city.
-            delay(ADDED_LOCATION_TIMEOUT)
-            if (addedLocation === location) addedLocation = null
+            delay(timeout)
+            if (pendingLocation === isLocation) pendingLocation = null
         }
     }
 
@@ -217,12 +230,10 @@ class HomeViewModel(
         setState { it.copy(locationToOpen = null) }
     }
 
-    private fun openAddedLocationIfLoaded() {
-        val (latitude, longitude) = addedLocation ?: return
-        val location = viewState.value.locationsList.find {
-            !it.isCurrentLocation && it.latitude == latitude && it.longitude == longitude
-        } ?: return
-        addedLocation = null
+    private fun openPendingLocationIfLoaded() {
+        val isLocation = pendingLocation ?: return
+        val location = viewState.value.locationsList.find(isLocation) ?: return
+        pendingLocation = null
         setState { it.copy(selectedWeatherLocation = location, locationToOpen = location.id) }
     }
 

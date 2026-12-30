@@ -71,7 +71,7 @@ class WeatherKitRemoteMapper(
             pressure = source.currentWeather?.pressure ?: 0.0,
             days = daysList,
             hours = source.forecastHourly?.hours?.getTodayForecast(timezone).orEmpty(),
-            alerts = source.weatherAlerts?.alerts?.mapNotNull { it.toWeatherAlert(timezone) }.orEmpty(),
+            alerts = mapAlerts(source, timezone),
             nextHourForecast = source.forecastNextHour?.toNextHourForecast(timezone),
             expirationDate = source.currentWeather?.metadata?.expireTime.toDateTime(timezone),
             maxWeekTemperature = daysList.maxOf { it.maxTemperature },
@@ -83,6 +83,9 @@ class WeatherKitRemoteMapper(
             pressureTrend = source.currentWeather?.pressureTrend.toPressureTrend(),
         )
     }
+
+    fun mapAlerts(source: WeatherKitLocationResponse, timezone: String): List<WeatherAlert> =
+        source.weatherAlerts?.alerts?.mapNotNull { it.toWeatherAlert(timezone) }.orEmpty()
 
     private fun List<Day>.mapDaysList(
         hours: List<Hour>?,

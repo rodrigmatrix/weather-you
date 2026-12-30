@@ -30,6 +30,8 @@ fun SettingsScreen(
     debugSection: (@Composable () -> Unit)? = null,
     openColors: Boolean = false,
     onColorsOpened: () -> Unit = { },
+    // Null where the app does not check for alerts, which hides the setting.
+    onAlertNotificationsAllowed: (() -> Unit)? = null,
     backgroundLocationPermissionState: PermissionState = rememberPermissionState(
         permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
@@ -56,6 +58,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val viewState by viewModel.viewState.collectAsState()
+    val notificationAccess = onAlertNotificationsAllowed?.let { rememberNotificationAccess(onAllowed = it) }
 
     SettingsScreen(
         viewState = viewState,
@@ -74,6 +77,7 @@ fun SettingsScreen(
         requestBackgroundPermission = backgroundLocationPermissionState::launchPermissionRequest,
         requestLocationPermission = locationPermissionState::launchMultiplePermissionRequest,
         onPermissionChanged = viewModel::onPermissionChanged,
+        notificationAccess = notificationAccess,
     )
 
     LaunchedEffect(openColors) {
@@ -104,7 +108,7 @@ fun SettingsScreen(
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
-fun SettingsScreen(
+internal fun SettingsScreen(
     viewState: SettingsViewState,
     onEditTheme: () -> Unit,
     onSettingsUpdate: (AppSettings) -> Unit,
@@ -117,6 +121,7 @@ fun SettingsScreen(
     requestLocationPermission: () -> Unit,
     onPermissionChanged: () -> Unit,
     debugSection: (@Composable () -> Unit)? = null,
+    notificationAccess: NotificationAccess? = null,
 ) {
     ExpressiveSettingsScreen(
         viewState = viewState,
@@ -131,6 +136,7 @@ fun SettingsScreen(
         requestLocationPermission = requestLocationPermission,
         onPermissionChanged = onPermissionChanged,
         debugSection = debugSection,
+        notificationAccess = notificationAccess,
     )
 }
 

@@ -6,6 +6,7 @@ import com.rodrigmatrix.weatheryou.data.model.inmet.InmetAlertItem
 import com.rodrigmatrix.weatheryou.data.service.InmetAlertsService
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -26,7 +27,7 @@ import java.util.Locale
  * - Free, public, no API key required, zero WeatherAPI quota impact.
  * - Fetches the single national active-alerts feed once every 30 minutes and caches in memory.
  * - Uses GeoJSON point-in-polygon ray casting to match exact (latitude, longitude) coordinates.
- * - Never throws — returns emptyList() on network or parse errors.
+ * - Returns the last alerts it knows on network or parse errors, unless asked to fail.
  */
 class InmetAlertsDataSource(
     private val inmetAlertsService: InmetAlertsService,
@@ -50,8 +51,9 @@ class InmetAlertsDataSource(
         latitude: Double,
         longitude: Double,
         timezone: String,
+        failOnError: Boolean = false,
     ): List<WeatherAlert> {
-        val activeFeed = getOrFetchFeed()
+        val activeFeed = getOrFetchFeed(failOnError)
         if (activeFeed.isEmpty()) return emptyList()
 
         val now = DateTime.now(INMET_TIMEZONE)
@@ -72,7 +74,7 @@ class InmetAlertsDataSource(
             .toList()
     }
 
-    private suspend fun getOrFetchFeed(): List<ParsedInmetAlert> {
+    private suspend fun getOrFetchFeed(failOnError: Boolean): List<ParsedInmetAlert> {
         val now = System.currentTimeMillis()
         if (cachedAtMillis > 0L && now - cachedAtMillis < CACHE_TTL_MS) {
             return cachedAlerts
@@ -93,6 +95,7 @@ class InmetAlertsDataSource(
                 runCatching { Log.d(TAG, "Fetched ${combined.size} active INMET alerts") }
                 combined
             } catch (e: Exception) {
+                if (failOnError || e is CancellationException) throw e
                 runCatching { Log.w(TAG, "INMET alerts fetch skipped: ${e.message}") }
                 cachedAlerts
             }

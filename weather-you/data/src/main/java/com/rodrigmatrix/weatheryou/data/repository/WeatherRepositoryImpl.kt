@@ -9,12 +9,16 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.rodrigmatrix.weatheryou.data.exception.CurrentLocationNotFoundException
 import com.rodrigmatrix.weatheryou.data.local.UserLocationDataSource
 import com.rodrigmatrix.weatheryou.data.local.WeatherLocalDataSource
+import com.rodrigmatrix.weatheryou.data.local.model.WeatherEnrichmentUpdate
+import com.rodrigmatrix.weatheryou.data.local.model.WeatherEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherLocationEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherWidgetLocationEntity
 import com.rodrigmatrix.weatheryou.data.mapper.getCurrentTime
+import com.rodrigmatrix.weatheryou.data.mapper.toAirQualityEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toDateTimeZoneOrNull
 import com.rodrigmatrix.weatheryou.data.mapper.toDomain
 import com.rodrigmatrix.weatheryou.data.mapper.toEntity
+import com.rodrigmatrix.weatheryou.data.mapper.toWeatherAlertEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherEntity
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocation
 import com.rodrigmatrix.weatheryou.data.mapper.toWeatherLocationEntity
@@ -23,10 +27,13 @@ import com.rodrigmatrix.weatheryou.data.remote.WeatherYouRemoteDataSource
 import com.rodrigmatrix.weatheryou.data.remote.inmet.InmetAlertsDataSource
 import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
 import com.rodrigmatrix.weatheryou.domain.model.CurrentLocation
+import com.rodrigmatrix.weatheryou.domain.model.LocationAlerts
+import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.domain.model.WidgetCity
 import com.rodrigmatrix.weatheryou.domain.repository.SearchRepository
 import com.rodrigmatrix.weatheryou.domain.repository.WeatherRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -34,6 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import org.joda.time.Minutes
+import kotlin.math.abs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeatherRepositoryImpl(
@@ -369,6 +377,135 @@ class WeatherRepositoryImpl(
         return weatherLocalDataSource.getWidgetWeatherList().map { it.size }
     }
 
+    override fun fetchAlerts(onlyCurrentLocation: Boolean): Flow<List<LocationAlerts>> = flow {
+        val currentLocation = getCurrentLocationForAlerts()
+        val cities = if (onlyCurrentLocation) {
+            emptyList()
+        } else {
+            weatherLocalDataSource.getAllLocations().first()
+        }
+        var failure: Exception? = null
+        val places = buildList {
+            currentLocation?.let { place ->
+                checkAlerts(CURRENT_LOCATION_ID, place.name, onError = { failure = it }) {
+                    getAlerts(
+                        latitude = place.latitude,
+                        longitude = place.longitude,
+                        countryCode = place.countryCode,
+                        timeZone = place.timezone,
+                        saved = weatherLocalDataSource.getCurrentLocationWeather().first()
+                            ?.takeIf { it.latitude isNear place.latitude && it.longitude isNear place.longitude },
+                    )
+                }.let(::add)
+            }
+            cities.forEach { city ->
+                checkAlerts(city.id, city.name, onError = { failure = it }) {
+                    getAlerts(
+                        latitude = city.latitude,
+                        longitude = city.longitude,
+                        countryCode = city.countryCode,
+                        timeZone = resolveTimeZone(city.timeZone, city.latitude, city.longitude),
+                        saved = weatherLocalDataSource.getWeather(city.latitude, city.longitude).first(),
+                    )
+                }.let(::add)
+            }
+        }
+        failure?.let { if (places.all { place -> place.alerts == null }) throw it }
+        emit(places)
+    }
+
+    private suspend fun checkAlerts(
+        locationId: Int,
+        name: String,
+        onError: (Exception) -> Unit,
+        getAlerts: suspend () -> List<WeatherAlert>,
+    ): LocationAlerts = try {
+        LocationAlerts(locationId, name, getAlerts())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        onError(e)
+        LocationAlerts(locationId, name, alerts = null)
+    }
+
+    /** Where the user is when the app may know that while closed, or else the last place it saw them. */
+    private suspend fun getCurrentLocationForAlerts(): CurrentLocation? = try {
+        getCurrentLocation(
+            forceUpdate = false,
+            hasLocationPermission = hasBackgroundLocationPermission(),
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        weatherLocalDataSource.getCurrentLocation().first()?.toDomain()
+    }
+
+    /**
+     * INMET covers Brazil for free. Elsewhere every request counts towards the forecast quota, so a
+     * forecast the app or a widget got a moment ago is used first.
+     */
+    private suspend fun getAlerts(
+        latitude: Double,
+        longitude: Double,
+        countryCode: String,
+        timeZone: String,
+        saved: WeatherEntity?,
+    ): List<WeatherAlert> {
+        val inmet = inmetAlertsDataSource
+        if (inmet != null && inmet.isBrazilLocation(countryCode, latitude, longitude)) {
+            val alerts = inmet.getAlertsForLocation(latitude, longitude, timeZone, failOnError = true)
+            // Without a country code this could also be a place right across the border.
+            if (alerts.isNotEmpty() || countryCode.equals("BR", ignoreCase = true)) return alerts
+        }
+        val savedWeather = saved?.toWeatherLocation(id = 0, orderIndex = 0)
+        val (savedFromApple, savedFromFallback) = savedWeather?.alerts.orEmpty()
+            .filter { (it.eventEndTime ?: it.expireTime)?.isAfterNow != false }
+            .partition { !it.toWeatherAlertEntity().isFromWeatherApi }
+        val alerts = if (savedWeather?.isNewerThan(ALERTS_FRESH_MINUTES) == true) {
+            savedFromApple
+        } else {
+            try {
+                weatherYouRemoteDataSource.getAlerts(latitude, longitude, countryCode, timeZone)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (savedFromApple.isNotEmpty()) throw e
+                // No alerts here does not mean that Apple Weather has none.
+                return getFallbackAlerts(latitude, longitude, timeZone, saved)?.ifEmpty { null } ?: throw e
+            }
+        }
+        return alerts.ifEmpty { getFallbackAlerts(latitude, longitude, timeZone, saved) ?: savedFromFallback }
+    }
+
+    /**
+     * Apple Weather misses alerts the app shows from WeatherAPI. That has a small quota, so a place is
+     * asked about as rarely as while the app is open, and the answer is saved for the app too.
+     * Null when it was not asked or did not answer.
+     */
+    private suspend fun getFallbackAlerts(
+        latitude: Double,
+        longitude: Double,
+        timeZone: String,
+        saved: WeatherEntity?,
+    ): List<WeatherAlert>? {
+        val source = weatherApiEnrichmentDataSource ?: return null
+        val age = System.currentTimeMillis() - (saved?.enrichmentUpdatedAt ?: 0L)
+        if (!source.isEnabled() || age < source.cacheTtlMillis()) return null
+        val result = source.fetchEnrichment(latitude, longitude, timeZone) ?: return null
+        if (saved != null) {
+            weatherLocalDataSource.updateEnrichment(
+                WeatherEnrichmentUpdate(
+                    latitude = saved.latitude,
+                    longitude = saved.longitude,
+                    alerts = result.alerts.map { it.toWeatherAlertEntity() },
+                    airQuality = result.airQuality?.toAirQualityEntity() ?: saved.airQuality,
+                    enrichmentUpdatedAt = result.fetchedAtMillis,
+                ),
+            ).firstOrNull()
+        }
+        return result.alerts
+    }
+
     private suspend fun getCurrentLocation(
         forceUpdate: Boolean,
         hasLocationPermission: Boolean,
@@ -594,7 +731,10 @@ class WeatherRepositoryImpl(
 
         val activeCachedAlerts = cached?.alerts.orEmpty().filter { alert ->
             val exp = alert.expireTime ?: alert.eventEndTime
-            exp == null || exp.isAfterNow
+            // Sources that just answered without this alert have withdrawn it. Widgets do not ask INMET.
+            val isCurrent = alert.id.startsWith(INMET_ID_PREFIX) ||
+                (enrichment == null && alert.toWeatherAlertEntity().isFromWeatherApi)
+            isCurrent && (exp == null || exp.isAfterNow)
         }
 
         val baseAlerts = when {
@@ -662,8 +802,22 @@ class WeatherRepositoryImpl(
     }
 }
 
+/** The id the current location has in the list. */
+private const val CURRENT_LOCATION_ID = -1
+
+private const val INMET_ID_PREFIX = "inmet_"
+
+/** Half of the time between two alert checks. */
+private const val ALERTS_FRESH_MINUTES = 30
+
+/** About five kilometers. */
+private infix fun Double.isNear(other: Double) = abs(this - other) < 0.05
+
 private const val WIDGET_FRESH_MINUTES = 15
 
 /** Shorter than the half hour between the automatic updates of a widget, so each of those gets new weather. */
 internal fun WeatherLocation.isFreshForWidget(now: DateTime = DateTime.now()): Boolean =
-    Minutes.minutesBetween(currentTime, now).minutes in 0 until WIDGET_FRESH_MINUTES
+    isNewerThan(WIDGET_FRESH_MINUTES, now)
+
+private fun WeatherLocation.isNewerThan(minutes: Int, now: DateTime = DateTime.now()): Boolean =
+    Minutes.minutesBetween(currentTime, now).minutes in 0 until minutes

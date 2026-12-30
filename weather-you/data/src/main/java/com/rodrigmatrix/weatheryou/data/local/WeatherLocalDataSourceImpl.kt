@@ -4,6 +4,7 @@ import com.rodrigmatrix.weatheryou.data.local.dao.LocationsDAO
 import com.rodrigmatrix.weatheryou.data.local.dao.WeatherDAO
 import com.rodrigmatrix.weatheryou.data.local.dao.WidgetDataDao
 import com.rodrigmatrix.weatheryou.data.local.model.CurrentLocationEntity
+import com.rodrigmatrix.weatheryou.data.local.model.WeatherEnrichmentUpdate
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherLocationEntity
 import com.rodrigmatrix.weatheryou.data.local.model.WeatherWidgetLocationEntity
@@ -92,6 +93,12 @@ class WeatherLocalDataSourceImpl(
     override fun upsertWeather(weatherEntity: WeatherEntity): Flow<Unit> {
         return flow {
             emit(weatherDAO.upsertWeather(weatherEntity))
+        }.flowOn(coroutineDispatcher)
+    }
+
+    override fun updateEnrichment(update: WeatherEnrichmentUpdate): Flow<Unit> {
+        return flow {
+            emit(weatherDAO.updateEnrichment(update))
         }.flowOn(coroutineDispatcher)
     }
 

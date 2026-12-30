@@ -6,6 +6,15 @@ import com.rodrigmatrix.weatheryou.domain.model.MoonPhase
 import kotlinx.serialization.Serializable
 import org.joda.time.DateTime
 
+/** The part of a [WeatherEntity] that WeatherAPI fills in. */
+data class WeatherEnrichmentUpdate(
+    val latitude: Double,
+    val longitude: Double,
+    val alerts: List<WeatherAlertEntity>,
+    val airQuality: AirQualityEntity?,
+    val enrichmentUpdatedAt: Long,
+)
+
 @Entity(tableName = "weather", primaryKeys = ["latitude", "longitude"])
 data class WeatherEntity(
     val name: String,
@@ -117,7 +126,12 @@ data class WeatherAlertEntity(
     val severity: String = "",
     val source: String = "",
     val urgency: String = "",
-)
+) {
+
+    /** Only WeatherAPI sends neither a country nor a page with details. */
+    val isFromWeatherApi: Boolean
+        get() = countryCode.isBlank() && detailsUrl.isBlank()
+}
 
 @Serializable
 data class WeatherDayEntity(

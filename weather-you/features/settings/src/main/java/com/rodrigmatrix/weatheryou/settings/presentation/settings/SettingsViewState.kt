@@ -19,4 +19,6 @@ sealed interface SettingsDialogState {
     data object THEME : SettingsDialogState
     data object BackgroundLocation : SettingsDialogState
     data object PressureUnit: SettingsDialogState
+    data object AlertLevel : SettingsDialogState
+    data object AlertPlaces : SettingsDialogState
 }

@@ -374,4 +374,16 @@
         <item quantity="other">%d日</item>
     </plurals>
     <string name="previewing_hour">%1$sを表示中</string>
+    <string name="notifications">通知</string>
+    <string name="alert_notifications_description">登録した場所に公式の警報が出たときに通知します。</string>
+    <string name="alert_notifications_blocked">このアプリの通知はオフになっています。タップして許可してください。</string>
+    <string name="alert_level">警報のレベル</string>
+    <string name="alert_level_all">すべての警報</string>
+    <string name="alert_level_severe">重大・極めて重大のみ</string>
+    <string name="alert_places">場所</string>
+    <string name="alert_places_all">すべての場所</string>
+    <string name="alert_places_current">現在地のみ</string>
+    <string name="alert_channel_severe">重大な気象警報</string>
+    <string name="alert_channel_other">その他の気象警報</string>
+    <string name="alert_from">%sから</string>
 </resources>

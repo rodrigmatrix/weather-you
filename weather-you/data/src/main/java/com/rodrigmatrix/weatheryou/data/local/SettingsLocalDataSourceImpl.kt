@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.rodrigmatrix.weatheryou.data.local.model.AppSettingsEntity
 import com.rodrigmatrix.weatheryou.data.mapper.mapToDomain
+import com.rodrigmatrix.weatheryou.domain.model.AlertLevelPreference
+import com.rodrigmatrix.weatheryou.domain.model.AlertPlacesPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
@@ -38,6 +40,9 @@ internal const val PRECIPITATION_UNIT_KEY = "precipitation_unit_pref"
 internal const val DISTANCE_UNIT_KEY = "distance_unit_pref"
 internal const val PRESSURE_UNIT_KEY = "pressure_unit_pref"
 internal const val WEATHER_CARD_LIST_KEY = "weather_card_list_key"
+internal const val ALERT_NOTIFICATIONS_KEY = "alert_notifications_pref"
+internal const val ALERT_LEVEL_KEY = "alert_level_pref"
+internal const val ALERT_PLACES_KEY = "alert_places_pref"
 
 class SettingsLocalDataSourceImpl(
     private val dataStore: DataStore<Preferences>,
@@ -77,6 +82,9 @@ class SettingsLocalDataSourceImpl(
             preferences[booleanPreferencesKey(WEATHER_ANIMATIONS_KEY)] = settings.enableWeatherAnimations
             preferences[booleanPreferencesKey(THEME_COLOR_WEATHER_ANIMATIONS_KEY)] = settings.enableThemeColorWithWeatherAnimations
             preferences[stringPreferencesKey(WEATHER_CARD_LIST_KEY)] = settings.weatherCardList.joinToString(",") { it.name }
+            preferences[booleanPreferencesKey(ALERT_NOTIFICATIONS_KEY)] = settings.enableAlertNotifications
+            preferences[stringPreferencesKey(ALERT_LEVEL_KEY)] = settings.alertLevelPreference.name
+            preferences[stringPreferencesKey(ALERT_PLACES_KEY)] = settings.alertPlacesPreference.name
         }
         emit(Unit)
     }
@@ -142,6 +150,15 @@ class SettingsLocalDataSourceImpl(
             enableThemeColorWithWeatherAnimations = preferences[booleanPreferencesKey(THEME_COLOR_WEATHER_ANIMATIONS_KEY)] ?: false,
             pressureUnitPreference = pressure,
             weatherCardList = getWeatherCardList(preferences),
+            enableAlertNotifications = preferences[booleanPreferencesKey(ALERT_NOTIFICATIONS_KEY)] ?: false,
+            alertLevelPreference = safeEnumValueOf(
+                preferences[stringPreferencesKey(ALERT_LEVEL_KEY)],
+                AlertLevelPreference.ALL
+            ),
+            alertPlacesPreference = safeEnumValueOf(
+                preferences[stringPreferencesKey(ALERT_PLACES_KEY)],
+                AlertPlacesPreference.ALL
+            ),
         )
     }
 

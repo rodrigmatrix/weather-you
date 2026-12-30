@@ -119,6 +119,7 @@ object WeatherYouDataModules {
         factory { GetAppSettingsUseCase(settingsRepository = get()) }
         factory { SetAppSettingsUseCase(settingsRepository = get()) }
         factory { GetLocationUseCase(weatherRepository = get()) }
+        factory { FetchAlertsUseCase(weatherRepository = get()) }
     }
 
     private val repositoryModule = module {

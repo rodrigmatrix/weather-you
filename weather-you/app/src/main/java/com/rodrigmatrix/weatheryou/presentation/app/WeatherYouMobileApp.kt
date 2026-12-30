@@ -79,6 +79,8 @@ fun WeatherYouMobileApp(
     getAppSettingsUseCase: GetAppSettingsUseCase = koinInject<GetAppSettingsUseCase>(),
     appThemeManager: AppThemeManager = koinInject<AppThemeManager>(),
     onLaunchContentReady: () -> Unit = {},
+    alertLocationId: Int? = null,
+    onAlertLocationOpened: () -> Unit = {},
 ) {
     val defaultSettings = LocalWeatherYouAppSettings.current
     val context = LocalContext.current
@@ -109,6 +111,14 @@ fun WeatherYouMobileApp(
             // Last, because changing it restarts this effect.
             addCityAfterOnboarding = false
         }
+    }
+    LaunchedEffect(alertLocationId, onboarding == null) {
+        if (alertLocationId == null || onboarding != null) return@LaunchedEffect
+        // The navigation graph is set once the app's own screens are drawn.
+        withFrameNanos { }
+        navController.popBackStack(HomeEntry.Locations.route, inclusive = false)
+        homeViewModel.openAlertLocation(alertLocationId)
+        onAlertLocationOpened()
     }
     LaunchedEffect(Unit) {
         val latitude = intent?.extras?.getDouble("latitude")
