@@ -13,4 +13,9 @@
     <!-- The picked hour on the sky. -->
     <color name="widget_picked_day">#123F6D</color>
     <color name="widget_picked_night">#56689A</color>
+    <!-- Warmer is always amber and cooler always blue. -->
+    <color name="widget_warmer">#8A4B00</color>
+    <color name="widget_on_warmer">#FFFFFF</color>
+    <color name="widget_cooler">#0B4F8A</color>
+    <color name="widget_on_cooler">#FFFFFF</color>
 </resources>

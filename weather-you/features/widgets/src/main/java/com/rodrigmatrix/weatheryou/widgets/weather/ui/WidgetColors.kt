@@ -17,6 +17,11 @@ internal data class WidgetColors(
     val onCurrent: ColorProvider,
     val accent: ColorProvider,
     val bar: ColorProvider,
+    /** Warmer is always amber and cooler always blue, but how dark they are depends on what is behind them. */
+    val warmer: ColorProvider,
+    val onWarmer: ColorProvider,
+    val cooler: ColorProvider,
+    val onCooler: ColorProvider,
     /** Tiles and bars let the sky through. */
     val seeThrough: Boolean,
     val isDaylight: Boolean,
@@ -33,6 +38,10 @@ internal data class WidgetColors(
                 onCurrent = white,
                 accent = white,
                 bar = white,
+                warmer = ColorProvider(Color(0xFFFFD08A)),
+                onWarmer = ColorProvider(Color(0xFF452B00)),
+                cooler = ColorProvider(Color(0xFFB5DCFF)),
+                onCooler = ColorProvider(Color(0xFF00325A)),
                 seeThrough = true,
                 isDaylight = isDaylight,
             )
@@ -44,18 +53,16 @@ internal data class WidgetColors(
                 onCurrent = white,
                 accent = ColorProvider(R.color.widget_accent),
                 bar = ColorProvider(R.color.widget_bar),
+                warmer = ColorProvider(R.color.widget_warmer),
+                onWarmer = ColorProvider(R.color.widget_on_warmer),
+                cooler = ColorProvider(R.color.widget_cooler),
+                onCooler = ColorProvider(R.color.widget_on_cooler),
                 seeThrough = false,
                 isDaylight = isDaylight,
             )
         }
     }
 }
-
-/** Warmer is always amber and cooler always blue, whatever the look. */
-internal val WarmerContainer = ColorProvider(Color(0xFFFFD08A))
-internal val OnWarmer = ColorProvider(Color(0xFF452B00))
-internal val CoolerContainer = ColorProvider(Color(0xFFB5DCFF))
-internal val OnCooler = ColorProvider(Color(0xFF00325A))
 
 internal val LocalWidgetColors = staticCompositionLocalOf { WidgetColors.of(WidgetLook.Sky, isDaylight = true) }
 

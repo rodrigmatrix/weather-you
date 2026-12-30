@@ -21,7 +21,7 @@ RES = GRADLE / 'app/src/main/res'
 COLORS = GRADLE / 'features/widgets/src/main/res/values/colors.xml'
 NAMES = ['forecast', 'rain', 'tomorrow', 'sun', 'wind', 'uv', 'moon', 'shape']
 # Drawn from the bottom up. The colored parts (icons, white text) go on top.
-LAYERS = ['bar', 'tile', 'current', 'accent', 'muted', 'content']
+LAYERS = ['bar', 'tile', 'current', 'cooler', 'accent', 'muted', 'content', 'on_cooler']
 EXPORT_SCALE, LAYER_SCALE = 3, 2
 HEADER = '<?xml version="1.0" encoding="utf-8"?>\n'
 NOTE = '<!-- Made by .agents/scripts/make-widget-previews.py. -->\n'

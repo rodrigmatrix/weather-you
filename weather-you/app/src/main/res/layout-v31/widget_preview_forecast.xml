@@ -10,14 +10,6 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter"
-        android:src="@drawable/widget_preview_forecast_bar"
-        android:tint="@color/widget_bar" />
-
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter"
         android:src="@drawable/widget_preview_forecast_tile"
         android:tint="@color/widget_tile" />
 
@@ -28,14 +20,6 @@
         android:scaleType="fitCenter"
         android:src="@drawable/widget_preview_forecast_current"
         android:tint="@color/widget_current" />
-
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter"
-        android:src="@drawable/widget_preview_forecast_accent"
-        android:tint="@color/widget_accent" />
 
     <ImageView
         android:layout_width="match_parent"

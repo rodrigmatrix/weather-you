@@ -7,4 +7,9 @@
     <color name="widget_bar">#2E8664</color>
     <color name="widget_content">#E6FFF2</color>
     <color name="widget_muted">#9BDDC0</color>
+    <!-- Warmer is always amber and cooler always blue. -->
+    <color name="widget_warmer">#FFD08A</color>
+    <color name="widget_on_warmer">#452B00</color>
+    <color name="widget_cooler">#B5DCFF</color>
+    <color name="widget_on_cooler">#00325A</color>
 </resources>

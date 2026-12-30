@@ -7,4 +7,6 @@
     <color name="widget_bar">#000000</color>
     <color name="widget_content">#000000</color>
     <color name="widget_muted">#000000</color>
+    <color name="widget_cooler">#000000</color>
+    <color name="widget_on_cooler">#000000</color>
 </resources>

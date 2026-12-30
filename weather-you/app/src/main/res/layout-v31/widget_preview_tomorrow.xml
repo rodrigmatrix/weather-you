@@ -18,6 +18,14 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter"
+        android:src="@drawable/widget_preview_tomorrow_cooler"
+        android:tint="@color/widget_cooler" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
         android:src="@drawable/widget_preview_tomorrow_muted"
         android:tint="@color/widget_muted" />
 
@@ -34,7 +42,8 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter"
-        android:src="@drawable/widget_preview_tomorrow_fixed" />
+        android:src="@drawable/widget_preview_tomorrow_on_cooler"
+        android:tint="@color/widget_on_cooler" />
 
     <!-- The first two pages are empty, so the colors of the phone stay twice as long as the sky. -->
     <ViewFlipper

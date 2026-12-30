@@ -262,15 +262,15 @@ internal fun GlanceModifier.tinted(@DrawableRes shape: Int, color: ColorProvider
 
 internal val Trend.container
     @Composable get() = when (this) {
-        Trend.Warmer -> WarmerContainer
-        Trend.Cooler -> CoolerContainer
+        Trend.Warmer -> LocalWidgetColors.current.warmer
+        Trend.Cooler -> LocalWidgetColors.current.cooler
         Trend.Similar -> LocalWidgetColors.current.tile
     }
 
 internal val Trend.onContainer
     @Composable get() = when (this) {
-        Trend.Warmer -> OnWarmer
-        Trend.Cooler -> OnCooler
+        Trend.Warmer -> LocalWidgetColors.current.onWarmer
+        Trend.Cooler -> LocalWidgetColors.current.onCooler
         Trend.Similar -> LocalWidgetColors.current.content
     }
 

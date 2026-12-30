@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="widget_background">@android:color/system_accent1_800</color>
-    <color name="widget_tile">@android:color/system_accent1_700</color>
-    <color name="widget_current">@android:color/system_accent3_600</color>
-    <color name="widget_accent">@android:color/system_accent3_200</color>
+    <color name="widget_tile">@android:color/system_accent2_700</color>
+    <color name="widget_current">@android:color/system_accent1_600</color>
+    <color name="widget_accent">@android:color/system_accent1_200</color>
     <color name="widget_bar">@android:color/system_accent1_500</color>
     <color name="widget_content">@android:color/system_accent1_50</color>
     <color name="widget_muted">@android:color/system_accent1_200</color>

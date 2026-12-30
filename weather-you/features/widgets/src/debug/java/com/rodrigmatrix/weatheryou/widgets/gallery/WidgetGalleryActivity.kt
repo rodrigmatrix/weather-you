@@ -175,7 +175,7 @@ class WidgetGalleryActivity : Activity() {
         val folder = File(getExternalFilesDir(null), "layers").apply { mkdirs() }
         fun save(name: String, bitmap: Bitmap) =
             File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        for (layer in listOf("sky", "none", "tile", "current", "accent", "bar", "content", "muted")) {
+        for (layer in listOf("sky", "none") + LAYER_COLORS) {
             val look = if (layer == "sky") WidgetLook.Sky else WidgetLook.Wallpaper
             val configuration = Configuration(resources.configuration).apply {
                 densityDpi = LAYER_DENSITY * DisplayMetrics.DENSITY_DEFAULT
@@ -305,8 +305,8 @@ class WidgetGalleryActivity : Activity() {
     private companion object {
         const val LAYER_DENSITY = 3
 
-        /** Colors for this made-up country are in res/values-mcc901*. */
-        const val LAYER_COUNTRY = 901
-        val LAYER_COLORS = listOf("tile", "current", "accent", "bar", "content", "muted")
+        /** Colors for this country code, which only test networks use, are in res/values-mcc999*. */
+        const val LAYER_COUNTRY = 999
+        val LAYER_COLORS = listOf("tile", "current", "accent", "bar", "content", "muted", "cooler", "on_cooler")
     }
 }
