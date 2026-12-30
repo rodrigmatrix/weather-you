@@ -176,7 +176,7 @@ private val MoonPhase.title
     }
 
 private fun DateTime.clockTime(context: Context): String =
-    toString(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", context.resources.configuration.locales[0])
+    toString(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", context.resources.configuration.locale())
 
 private fun stroke(width: Float, alpha: Int = 255) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     style = Paint.Style.STROKE

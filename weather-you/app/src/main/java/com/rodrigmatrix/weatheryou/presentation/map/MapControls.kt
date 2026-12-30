@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.os.ConfigurationCompat
 import com.rodrigmatrix.weatheryou.R
 import com.rodrigmatrix.weatheryou.core.extensions.speedUnitString
 import java.text.SimpleDateFormat
@@ -392,6 +393,6 @@ internal class MapTimes(locale: Locale, is24Hour: Boolean, private val startEpoc
 @Composable
 internal fun rememberMapTimes(startEpochHour: Long): MapTimes {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
     return remember(locale, startEpochHour) { MapTimes(locale, DateFormat.is24HourFormat(context), startEpochHour) }
 }

@@ -300,7 +300,7 @@ private fun Days(days: List<WeatherDay>, look: WidgetLook, width: Dp, modifier: 
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 4.dp),
             ) {
-                val name = day.dateTime.toString("EEE", context.resources.configuration.locales[0])
+                val name = day.dateTime.toString("EEE", context.resources.configuration.locale())
                 WidgetText(name, 14f, GlanceModifier.width(48.dp))
                 Image(
                     provider = ImageProvider(day.weatherCondition.getStaticIcon(isDaylight = true)),

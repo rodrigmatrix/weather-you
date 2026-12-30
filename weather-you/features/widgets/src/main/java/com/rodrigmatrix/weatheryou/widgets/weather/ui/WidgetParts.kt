@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.widgets.weather.ui
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
@@ -9,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.os.ConfigurationCompat
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -53,6 +55,7 @@ import com.rodrigmatrix.weatheryou.widgets.weather.utils.Headline
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.TomorrowTrend
 import com.rodrigmatrix.weatheryou.widgets.weather.utils.Trend
 import org.joda.time.DateTime
+import java.util.Locale
 import com.rodrigmatrix.weatheryou.components.R as ComponentsR
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 
@@ -64,12 +67,15 @@ private const val LONG_SENTENCE = 38
 /** Arabic lines are taller, so the same height holds slightly smaller text. */
 private const val ARABIC_SCALE = 0.88f
 
+/** The list of languages itself needs Android 7. */
+internal fun Configuration.locale(): Locale = ConfigurationCompat.getLocales(this)[0] ?: Locale.getDefault()
+
 /** Widgets cannot scroll or grow, so very large system text is capped to what still fits. */
 @Composable
 internal fun textSize(size: Float): TextUnit {
     val configuration = LocalContext.current.resources.configuration
     val scale = configuration.fontScale
-    val script = if (configuration.locales[0].language == "ar") ARABIC_SCALE else 1f
+    val script = if (configuration.locale().language == "ar") ARABIC_SCALE else 1f
     return (size * script * scale.coerceAtMost(MAX_FONT_SCALE) / scale).sp
 }
 
@@ -170,7 +176,7 @@ internal fun headlineText(headline: Headline, weather: WeatherLocation): String 
 }
 
 internal fun DateTime.shortTime(context: Context): String {
-    val locale = context.resources.configuration.locales[0]
+    val locale = context.resources.configuration.locale()
     return toString(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h a", locale)
 }
 
