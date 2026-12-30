@@ -22,12 +22,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +38,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -445,115 +448,184 @@ fun ExpressiveWeatherLocationCard(
                 )
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 12.dp),
-                ) {
-                    if (weatherLocation.isCurrentLocation) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.18f),
-                            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.28f)),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.LocationOn,
-                                    contentDescription = stringResource(DomainR.string.current_location),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(12.dp),
-                                )
-                                Text(
-                                    text = stringResource(DomainR.string.current_location).trim(),
-                                    color = Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(2.dp))
-                    }
-
-                    Text(
-                        text = displayCityName,
-                        color = Color.White,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 21.sp,
-                        lineHeight = 25.sp,
-                        letterSpacing = (-0.4).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-
-                    if (subtitleText.isNotEmpty()) {
-                        Text(
-                            text = subtitleText,
-                            color = WeatherYouExpressiveTokens.SkyMutedText,
-                            style = WeatherYouExpressiveTokens.TelemetryMonoStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+            BoxWithConstraints {
+                if (maxWidth < StackedCardMaxWidth) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    ) {
+                        LocationCardTitle(
+                            isCurrentLocation = weatherLocation.isCurrentLocation,
+                            cityName = displayCityName,
+                            subtitle = subtitleText,
+                            stacked = true,
                         )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = currentTempText,
+                                color = Color.White,
+                                style = ExpressiveCardTemperatureStyle,
+                                maxLines = 1,
+                            )
+                            // Gives way to three-digit temperatures.
+                            WeatherIcon(
+                                weatherCondition = weatherLocation.currentCondition,
+                                isDaylight = weatherLocation.isDaylight,
+                                onSky = true,
+                                alwaysStatic = alwaysStaticIcon,
+                                contentDescription = conditionText,
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .widthIn(max = 48.dp)
+                                    .aspectRatio(1f),
+                            )
+                        }
+                        LocationCardCondition(weatherLocation, conditionText, maxLines = 2)
                     }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                        ) {
+                            LocationCardTitle(
+                                isCurrentLocation = weatherLocation.isCurrentLocation,
+                                cityName = displayCityName,
+                                subtitle = subtitleText,
+                                stacked = false,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            LocationCardCondition(weatherLocation, conditionText, maxLines = 1)
+                        }
 
-                    Spacer(Modifier.height(6.dp))
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = currentTempText,
+                                color = Color.White,
+                                style = ExpressiveCardTemperatureStyle,
+                                maxLines = 1,
+                            )
 
-                    Text(
-                        text = conditionText,
-                        color = Color.White.copy(alpha = 0.94f),
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                            Spacer(Modifier.height(4.dp))
 
-                    HighLowTemperature(
-                        high = weatherLocation.maxTemperature.temperatureString(),
-                        low = weatherLocation.lowestTemperature.temperatureString(),
-                        color = WeatherYouExpressiveTokens.SkyMutedText,
-                        style = ExpressiveCardRangeStyle,
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = weatherLocation.currentWeather.temperatureString(),
-                        color = Color.White,
-                        style = ExpressiveCardTemperatureStyle,
-                        maxLines = 1,
-                    )
-
-                    Spacer(Modifier.height(4.dp))
-
-                    WeatherIcon(
-                        weatherCondition = weatherLocation.currentCondition,
-                        isDaylight = weatherLocation.isDaylight,
-                        onSky = true,
-                        alwaysStatic = alwaysStaticIcon,
-                        contentDescription = conditionText,
-                        modifier = Modifier.size(54.dp),
-                    )
+                            WeatherIcon(
+                                weatherCondition = weatherLocation.currentCondition,
+                                isDaylight = weatherLocation.isDaylight,
+                                onSky = true,
+                                alwaysStatic = alwaysStaticIcon,
+                                contentDescription = conditionText,
+                                modifier = Modifier.size(54.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+/** Below this card width the temperature goes under the city name instead of beside it. */
+private val StackedCardMaxWidth = 240.dp
+
+@Composable
+private fun LocationCardTitle(
+    isCurrentLocation: Boolean,
+    cityName: String,
+    subtitle: String,
+    stacked: Boolean,
+) {
+    if (isCurrentLocation) {
+        Surface(
+            shape = CircleShape,
+            color = Color.White.copy(alpha = 0.18f),
+            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.28f)),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.LocationOn,
+                    contentDescription = stringResource(DomainR.string.current_location),
+                    tint = Color.White,
+                    modifier = Modifier.size(12.dp),
+                )
+                Text(
+                    text = stringResource(DomainR.string.current_location).trim(),
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+    }
+
+    Text(
+        text = cityName,
+        color = Color.White,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = if (stacked) 19.sp else 21.sp,
+        lineHeight = if (stacked) 23.sp else 25.sp,
+        letterSpacing = (-0.4).sp,
+        maxLines = if (stacked) 3 else 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+
+    if (subtitle.isNotEmpty()) {
+        Text(
+            text = subtitle,
+            color = WeatherYouExpressiveTokens.SkyMutedText,
+            style = WeatherYouExpressiveTokens.TelemetryMonoStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun LocationCardCondition(
+    weatherLocation: WeatherLocation,
+    conditionText: String,
+    maxLines: Int,
+) {
+    Text(
+        text = conditionText,
+        color = Color.White.copy(alpha = 0.94f),
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+    )
+
+    HighLowTemperature(
+        high = weatherLocation.maxTemperature.temperatureString(),
+        low = weatherLocation.lowestTemperature.temperatureString(),
+        color = WeatherYouExpressiveTokens.SkyMutedText,
+        style = ExpressiveCardRangeStyle,
+    )
 }
 
 @Composable
