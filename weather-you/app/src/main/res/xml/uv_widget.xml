@@ -14,6 +14,7 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:previewImage="@drawable/widget_preview_uv"
+    android:previewLayout="@layout/widget_preview_uv"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:widgetFeatures="reconfigurable"
     android:configure="com.rodrigmatrix.weatheryou.presentation.widget.CurrentWeatherWidgetConfigurationActivity"

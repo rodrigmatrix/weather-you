@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#A3CBBB</color>
-    <color name="widget_tile">#80B39F</color>
-    <color name="widget_current">#1A5A46</color>
-    <color name="widget_accent">#1A5A46</color>
-    <color name="widget_bar">#5F9480</color>
-    <color name="widget_content">#0A1C15</color>
-    <color name="widget_muted">#1F382E</color>
+    <color name="widget_background">#8CE0BC</color>
+    <color name="widget_tile">#6CC5A0</color>
+    <color name="widget_current">#1F5C8C</color>
+    <color name="widget_accent">#1F5C8C</color>
+    <color name="widget_bar">#3F9673</color>
+    <color name="widget_content">#002116</color>
+    <color name="widget_muted">#00382A</color>
     <!-- A tint keeps the opacity of the shape and ignores its own, so see-through shapes carry it. -->
     <color name="widget_soft">#26FFFFFF</color>
     <color name="widget_medium">#66FFFFFF</color>

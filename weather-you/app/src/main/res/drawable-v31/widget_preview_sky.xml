@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by .agents/scripts/make-widget-previews.py. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@android:dimen/system_app_widget_background_radius" />
+    <gradient
+        android:angle="270"
+        android:centerColor="#3E7DB9"
+        android:endColor="#66A0DB"
+        android:startColor="#2E659D" />
+</shape>

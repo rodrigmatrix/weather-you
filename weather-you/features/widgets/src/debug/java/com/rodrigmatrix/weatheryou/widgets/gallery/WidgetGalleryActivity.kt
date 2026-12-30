@@ -5,9 +5,11 @@ package com.rodrigmatrix.weatheryou.widgets.gallery
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -15,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -24,6 +27,7 @@ import androidx.glance.GlanceTheme
 import androidx.glance.action.action
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
+import com.rodrigmatrix.weatheryou.components.extensions.getGradientList
 import com.rodrigmatrix.weatheryou.components.preview.PreviewFutureDaysForecast
 import com.rodrigmatrix.weatheryou.components.preview.PreviewHourlyForecast
 import com.rodrigmatrix.weatheryou.components.preview.PreviewWeatherLocation
@@ -36,17 +40,19 @@ import com.rodrigmatrix.weatheryou.widgets.weather.WidgetLook
 import com.rodrigmatrix.weatheryou.widgets.weather.WidgetShape
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.ForecastContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.LocalWidgetColors
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.MoonContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.RainContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.ShapeContent
-import com.rodrigmatrix.weatheryou.widgets.weather.ui.TomorrowContent
-import com.rodrigmatrix.weatheryou.widgets.weather.ui.WindContent
-import com.rodrigmatrix.weatheryou.widgets.weather.ui.UvContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.SunContent
-import com.rodrigmatrix.weatheryou.widgets.weather.ui.MoonContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.TomorrowContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.UvContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.WidgetBackground
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.WidgetColors
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.WindContent
+import com.rodrigmatrix.weatheryou.widgets.weather.ui.shapeBitmap
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
@@ -59,6 +65,7 @@ import kotlin.math.roundToInt
  *   --es scene day|warm|cool --es look Sky|Wallpaper --es page forecast|small|extra|new|shapes
  * Add --ez city true to write the city on the shapes.
  * Page previews has the widgets of the widget picker. Add --ez export true to save each widget as an image.
+ * Page layers saves those widgets once per color. .agents/scripts/make-widget-previews.py turns them into the previews.
  * Add --es pin Shape|Sun|Wind|Uv|Moon|Rain|Tomorrow to put the real widget on the home screen.
  */
 class WidgetGalleryActivity : Activity() {
@@ -85,6 +92,10 @@ class WidgetGalleryActivity : Activity() {
             intArrayOf(0xFF8FA7A0.toInt(), 0xFFC9B79C.toInt(), 0xFFA9705C.toInt()),
         )
         setContentView(ScrollView(this).apply { addView(column) })
+        if (intent.getStringExtra("page") == "layers") {
+            scope.launch { exportLayers(column, weather) }
+            return
+        }
         val forecast = @Composable { ForecastContent(weather, look) }
         val rows: List<List<Pair<DpSize, @Composable () -> Unit>>> = when (intent.getStringExtra("page")) {
             "small" -> listOf(
@@ -142,6 +153,54 @@ class WidgetGalleryActivity : Activity() {
             }
             if (intent.getBooleanExtra("export", false)) column.post { column.export("${intent.getStringExtra("page")}-$look") }
         }
+    }
+
+    /**
+     * Everything but the background of the widgets in the picker. The first picture has every wallpaper color in
+     * black and each of the next ones has one of them in white, so the difference is where that color goes.
+     */
+    private suspend fun exportLayers(column: LinearLayout, weather: WeatherLocation) {
+        val wide = DpSize(370.dp, 176.dp)
+        val square = DpSize(176.dp, 176.dp)
+        val widgets = listOf<Triple<String, DpSize, @Composable (WidgetLook) -> Unit>>(
+            Triple("forecast", wide) { ForecastContent(weather, it) },
+            Triple("rain", wide) { RainContent(weather) },
+            Triple("tomorrow", wide) { TomorrowContent(weather) },
+            Triple("sun", square) { SunContent(weather) },
+            Triple("wind", square) { WindContent(weather) },
+            Triple("uv", square) { UvContent(weather) },
+            Triple("moon", square) { MoonContent(weather) },
+            Triple("shape", square) { ShapeContent(weather, it, ShapeStyle(), action {}, drawsShape = false) },
+        )
+        val folder = File(getExternalFilesDir(null), "layers").apply { mkdirs() }
+        fun save(name: String, bitmap: Bitmap) =
+            File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        for (layer in listOf("sky", "none", "tile", "current", "accent", "bar", "content", "muted")) {
+            val look = if (layer == "sky") WidgetLook.Sky else WidgetLook.Wallpaper
+            val configuration = Configuration(resources.configuration).apply {
+                densityDpi = LAYER_DENSITY * DisplayMetrics.DENSITY_DEFAULT
+                mcc = LAYER_COUNTRY
+                mnc = LAYER_COLORS.indexOf(layer) + 1
+            }
+            val layerContext = applicationContext.createConfigurationContext(configuration)
+            column.removeAllViews()
+            val frames = widgets.map { (name, size, content) ->
+                val views = remoteViews.compose(layerContext, size) {
+                    CompositionLocalProvider(LocalWidgetColors provides WidgetColors.of(look, weather.isDaylight)) {
+                        GlanceTheme { content(look) }
+                    }
+                }.remoteViews
+                val frame = FrameLayout(layerContext)
+                frame.addView(views.apply(layerContext, frame), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                column.addView(frame, size.width.value.toInt() * LAYER_DENSITY, size.height.value.toInt() * LAYER_DENSITY)
+                name to frame
+            }
+            // The hours of the forecast fade in.
+            delay(1_000)
+            frames.forEach { (name, frame) -> save("$name-$layer", frame.drawToBitmap()) }
+        }
+        save("shape-outline", shapeBitmap(ShapeStyle().shape, 176 * LAYER_DENSITY))
+        File(folder, "sky.txt").writeText(weather.getGradientList().joinToString("\n") { "#%06X".format(it.toArgb() and 0xFFFFFF) })
     }
 
     private fun ViewGroup.export(name: String) {
@@ -241,5 +300,13 @@ class WidgetGalleryActivity : Activity() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val LAYER_DENSITY = 3
+
+        /** Colors for this made-up country are in res/values-mcc901*. */
+        const val LAYER_COUNTRY = 901
+        val LAYER_COLORS = listOf("tile", "current", "accent", "bar", "content", "muted")
     }
 }

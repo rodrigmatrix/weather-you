@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The picker previews are cut into one layer per color with these. See WidgetGalleryActivity. -->
+    <color name="widget_tile">#000000</color>
+    <color name="widget_current">#000000</color>
+    <color name="widget_accent">#000000</color>
+    <color name="widget_bar">#000000</color>
+    <color name="widget_content">#000000</color>
+    <color name="widget_muted">#000000</color>
+</resources>

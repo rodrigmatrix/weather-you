@@ -13,8 +13,9 @@ import com.rodrigmatrix.weatheryou.widgets.weather.ui.ShapeFit
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.shapeFit
 
 /**
- * The outline of the shape widget: every shape of the Material 3 Expressive library, in its order.
- * The names are saved, so they must not change.
+ * The outline of the shape widget: the shapes of the Material 3 Expressive library in its order, without
+ * Boom, SoftBoom, PixelTriangle and Heart, which leave too little room for the weather.
+ * The names are saved, so they must not change. A saved shape that is gone becomes the default one.
  */
 enum class WidgetShape(internal val polygon: RoundedPolygon) {
     Circle(MaterialShapes.Circle),
@@ -44,16 +45,12 @@ enum class WidgetShape(internal val polygon: RoundedPolygon) {
     Clover8(MaterialShapes.Clover8Leaf),
     Burst(MaterialShapes.Burst),
     SoftBurst(MaterialShapes.SoftBurst),
-    Boom(MaterialShapes.Boom),
-    SoftBoom(MaterialShapes.SoftBoom),
     Flower(MaterialShapes.Flower),
     Puffy(MaterialShapes.Puffy),
     PuffyDiamond(MaterialShapes.PuffyDiamond),
     Ghostish(MaterialShapes.Ghostish),
     PixelCircle(MaterialShapes.PixelCircle),
-    PixelTriangle(MaterialShapes.PixelTriangle),
-    Bun(MaterialShapes.Bun),
-    Heart(MaterialShapes.Heart);
+    Bun(MaterialShapes.Bun);
 
     private val plainFit by lazy { shapeFit(polygon, showsCity = false) }
     private val cityFit by lazy { shapeFit(polygon, showsCity = true) }

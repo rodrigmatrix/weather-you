@@ -10,8 +10,8 @@ import kotlin.math.abs
 class WidgetShapeTest {
 
     @Test
-    fun `offers all 35 shapes of the library`() {
-        assertEquals(35, WidgetShape.entries.distinctBy { it.polygon }.size)
+    fun `offers 31 different shapes`() {
+        assertEquals(31, WidgetShape.entries.distinctBy { it.polygon }.size)
     }
 
     @Test
@@ -19,8 +19,7 @@ class WidgetShapeTest {
         WidgetShape.entries.forEach { shape ->
             listOf(false, true).forEach { showsCity ->
                 val fit = shape.fit(showsCity)
-                println("$shape city=$showsCity $fit")
-                assertTrue("$shape $fit", fit.scale > 0.5f)
+                assertTrue("$shape $fit", fit.scale >= 0.8f)
                 assertTrue("$shape $fit", abs(fit.x - 0.5f) <= 0.15f && abs(fit.y - 0.5f) <= 0.2f)
             }
         }
@@ -28,14 +27,20 @@ class WidgetShapeTest {
 
     @Test
     fun `widgets saved before the city could be hidden keep their shape`() {
+        val saved = mutablePreferencesOf(stringPreferencesKey("shape") to "Flower")
+        assertEquals(ShapeStyle(WidgetShape.Flower, showsCity = false), ShapeStyle.from(saved))
+    }
+
+    @Test
+    fun `widgets with a shape that was removed get the default one`() {
         val saved = mutablePreferencesOf(stringPreferencesKey("shape") to "Heart")
-        assertEquals(ShapeStyle(WidgetShape.Heart, showsCity = false), ShapeStyle.from(saved))
+        assertEquals(ShapeStyle(), ShapeStyle.from(saved))
     }
 
     @Test
     fun `keeps what was chosen`() {
         val saved = mutablePreferencesOf()
-        val style = ShapeStyle(WidgetShape.PixelTriangle, showsCity = true)
+        val style = ShapeStyle(WidgetShape.PixelCircle, showsCity = true)
         style.save(saved)
         assertEquals(style, ShapeStyle.from(saved))
     }
