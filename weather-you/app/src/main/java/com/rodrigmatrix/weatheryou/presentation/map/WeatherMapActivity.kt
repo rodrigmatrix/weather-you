@@ -19,6 +19,10 @@ import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
+import com.rodrigmatrix.weatheryou.domain.analytics.logScreen
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
@@ -39,6 +43,12 @@ class WeatherMapActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
+        if (savedInstanceState == null) {
+            get<Analytics>().run {
+                logScreen("weather_map")
+                log(AnalyticsEvent.WEATHER_MAP_OPENED, AnalyticsParam.LAYER to layer)
+            }
+        }
         val settingsFlow = get<GetAppSettingsUseCase>()()
         val locationsFlow = get<GetLocationsUseCase>()()
         setContent {

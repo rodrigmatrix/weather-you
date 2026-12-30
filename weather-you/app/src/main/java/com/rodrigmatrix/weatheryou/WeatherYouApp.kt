@@ -10,6 +10,7 @@ import com.google.firebase.remoteconfig.ktx.remoteConfigSettings
 import com.rodrigmatrix.weatheryou.addlocation.di.AddLocationModule
 import com.rodrigmatrix.weatheryou.ads.di.WeatherYouAdsModule
 import com.rodrigmatrix.weatheryou.alerts.AlertChecks
+import com.rodrigmatrix.weatheryou.data.analytics.UserPropertiesTracker
 import com.rodrigmatrix.weatheryou.data.di.WeatherYouDataModules
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.home.di.HomeModule
@@ -44,6 +45,7 @@ class WeatherYouApp: Application() {
             WeatherYouAdsModule.loadModules()
         }
         loadDonationFeature()
+        get<UserPropertiesTracker>().start()
         onFirstActivity {
             if (PLUS_AVAILABLE) connectDonationFeature()
             startAdMob()

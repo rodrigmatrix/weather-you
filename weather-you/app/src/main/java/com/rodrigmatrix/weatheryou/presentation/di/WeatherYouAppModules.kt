@@ -21,6 +21,7 @@ object WeatherYouAppModules {
                 setWidgetLocationUseCase = get(),
                 getWidgetCityUseCase = get(),
                 getLocationsUseCase = get(),
+                analytics = get(),
             )
         }
     }

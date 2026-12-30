@@ -72,7 +72,7 @@ class FetchAlertsTest {
         applicationContext = mockk(relaxed = true) {
             every { checkPermission(any(), any(), any()) } returns -1
         },
-        firebaseAnalytics = mockk(relaxed = true),
+        analytics = mockk(relaxed = true),
         inmetAlertsDataSource = inmet,
         weatherApiEnrichmentDataSource = enrichment,
     )

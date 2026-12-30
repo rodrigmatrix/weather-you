@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.R
@@ -47,8 +48,12 @@ import com.rodrigmatrix.weatheryou.components.theme.ColorMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.core.compose.ScreenViewEffect
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
@@ -78,6 +83,7 @@ import org.koin.compose.koinInject
 fun WeatherYouMobileApp(
     getAppSettingsUseCase: GetAppSettingsUseCase = koinInject<GetAppSettingsUseCase>(),
     appThemeManager: AppThemeManager = koinInject<AppThemeManager>(),
+    analytics: Analytics = koinInject<Analytics>(),
     onLaunchContentReady: () -> Unit = {},
     alertLocationId: Int? = null,
     onAlertLocationOpened: () -> Unit = {},
@@ -142,6 +148,11 @@ fun WeatherYouMobileApp(
     navController.addOnDestinationChangedListener { _, destination, _ ->
         currentDestination = destination.route.orEmpty()
     }
+    ScreenViewEffect(
+        analytics = analytics,
+        // Arguments are not part of the name, and there is no route before the first screen is drawn.
+        screen = if (onboarding != null) "onboarding" else currentDestination.substringBefore('?').ifEmpty { null },
+    )
     var openColors by rememberSaveable { mutableStateOf(false) }
     val homeScreenNavigator = rememberListDetailPaneScaffoldNavigator<Int>(
         calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfo())
@@ -192,12 +203,26 @@ fun WeatherYouMobileApp(
                         },
                         onFinish = {
                             OnboardingStore.markSeen(context)
+                            analytics.log(
+                                AnalyticsEvent.ONBOARDING_COMPLETED,
+                                AnalyticsParam.RETURNING_USER to scenario.isReturningUser,
+                                AnalyticsParam.LOCATION_ALLOWED to context.hasLocationPermission(),
+                                AnalyticsParam.NOTIFICATIONS_ALLOWED to
+                                    NotificationManagerCompat.from(context).areNotificationsEnabled(),
+                            )
                             if (context.hasLocationPermission()) {
                                 homeViewModel.onLocationPermissionGranted()
                             } else {
                                 addCityAfterOnboarding = homeViewState.locationsList.isEmpty()
                             }
                             onboarding = null
+                        },
+                        onStepViewed = { step ->
+                            analytics.log(
+                                AnalyticsEvent.ONBOARDING_STEP_VIEWED,
+                                AnalyticsParam.STEP to step,
+                                AnalyticsParam.RETURNING_USER to scenario.isReturningUser,
+                            )
                         },
                     )
                     return@WeatherYouTheme

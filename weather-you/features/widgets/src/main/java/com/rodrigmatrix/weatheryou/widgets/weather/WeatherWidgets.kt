@@ -27,11 +27,14 @@ import com.rodrigmatrix.weatheryou.widgets.weather.ui.UvContent
 import com.rodrigmatrix.weatheryou.widgets.weather.ui.WindContent
 
 class RainWidget : WeatherGlanceWidget() {
+    override val kind = "rain"
+
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = RainContent(weather)
 }
 
 class ShapeWidget : WeatherGlanceWidget() {
+    override val kind = "shape"
     override val hasOwnBackground = true
 
     @Composable
@@ -40,26 +43,36 @@ class ShapeWidget : WeatherGlanceWidget() {
 }
 
 class TomorrowWidget : WeatherGlanceWidget() {
+    override val kind = "tomorrow"
+
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = TomorrowContent(weather)
 }
 
 class SunWidget : WeatherGlanceWidget() {
+    override val kind = "sun"
+
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = SunContent(weather)
 }
 
 class WindWidget : WeatherGlanceWidget() {
+    override val kind = "wind"
+
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = WindContent(weather)
 }
 
 class UvWidget : WeatherGlanceWidget() {
+    override val kind = "uv"
+
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = UvContent(weather)
 }
 
 class MoonWidget : WeatherGlanceWidget() {
+    override val kind = "moon"
+
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = MoonContent(weather)
 }
@@ -168,6 +181,16 @@ object WeatherWidgets {
         val id = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
         updateAppWidgetState(context, id) { it[WidgetLook.Key] = look.name }
     }
+
+    /** Whether its settings page was saved before. False while a new widget is being placed. */
+    suspend fun isSetUp(context: Context, appWidgetId: Int): Boolean =
+        isSetUp(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
+
+    internal suspend fun isSetUp(context: Context, id: GlanceId): Boolean =
+        WidgetLook.from(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)) != null
+
+    /** The name in analytics of the widget behind [appWidgetId]. */
+    fun kind(context: Context, appWidgetId: Int): String = find(context, appWidgetId).kind
 
     /** The kind of widget behind [appWidgetId], or the forecast when Android does not know it. */
     internal fun find(context: Context, appWidgetId: Int): WeatherGlanceWidget =

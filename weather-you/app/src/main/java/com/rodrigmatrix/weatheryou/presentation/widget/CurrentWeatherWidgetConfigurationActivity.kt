@@ -14,7 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.core.compose.ScreenViewEffect
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.presentation.app.colorMode
@@ -27,6 +29,7 @@ import org.koin.android.ext.android.inject
 class CurrentWeatherWidgetConfigurationActivity : AppCompatActivity() {
 
     private val getAppSettingsUseCase by inject<GetAppSettingsUseCase>()
+    private val analytics by inject<Analytics>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The top of the page is the wallpaper with a dark shade, so the icons on it are always white.
@@ -39,6 +42,7 @@ class CurrentWeatherWidgetConfigurationActivity : AppCompatActivity() {
                 AppWidgetManager.EXTRA_APPWIDGET_ID,
                 AppWidgetManager.INVALID_APPWIDGET_ID
             ) ?: AppWidgetManager.INVALID_APPWIDGET_ID)
+            ScreenViewEffect(analytics, "widget_settings")
             val settings by remember { getAppSettingsUseCase() }.collectAsState(AppSettings.DEFAULT)
             CompositionLocalProvider(LocalWeatherYouAppSettings provides settings) {
                 WeatherYouTheme(themeMode = settings.themeMode(), colorMode = settings.colorMode()) {

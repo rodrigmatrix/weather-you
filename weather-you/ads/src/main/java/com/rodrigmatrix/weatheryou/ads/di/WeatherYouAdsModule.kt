@@ -16,6 +16,7 @@ object WeatherYouAdsModule {
             AdsManagerImpl(
                 remoteConfigRepository = get(),
                 settingsRepository = get(),
+                analytics = get(),
             )
         }
     }

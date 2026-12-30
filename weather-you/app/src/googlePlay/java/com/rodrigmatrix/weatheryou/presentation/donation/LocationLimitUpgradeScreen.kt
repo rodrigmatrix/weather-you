@@ -45,14 +45,13 @@ import com.rodrigmatrix.weatheryou.addlocation.LocationLimitUpgradeBenefits
 import com.rodrigmatrix.weatheryou.addlocation.LocationLimitUpgradeHero
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainStrings
+import com.rodrigmatrix.weatheryou.domain.analytics.PlusTrigger
 import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationSizeUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetPlusPlanLimitsUseCase
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
-
-private const val TRIGGER_LOCATION_LIMIT = "location_limit"
 
 /**
  * Full-screen upgrade moment shown when a free user tries to save a location beyond the free
@@ -65,6 +64,7 @@ fun LocationLimitUpgradeScreen(
     onDismiss: () -> Unit,
     onManageLocations: () -> Unit,
     initialLimit: Int = PremiumPlanTier.FREE.defaultLocationLimit,
+    onPlusActive: () -> Unit = onDismiss,
 ) {
     val colors = WeatherYouTheme.colorScheme
     val settingsRepository: SettingsRepository = koinInject()
@@ -83,7 +83,7 @@ fun LocationLimitUpgradeScreen(
     LaunchedEffect(planTier.isPremium) {
         if (planTier.isPremium) {
             delay(900)
-            onDismiss()
+            onPlusActive()
         }
     }
 
@@ -116,7 +116,7 @@ fun LocationLimitUpgradeScreen(
                         .widthIn(max = 640.dp),
                 ) {
                     DonationFeatureContent(
-                        triggerSource = TRIGGER_LOCATION_LIMIT,
+                        triggerSource = PlusTrigger.LOCATION_LIMIT,
                         customHeader = { variant ->
                             LocationLimitUpgradeHero(
                                 savedLocations = savedLocations,

@@ -11,4 +11,4 @@ fun connectDonationFeature() = Unit
 fun PlusCard(onClick: () -> Unit) = Unit
 
 @Composable
-fun PlusScreen(onDismiss: () -> Unit) = Unit
+fun PlusScreen(onDismiss: () -> Unit, trigger: String) = Unit

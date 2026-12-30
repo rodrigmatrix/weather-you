@@ -22,6 +22,6 @@ object LocationDetailsModule {
                 setAppSettingsUseCase = get(),
             )
         }
-        viewModel { ConditionsViewModel() }
+        viewModel { ConditionsViewModel(analytics = get()) }
     }
 }

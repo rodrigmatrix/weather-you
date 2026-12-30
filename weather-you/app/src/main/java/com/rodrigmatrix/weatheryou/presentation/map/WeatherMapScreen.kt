@@ -61,7 +61,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.rodrigmatrix.weatheryou.R
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import kotlinx.coroutines.delay
+import org.koin.compose.koinInject
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -82,6 +86,7 @@ internal fun WeatherMapScreen(
     dark: Boolean,
     initialLayer: MapLayer,
     onClose: () -> Unit,
+    analytics: Analytics = koinInject(),
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -191,6 +196,9 @@ internal fun WeatherMapScreen(
         val isWide = maxWidth >= 600.dp
         val onLayerChange = { chosen: MapLayer ->
             if (controller != null) failed = false
+            if (chosen != layer) {
+                analytics.log(AnalyticsEvent.WEATHER_MAP_LAYER_CHANGED, AnalyticsParam.LAYER to chosen)
+            }
             layer = chosen
         }
         // Narrow enough to leave the city in the middle of a short window uncovered.

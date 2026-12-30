@@ -6,15 +6,14 @@ import android.location.Geocoder
 import android.location.LocationManager
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.android.gms.location.LocationServices
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.ktx.analytics
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.remoteconfig.ktx.remoteConfig
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.rodrigmatrix.weatheryou.core.utils.UnitLocale
 import com.rodrigmatrix.weatheryou.data.BuildConfig
-import com.rodrigmatrix.weatheryou.data.analytics.WeatherYouAnalytics
-import com.rodrigmatrix.weatheryou.data.analytics.WeatherYouAnalyticsImpl
+import com.rodrigmatrix.weatheryou.data.analytics.FirebaseAnalyticsLogger
+import com.rodrigmatrix.weatheryou.data.analytics.UserPropertiesTracker
 import com.rodrigmatrix.weatheryou.data.local.*
 import com.rodrigmatrix.weatheryou.data.local.database.LocationsDatabase
 import com.rodrigmatrix.weatheryou.data.local.database.WeatherDatabase
@@ -54,6 +53,7 @@ import com.rodrigmatrix.weatheryou.data.service.VisualCrossingService
 import com.rodrigmatrix.weatheryou.data.service.InmetAlertsService
 import com.rodrigmatrix.weatheryou.data.service.WeatherApiService
 import com.rodrigmatrix.weatheryou.data.service.WeatherKitService
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SearchRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
@@ -130,7 +130,7 @@ object WeatherYouDataModules {
                 userLocationDataSource = get(),
                 searchRepository = get(),
                 applicationContext = androidApplication(),
-                firebaseAnalytics = get(),
+                analytics = get(),
                 weatherApiEnrichmentDataSource = get(),
                 inmetAlertsDataSource = get(),
             )
@@ -142,7 +142,7 @@ object WeatherYouDataModules {
                 famousCitiesMapper = FamousCitiesMapper(),
             )
         }
-        factory<SettingsRepository> { SettingsRepositoryImpl(settingsLocalDataSource = get()) }
+        factory<SettingsRepository> { SettingsRepositoryImpl(settingsLocalDataSource = get(), analytics = get()) }
         factory<RemoteConfigRepository> {
             RemoteConfigRepositoryImpl(remoteConfigDataSource = get())
         }
@@ -213,9 +213,18 @@ object WeatherYouDataModules {
                 dataStore = get(),
             )
         }
-        factory<WeatherYouAnalytics> {
-            WeatherYouAnalyticsImpl(
-                firebaseAnalytics = FirebaseAnalytics.getInstance(androidApplication())
+        single<Analytics> {
+            FirebaseAnalyticsLogger(
+                firebaseAnalytics = Firebase.analytics,
+                context = androidApplication(),
+            )
+        }
+        single {
+            UserPropertiesTracker(
+                application = androidApplication(),
+                analytics = get(),
+                settingsRepository = inject(),
+                weatherRepository = inject(),
             )
         }
     }
@@ -228,7 +237,6 @@ object WeatherYouDataModules {
         factory { get<LocationsDatabase>().locationsDao() }
         factory { get<WidgetDatabase>().widgetDataDao() }
         factory { get<WeatherDatabase>().weatherDao() }
-        single { Firebase.analytics }
         factory {
             Json {
                 encodeDefaults = true

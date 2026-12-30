@@ -38,6 +38,8 @@ enum class DonationCatalogState { LOADING, AVAILABLE, UNAVAILABLE }
 enum class DonationPurchaseState { IDLE, PROCESSING, PENDING, ACTIVE, FAILED }
 enum class DonationRestoreState { IDLE, RESTORING, RESTORED, NO_PURCHASES, FAILED }
 
+private const val UNKNOWN_FAILURE = "unknown"
+
 class DonationBillingManager(
     context: Context,
     private val settingsRepository: SettingsRepository,
@@ -54,6 +56,10 @@ class DonationBillingManager(
     val catalogState: StateFlow<DonationCatalogState> = _catalogState
     private val _purchaseState = MutableStateFlow(DonationPurchaseState.IDLE)
     val purchaseState: StateFlow<DonationPurchaseState> = _purchaseState
+
+    /** Why the last purchase failed, in a word for analytics. */
+    @Volatile var failureReason: String = UNKNOWN_FAILURE
+        private set
     private val _ownedProductIds = MutableStateFlow<Set<String>>(emptySet())
     val ownedProductIds: StateFlow<Set<String>> = _ownedProductIds
     private val _restoreState = MutableStateFlow(DonationRestoreState.IDLE)
@@ -202,9 +208,11 @@ class DonationBillingManager(
 
     fun purchase(activity: Activity, product: ProductDetails) {
         if (!billingClient.isReady) {
+            failureReason = "billing_not_ready"
             _purchaseState.value = DonationPurchaseState.FAILED
             return
         }
+        failureReason = UNKNOWN_FAILURE
         _purchaseState.value = DonationPurchaseState.PROCESSING
         _restoreState.value = DonationRestoreState.IDLE
         val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -215,9 +223,11 @@ class DonationBillingManager(
 
     fun purchaseSubscription(activity: Activity, product: ProductDetails, offerToken: String) {
         if (!billingClient.isReady || offerToken.isBlank()) {
+            failureReason = "billing_not_ready"
             _purchaseState.value = DonationPurchaseState.FAILED
             return
         }
+        failureReason = UNKNOWN_FAILURE
         _purchaseState.value = DonationPurchaseState.PROCESSING
         _restoreState.value = DonationRestoreState.IDLE
         val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -239,14 +249,19 @@ class DonationBillingManager(
             BillingClient.BillingResponseCode.OK -> Unit
             BillingClient.BillingResponseCode.USER_CANCELED -> _purchaseState.value = DonationPurchaseState.IDLE
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                failureReason = ALREADY_OWNED
                 _purchaseState.value = DonationPurchaseState.PROCESSING
                 refreshOwnedPurchases()
             }
-            else -> _purchaseState.value = DonationPurchaseState.FAILED
+            else -> {
+                failureReason = "billing_code_${result.responseCode}"
+                _purchaseState.value = DonationPurchaseState.FAILED
+            }
         }
     }
 
     fun reportPurchaseUnavailable() {
+        failureReason = "product_unavailable"
         _purchaseState.value = DonationPurchaseState.FAILED
     }
 
@@ -278,10 +293,14 @@ class DonationBillingManager(
                 _purchaseState.value = DonationPurchaseState.IDLE
             }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                failureReason = ALREADY_OWNED
                 _purchaseState.value = DonationPurchaseState.PROCESSING
                 refreshOwnedPurchases()
             }
-            else -> _purchaseState.value = DonationPurchaseState.FAILED
+            else -> {
+                failureReason = "billing_code_${result.responseCode}"
+                _purchaseState.value = DonationPurchaseState.FAILED
+            }
         }
     }
 
@@ -492,5 +511,10 @@ class DonationBillingManager(
             dataMap.putString(DonationEntitlementContract.DATA_TIER_KEY, tier.name)
         }.asPutDataRequest().setUrgent()
         Wearable.getDataClient(appContext).putDataItem(request)
+    }
+
+    companion object {
+        /** Google Play said it was bought before. */
+        const val ALREADY_OWNED = "already_owned"
     }
 }

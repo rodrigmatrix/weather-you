@@ -77,6 +77,7 @@ class SettingsLocalDataSourceImpl(
             preferences[stringPreferencesKey(WIND_UNIT_KEY)] = settings.windUnitPreference.name
             preferences[stringPreferencesKey(PRECIPITATION_UNIT_KEY)] = settings.precipitationUnitPreference.name
             preferences[stringPreferencesKey(DISTANCE_UNIT_KEY)] = settings.distanceUnitPreference.name
+            preferences[stringPreferencesKey(PRESSURE_UNIT_KEY)] = settings.pressureUnitPreference.name
             preferences[stringPreferencesKey(THEME_KEY)] = settings.appThemePreference.name
             preferences[stringPreferencesKey(COLOR_KEY)] = settings.appColorPreference.name
             preferences[booleanPreferencesKey(WEATHER_ANIMATIONS_KEY)] = settings.enableWeatherAnimations

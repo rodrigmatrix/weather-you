@@ -7,6 +7,7 @@ import com.google.firebase.remoteconfig.ktx.remoteConfigSettings
 import com.rodrigmatrix.weatheryou.addlocation.di.AddLocationModule
 import com.rodrigmatrix.weatheryou.ads.di.WeatherYouAdsModule
 import com.rodrigmatrix.weatheryou.data.BuildConfig
+import com.rodrigmatrix.weatheryou.data.analytics.UserPropertiesTracker
 import com.rodrigmatrix.weatheryou.data.di.WeatherYouDataModules
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
 import com.rodrigmatrix.weatheryou.tv.di.WeatherYouTvModule
@@ -32,6 +33,7 @@ class WeatherYouTvApp : Application() {
             WeatherYouAdsModule.loadModules()
         }
         setAppTheme()
+        get<UserPropertiesTracker>().start()
     }
 
     private fun initRemoteConfig() {

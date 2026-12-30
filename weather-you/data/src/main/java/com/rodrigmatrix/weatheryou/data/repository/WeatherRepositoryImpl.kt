@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
-import androidx.core.os.bundleOf
-import com.google.firebase.analytics.FirebaseAnalytics
+import com.rodrigmatrix.weatheryou.data.analytics.RepeatLimiter
+import com.rodrigmatrix.weatheryou.data.analytics.analyticsReason
 import com.rodrigmatrix.weatheryou.data.exception.CurrentLocationNotFoundException
 import com.rodrigmatrix.weatheryou.data.local.UserLocationDataSource
 import com.rodrigmatrix.weatheryou.data.local.WeatherLocalDataSource
@@ -26,6 +26,9 @@ import com.rodrigmatrix.weatheryou.data.mapper.toWeatherWidgetLocationEntity
 import com.rodrigmatrix.weatheryou.data.remote.WeatherYouRemoteDataSource
 import com.rodrigmatrix.weatheryou.data.remote.inmet.InmetAlertsDataSource
 import com.rodrigmatrix.weatheryou.data.remote.weatherapi.WeatherApiEnrichmentDataSource
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.CurrentLocation
 import com.rodrigmatrix.weatheryou.domain.model.LocationAlerts
 import com.rodrigmatrix.weatheryou.domain.model.WeatherAlert
@@ -43,6 +46,11 @@ import org.joda.time.DateTimeZone
 import org.joda.time.Minutes
 import kotlin.math.abs
 
+// A refresh fetches every city, and widgets refresh right after, so one lost connection fails many
+// times. Outside the class because each user of the repository gets its own instance.
+private val forecastFailureLimiter = RepeatLimiter(intervalMillis = 60_000L)
+private val locationFailureLimiter = RepeatLimiter(intervalMillis = 3_600_000L)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeatherRepositoryImpl(
     private val weatherYouRemoteDataSource: WeatherYouRemoteDataSource,
@@ -50,7 +58,7 @@ class WeatherRepositoryImpl(
     private val userLocationDataSource: UserLocationDataSource,
     private val searchRepository: SearchRepository,
     private val applicationContext: Context,
-    private val firebaseAnalytics: FirebaseAnalytics,
+    private val analytics: Analytics,
     private val weatherApiEnrichmentDataSource: WeatherApiEnrichmentDataSource? = null,
     private val inmetAlertsDataSource: InmetAlertsDataSource? = null,
 ) : WeatherRepository {
@@ -126,11 +134,7 @@ class WeatherRepositoryImpl(
                         if (retryCount < maxRetries) {
                             delay(1000L * retryCount)
                         } else {
-                            // Log the final failure
-                            firebaseAnalytics.logEvent("CURRENT_LOCATION_RETRY_FAILED", bundleOf(
-                                "retry_count" to retryCount,
-                                "error" to e.localizedMessage
-                            ))
+                            analytics.logError(AnalyticsEvent.CURRENT_LOCATION_FAILED, e)
                         }
                     }
                 }
@@ -525,12 +529,7 @@ class WeatherRepositoryImpl(
                     userLocationDataSource.getLastKnownLocation().firstOrNull()
                 } ?: currentLocationEntity
             } catch (e: Exception) {
-                currentLocationEntity?.also {
-                    firebaseAnalytics.logEvent("LOCATION_SERVICES_ERROR", bundleOf(
-                        "error" to "Both current and last known location failed",
-                        "last_known_error" to e.localizedMessage
-                    ))
-                }
+                currentLocationEntity?.also { analytics.logError(AnalyticsEvent.CURRENT_LOCATION_FAILED, e) }
             }
         } else {
             currentLocationEntity
@@ -564,7 +563,7 @@ class WeatherRepositoryImpl(
             ).map {
                 Result.success<WeatherLocation?>(it)
             }.catch {
-                firebaseAnalytics.logEvent("FETCH_LOCATION_ERROR", bundleOf("error" to it.localizedMessage))
+                logForecastFailure(it)
                 emit(Result.success(location))
             }.map {
                 it.getOrNull()
@@ -614,7 +613,7 @@ class WeatherRepositoryImpl(
         if (savedTimeZone.toDateTimeZoneOrNull() != null) return savedTimeZone
         val resolved = searchRepository.getTimezone(latitude, longitude)
             .catch {
-                firebaseAnalytics.logEvent("RESOLVE_TIMEZONE_ERROR", bundleOf("error" to it.localizedMessage))
+                analytics.logError(AnalyticsEvent.TIME_ZONE_FAILED, it)
             }
             .firstOrNull()
             ?.takeIf { it.toDateTimeZoneOrNull() != null }
@@ -623,6 +622,12 @@ class WeatherRepositoryImpl(
             weatherLocalDataSource.upsertLocation(saved.copy(timeZone = resolved)).firstOrNull()
         }
         return resolved
+    }
+
+    private fun logForecastFailure(error: Throwable) {
+        if (forecastFailureLimiter.allows(error.analyticsReason())) {
+            analytics.logError(AnalyticsEvent.FORECAST_LOAD_FAILED, error)
+        }
     }
 
     private fun WeatherLocation.isMissingForecast() = days.isEmpty() || hours.isEmpty()
@@ -638,10 +643,10 @@ class WeatherRepositoryImpl(
         )
 
         if (currentLocation == null) {
-            firebaseAnalytics.logEvent("CURRENT_LOCATION_NULL", bundleOf(
-                "force_update" to forceUpdate,
-                "has_location_permission" to hasLocationPermission
-            ))
+            // Without the permission this is expected. A TV without location fails on every refresh.
+            if (hasLocationPermission && locationFailureLimiter.allows("not_found")) {
+                analytics.log(AnalyticsEvent.CURRENT_LOCATION_FAILED, AnalyticsParam.REASON to "not_found")
+            }
             return null
         }
 
@@ -662,7 +667,7 @@ class WeatherRepositoryImpl(
             ).map {
                 Result.success<WeatherLocation?>(it)
             }.catch {
-                firebaseAnalytics.logEvent("FETCH_LOCATION_ERROR", bundleOf("error" to it.localizedMessage))
+                logForecastFailure(it)
                 emit(Result.success(currentLocationData))
             }.map {
                 it.getOrNull()

@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.os.bundleOf
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -54,11 +53,15 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdOptions
 import com.google.android.gms.ads.nativead.NativeAdView
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.rodrigmatrix.weatheryou.ads.BuildConfig
+import com.rodrigmatrix.weatheryou.ads.analytics.logAdLoadFailed
+import com.rodrigmatrix.weatheryou.ads.analytics.logAdPaid
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
@@ -66,6 +69,7 @@ import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
 private const val TEST_NATIVE_AD_UNIT_ID = "ca-app-pub-3940256099942544/2247696110"
+private const val AD_FORMAT = "native"
 private const val FLAG_SHOW_ADS = "show_ads"
 private const val FLAG_AD_NATIVE_PLACEMENT = "ad_native_placement"
 private const val FLAG_NATIVE_AD_UNIT_ID = "native_ad_unit_id"
@@ -95,7 +99,7 @@ fun ExpressiveNativeAdCard(
 
     val remoteConfigRepository: RemoteConfigRepository = koinInject()
     val settingsRepository: SettingsRepository = koinInject()
-    val firebaseAnalytics: FirebaseAnalytics = koinInject()
+    val analytics: Analytics = koinInject()
 
     // Default true until persisted entitlement loads so premium users never see an ad flash.
     val isPremium by settingsRepository.getIsPremiumUser().collectAsState(initial = true)
@@ -131,12 +135,14 @@ fun ExpressiveNativeAdCard(
                         activeAd?.destroy()
                     }
                     activeAd = loadedAd
+                    loadedAd.setOnPaidEventListener { analytics.logAdPaid(AD_FORMAT, placement.key, it) }
                     nativeAd = loadedAd
                 }
                 .withAdListener(
                     object : AdListener() {
                         override fun onAdFailedToLoad(adError: LoadAdError) {
                             if (!isDisposed) {
+                                analytics.logAdLoadFailed(AD_FORMAT, placement.key, adError)
                                 nativeAd = null
                             }
                         }
@@ -168,12 +174,10 @@ fun ExpressiveNativeAdCard(
         .ifBlank { "subscription" }
 
     LaunchedEffect(currentAd, placement) {
-        firebaseAnalytics.logEvent(
-            "ad_native_impression",
-            bundleOf(
-                "placement" to placement.key,
-                "paywall_variant" to paywallVariant,
-            ),
+        analytics.log(
+            AnalyticsEvent.AD_NATIVE_IMPRESSION,
+            AnalyticsParam.PLACEMENT to placement.key,
+            AnalyticsParam.VARIANT to paywallVariant,
         )
     }
 
@@ -285,12 +289,10 @@ fun ExpressiveNativeAdCard(
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable {
-                                firebaseAnalytics.logEvent(
-                                    "ad_native_remove_ads_clicked",
-                                    bundleOf(
-                                        "placement" to placement.key,
-                                        "paywall_variant" to paywallVariant,
-                                    ),
+                                analytics.log(
+                                    AnalyticsEvent.AD_NATIVE_REMOVE_ADS_CLICKED,
+                                    AnalyticsParam.PLACEMENT to placement.key,
+                                    AnalyticsParam.VARIANT to paywallVariant,
                                 )
                                 onRemoveAdsClick()
                             }

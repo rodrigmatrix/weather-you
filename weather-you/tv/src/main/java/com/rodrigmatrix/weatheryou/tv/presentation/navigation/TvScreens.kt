@@ -61,5 +61,15 @@ interface TvRoutes {
     object About : TvRoutes
 }
 
+/** The same names as on the phone. The routes themselves are class names, which release builds shorten. */
+internal fun tvScreenName(route: String): String? =
+    when (TvScreenEntry.entries.firstOrNull { it.route.javaClass.canonicalName == route }) {
+        TvScreenEntry.Locations -> "locations"
+        TvScreenEntry.SEARCH -> "add_location"
+        TvScreenEntry.Settings -> "settings"
+        TvScreenEntry.About -> "about"
+        null -> null
+    }
+
 val Array<TvScreenEntry>.routes
     get() = this.map { it.route }

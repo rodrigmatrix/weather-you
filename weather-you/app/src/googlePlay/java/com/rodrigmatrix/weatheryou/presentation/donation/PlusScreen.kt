@@ -106,7 +106,7 @@ fun PlusCard(onClick: () -> Unit) {
 
 /** The plans, or the current plan for people who already have WeatherYou Plus. */
 @Composable
-fun PlusScreen(onDismiss: () -> Unit) {
+fun PlusScreen(onDismiss: () -> Unit, trigger: String) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -124,7 +124,7 @@ fun PlusScreen(onDismiss: () -> Unit) {
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Box(Modifier.widthIn(max = 640.dp)) { DonationFeatureContent() }
+            Box(Modifier.widthIn(max = 640.dp)) { DonationFeatureContent(triggerSource = trigger) }
         }
     }
 }

@@ -36,7 +36,7 @@ object WeatherYouWatchModules {
                 getFamousLocationsUseCase = get(),
                 searchLocationUseCase = get(),
                 firebaseCrashlytics = FirebaseCrashlytics.getInstance(),
-                firebaseAnalytics = get(),
+                analytics = get(),
             )
         }
         viewModel {
@@ -44,6 +44,7 @@ object WeatherYouWatchModules {
                 getLocationsUseCase = get(),
                 updateLocationsUseCase = get(),
                 deleteLocationUseCase = get(),
+                analytics = get(),
             )
         }
         viewModel {

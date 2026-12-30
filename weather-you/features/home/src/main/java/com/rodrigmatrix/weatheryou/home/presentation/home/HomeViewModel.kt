@@ -1,11 +1,11 @@
 package com.rodrigmatrix.weatheryou.home.presentation.home
 
-import androidx.core.os.bundleOf
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.logEvent
 import com.rodrigmatrix.weatheryou.core.viewmodel.ViewModel
 import com.rodrigmatrix.weatheryou.data.local.UserLocationDataSource
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.domain.usecase.DeleteLocationUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.UpdateLocationsUseCase
@@ -35,6 +35,8 @@ import kotlin.collections.firstOrNull
 private const val FIVE_MINUTES_MILLI = 300000L
 
 private val ADDED_LOCATION_TIMEOUT = 10.seconds
+private val REORDER_SETTLE_TIME = 3.seconds
+private val VIEW_SETTLE_TIME = 1.seconds
 
 /** Longer, because the place can be the last one of the list to get its weather. */
 private val ALERT_LOCATION_TIMEOUT = 30.seconds
@@ -46,7 +48,7 @@ class HomeViewModel(
     private val getAppSettingsUseCase: GetAppSettingsUseCase,
     private val getLocationByLatLongUseCase: GetLocationByLatLongUseCase,
     private val updateLocationsListOrderUseCase: UpdateLocationsListOrderUseCase,
-    private val firebaseAnalytics: FirebaseAnalytics,
+    private val analytics: Analytics,
     private val userLocationDataSource: UserLocationDataSource,
     private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): ViewModel<HomeUiState, HomeViewEffect>(HomeUiState()) {
@@ -54,6 +56,11 @@ class HomeViewModel(
     private var updateCount = 0
 
     private var updateLocationsJob: Job? = null
+    private var reorderLogJob: Job? = null
+    private var viewLogJob: Job? = null
+
+    /** The list is selected from again after every refresh, which is not a new view. */
+    private var lastViewedLocation: Pair<Int, Boolean>? = null
 
     /** Finds a place to show that is not in the list yet. */
     private var pendingLocation: ((WeatherLocation) -> Boolean)? = null
@@ -80,12 +87,6 @@ class HomeViewModel(
                 .flowOn(coroutineDispatcher)
                 .onStart { setState { it.copy(isLoading = true) } }
                 .collect { weatherLocationsList ->
-                    firebaseAnalytics.logEvent("LOADED_LOCATIONS",
-                        bundleOf(
-                            "size" to weatherLocationsList.size,
-                            "names" to weatherLocationsList.joinToString(separator = ",") { it.name },
-                        )
-                    )
                     setState {
                         if (weatherLocationsList.size >= 2) {
                             setEffect { HomeViewEffect.ShowInAppReview }
@@ -118,7 +119,7 @@ class HomeViewModel(
                 updateLocationsUseCase(forceUpdate = shouldForce)
                     .flowOn(coroutineDispatcher)
                     .catch {
-                        firebaseAnalytics.logEvent("UPDATE_LOCATIONS_ERROR", bundleOf("error" to it.localizedMessage))
+                        analytics.logError(AnalyticsEvent.FORECAST_LOAD_FAILED, it)
                         val elapsed = System.currentTimeMillis() - startTime
                         if (elapsed < minDisplayDurationMs) delay(minDisplayDurationMs - elapsed)
                         setState {
@@ -129,7 +130,6 @@ class HomeViewModel(
                         }
                     }
                     .firstOrNull().let {
-                        firebaseAnalytics.logEvent("UPDATED_LOCATIONS", bundleOf())
                         val elapsed = System.currentTimeMillis() - startTime
                         if (elapsed < minDisplayDurationMs) delay(minDisplayDurationMs - elapsed)
                         setState {
@@ -174,11 +174,21 @@ class HomeViewModel(
             updateLocationsListOrderUseCase(list)
                 .flowOn(coroutineDispatcher)
                 .catch { it.handleError() }
-                .collect()
+                .collect { logReordered() }
+        }
+    }
+
+    /** The list is saved each time the dragged city passes another one, but counts as one change. */
+    private fun logReordered() {
+        reorderLogJob?.cancel()
+        reorderLogJob = viewModelScope.launch {
+            delay(REORDER_SETTLE_TIME)
+            analytics.log(AnalyticsEvent.LOCATIONS_REORDERED)
         }
     }
 
     fun deleteLocation(location: WeatherLocation) {
+        viewLogJob?.cancel()
         viewModelScope.launch {
             onDialogStateChanged(HomeDialogState.Hidden)
             deleteLocationUseCase(location)
@@ -189,6 +199,7 @@ class HomeViewModel(
                     exception.handleError()
                 }
                 .collect {
+                    analytics.log(AnalyticsEvent.LOCATION_REMOVED)
                     setState {
                         it.copy(
                             isLoading = false,
@@ -200,8 +211,24 @@ class HomeViewModel(
     }
 
     fun selectLocation(weatherLocation: WeatherLocation? = null) {
+        if (weatherLocation != null) logViewed(weatherLocation) else viewLogJob?.cancel()
         setState {
             it.copy(selectedWeatherLocation = weatherLocation)
+        }
+    }
+
+    /** Cities that only pass by, while swiping or on the way to a new one, do not count. */
+    private fun logViewed(location: WeatherLocation) {
+        val viewed = location.id to location.isCurrentLocation
+        viewLogJob?.cancel()
+        if (viewed == lastViewedLocation) return
+        viewLogJob = viewModelScope.launch {
+            delay(VIEW_SETTLE_TIME)
+            lastViewedLocation = viewed
+            analytics.log(
+                AnalyticsEvent.LOCATION_VIEWED,
+                AnalyticsParam.IS_CURRENT_LOCATION to location.isCurrentLocation,
+            )
         }
     }
 
@@ -234,6 +261,7 @@ class HomeViewModel(
         val isLocation = pendingLocation ?: return
         val location = viewState.value.locationsList.find(isLocation) ?: return
         pendingLocation = null
+        logViewed(location)
         setState { it.copy(selectedWeatherLocation = location, locationToOpen = location.id) }
     }
 

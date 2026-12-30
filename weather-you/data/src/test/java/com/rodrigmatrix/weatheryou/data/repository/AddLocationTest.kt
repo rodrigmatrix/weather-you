@@ -41,7 +41,7 @@ class AddLocationTest {
             every { getTimezone(any(), any()) } returns flowOf("Asia/Tokyo")
         },
         applicationContext = mockk(),
-        firebaseAnalytics = mockk(relaxed = true),
+        analytics = mockk(relaxed = true),
     )
 
     @Test

@@ -27,6 +27,10 @@ import com.rodrigmatrix.weatheryou.ads.ui.NativeAdPlacement
 import com.rodrigmatrix.weatheryou.alerts.AlertChecks
 import com.rodrigmatrix.weatheryou.components.expressive.LocalWeatherMapCard
 import com.rodrigmatrix.weatheryou.core.extensions.toast
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
+import com.rodrigmatrix.weatheryou.domain.analytics.PlusTrigger
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.presentation.about.AboutScreen
 import com.rodrigmatrix.weatheryou.presentation.donation.LocationLimitScreen
@@ -44,6 +48,7 @@ import com.rodrigmatrix.weatheryou.presentation.map.weatherMapCard
 import com.rodrigmatrix.weatheryou.presentation.onboarding.onboardingTestSection
 import com.rodrigmatrix.weatheryou.settings.presentation.settings.SettingsScreen
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -56,6 +61,7 @@ fun SharedTransitionScope.WeatherHomeNavHost(
     modifier: Modifier = Modifier,
     openColors: Boolean = false,
     onColorsOpened: () -> Unit = { },
+    analytics: Analytics = koinInject(),
 ) {
     val context = LocalContext.current
     NavHost(
@@ -86,14 +92,14 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                     homeNativeAdSlot = {
                         ExpressiveNativeAdCard(
                             placement = NativeAdPlacement.HOME,
-                            onRemoveAdsClick = navController::openPlus,
+                            onRemoveAdsClick = { navController.openPlus(PlusTrigger.HOME_AD) },
                         )
                     },
                     detailsNativeAdSlot = {
                         ExpressiveNativeAdCard(
                             placement = NativeAdPlacement.DETAILS,
                             useGlassStyle = true,
-                            onRemoveAdsClick = navController::openPlus,
+                            onRemoveAdsClick = { navController.openPlus(PlusTrigger.DETAILS_AD) },
                         )
                     },
                 )
@@ -110,14 +116,18 @@ fun SharedTransitionScope.WeatherHomeNavHost(
         }
         composable(HomeEntry.About.route) {
             if (PLUS_AVAILABLE) {
-                AboutScreen(donationContent = { PlusCard(onClick = navController::openPlus) })
+                AboutScreen(donationContent = { PlusCard(onClick = { navController.openPlus(PlusTrigger.ABOUT) }) })
             } else {
                 AboutScreen()
             }
         }
         if (PLUS_AVAILABLE) {
-            composable(NavigationEntries.PLUS_ROUTE) {
-                PlusScreen(onDismiss = { navController.popBackStack() })
+            composable(NavigationEntries.PLUS_ROUTE) { backStackEntry ->
+                PlusScreen(
+                    onDismiss = { navController.popBackStack() },
+                    trigger = backStackEntry.arguments?.getString(NavigationEntries.PLUS_TRIGGER_ARG)
+                        ?: PlusTrigger.ABOUT,
+                )
             }
         }
         composable(NavigationEntries.ADD_LOCATION_ROUTE) {
@@ -144,12 +154,21 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             val limit = backStackEntry.arguments
                 ?.getInt(NavigationEntries.LOCATION_LIMIT_ARG)
                 ?: PremiumPlanTier.FREE.defaultLocationLimit
-            val onDismiss: () -> Unit = { navController.popBackStack() }
+            val onDismiss: () -> Unit = {
+                analytics.log(AnalyticsEvent.LOCATION_LIMIT_ACTION, AnalyticsParam.ACTION to "close")
+                navController.popBackStack()
+            }
             val onManageLocations: () -> Unit = {
+                analytics.log(AnalyticsEvent.LOCATION_LIMIT_ACTION, AnalyticsParam.ACTION to "manage")
                 navController.popBackStack(HomeEntry.Locations.route, inclusive = false)
             }
             if (PLUS_AVAILABLE) {
-                LocationLimitUpgradeScreen(onDismiss, onManageLocations, limit)
+                LocationLimitUpgradeScreen(
+                    onDismiss = onDismiss,
+                    onManageLocations = onManageLocations,
+                    initialLimit = limit,
+                    onPlusActive = { navController.popBackStack() },
+                )
             } else {
                 LocationLimitScreen(onDismiss, onManageLocations, limit)
             }
@@ -157,6 +176,6 @@ fun SharedTransitionScope.WeatherHomeNavHost(
     }
 }
 
-private fun NavHostController.openPlus() {
-    navigate(NavigationEntries.PLUS_ROUTE) { launchSingleTop = true }
+private fun NavHostController.openPlus(trigger: String) {
+    navigate(NavigationEntries.plusRoute(trigger)) { launchSingleTop = true }
 }

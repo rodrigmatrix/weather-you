@@ -10,6 +10,8 @@ import com.rodrigmatrix.weatheryou.widgets.weather.ui.ForecastContent
  * and only stays so that widgets already on a home screen keep working. The class name must not change.
  */
 class CurrentWeatherWidget : WeatherGlanceWidget(defaultLook = WidgetLook.Wallpaper) {
+    override val kind = "forecast"
+
     @Composable
     override fun Content(weather: WeatherLocation, look: WidgetLook, onClick: Action) = ForecastContent(weather, look)
 }

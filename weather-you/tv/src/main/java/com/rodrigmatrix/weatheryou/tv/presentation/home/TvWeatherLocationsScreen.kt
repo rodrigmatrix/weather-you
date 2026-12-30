@@ -432,6 +432,7 @@ internal fun TvWeatherLocationsScreen(
                         },
                         onOpenAlerts = { alerts ->
                             activeAlerts = alerts
+                            conditionsViewModel.onAlertsOpened(alerts)
                         },
                         modifier = Modifier.fillMaxSize(),
                     )

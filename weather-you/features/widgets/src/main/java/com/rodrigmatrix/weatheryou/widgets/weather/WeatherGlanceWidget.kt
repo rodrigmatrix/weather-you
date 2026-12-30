@@ -18,6 +18,9 @@ import androidx.glance.currentState
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import com.rodrigmatrix.weatheryou.domain.usecase.DeleteWidgetLocationUseCase
@@ -45,6 +48,9 @@ private const val FIRST_LOAD_MILLIS = 20_000L
 /** Loads the weather of one widget and draws it. Each kind of widget only adds its content. */
 abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky) : GlanceAppWidget(), KoinComponent {
 
+    /** Its name in analytics. */
+    abstract val kind: String
+
     // The layouts count hours and days from the real size, so they need it exactly.
     override val sizeMode: SizeMode = SizeMode.Exact
 
@@ -53,6 +59,7 @@ abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky)
     private val getWidgetTemperatureUseCase by inject<GetWidgetTemperatureUseCase>()
     private val getAppSettingsUseCase by inject<GetAppSettingsUseCase>()
     private val deleteWidgetLocationUseCase by inject<DeleteWidgetLocationUseCase>()
+    private val analytics by inject<Analytics>()
 
     /** Whether the content draws its own background shape. */
     protected open val hasOwnBackground: Boolean = false
@@ -110,7 +117,7 @@ abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky)
             val latestAttempt = preferences[WeatherWidgets.AttemptKey] ?: 0
             LaunchedEffect(latestAttempt) { attempt.value = latestAttempt }
             val weather = (current as? State.Loaded)?.weather
-            val onClick = openMainActivity(context, weather)
+            val onClick = openMainActivity(context, weather, kind)
             val previewHour = weather?.previewHour(preferences)
             val shownWeather = weather?.at(previewHour)
             // Without weather there is no sky to draw, so messages use the wallpaper colours.
@@ -137,6 +144,10 @@ abstract class WeatherGlanceWidget(val defaultLook: WidgetLook = WidgetLook.Sky)
 
     override suspend fun onDelete(context: Context, glanceId: GlanceId) {
         val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId).toString()
+        // Leaving the settings page of a new widget deletes it too, but it was never added.
+        if (runCatching { WeatherWidgets.isSetUp(context, glanceId) }.getOrDefault(false)) {
+            analytics.log(AnalyticsEvent.WIDGET_REMOVED, AnalyticsParam.WIDGET_KIND to kind)
+        }
         runCatching { deleteWidgetLocationUseCase(widgetId).firstOrNull() }
         super.onDelete(context, glanceId)
     }

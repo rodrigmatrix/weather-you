@@ -92,6 +92,7 @@ class AlertNotifier(private val context: Context) {
         notification.tag.hashCode(),
         Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_ALERT_LOCATION_ID, notification.places.first().locationId)
+            .putExtra(MainActivity.EXTRA_ALERT_SEVERITY, notification.alert.severityLevel.name.lowercase())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

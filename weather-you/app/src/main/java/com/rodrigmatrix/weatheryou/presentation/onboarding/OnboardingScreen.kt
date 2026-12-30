@@ -4,6 +4,7 @@ package com.rodrigmatrix.weatheryou.presentation.onboarding
 
 import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingScenario
 import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStep
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStepViews
 import com.rodrigmatrix.weatheryou.components.onboarding.StageScene
 import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStage
 import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingForecast
@@ -147,6 +148,7 @@ internal fun OnboardingScreen(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
     onExit: (() -> Unit)? = null,
+    onStepViewed: (OnboardingStep) -> Unit = {},
 ) {
     val colors = WeatherYouTheme.colorScheme
     val location = rememberOnboardingPermission(scenario.permissions, LocationPermissions)
@@ -167,6 +169,7 @@ internal fun OnboardingScreen(
     val steps = stepNames.map(OnboardingStep::valueOf)
     var index by rememberSaveable(scenario) { mutableIntStateOf(0) }
     val step = steps[index]
+    OnboardingStepViews(index, step, onStepViewed)
 
     BackHandler(enabled = index > 0 || onExit != null) {
         if (index > 0) index-- else onExit?.invoke()

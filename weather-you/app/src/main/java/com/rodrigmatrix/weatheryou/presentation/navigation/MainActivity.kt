@@ -11,15 +11,23 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
+import com.rodrigmatrix.weatheryou.domain.analytics.OpenSource
+import com.rodrigmatrix.weatheryou.widgets.weather.EXTRA_WIDGET_KIND
 import com.rodrigmatrix.weatheryou.widgets.weather.WeatherWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.rodrigmatrix.weatheryou.presentation.app.WeatherYouMobileApp
+import org.koin.android.ext.android.inject
 
 private const val MAX_SPLASH_HOLD_MILLIS = 2_000L
 
 class MainActivity : AppCompatActivity() {
+
+    private val analytics by inject<Analytics>()
 
     private var isLaunchContentReady = false
 
@@ -42,6 +50,9 @@ class MainActivity : AppCompatActivity() {
             // Reopening from recent apps repeats the last intent.
             if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
                 alertLocationId = intent.extras?.alertLocationId()
+                logOpened(intent)
+            } else {
+                analytics.log(AnalyticsEvent.APP_OPENED, AnalyticsParam.SOURCE to OpenSource.RECENTS)
             }
             holdSplashUntilContentReady()
         }
@@ -50,6 +61,27 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.extras?.alertLocationId()?.let { alertLocationId = it }
+        logOpened(intent)
+    }
+
+    private fun logOpened(intent: Intent) {
+        val widgetKind = intent.getStringExtra(EXTRA_WIDGET_KIND)
+        val source = when {
+            intent.hasExtra(EXTRA_ALERT_LOCATION_ID) -> OpenSource.ALERT_NOTIFICATION
+            widgetKind != null -> OpenSource.WIDGET
+            else -> OpenSource.LAUNCHER
+        }
+        analytics.log(
+            AnalyticsEvent.APP_OPENED,
+            AnalyticsParam.SOURCE to source,
+            AnalyticsParam.WIDGET_KIND to widgetKind,
+        )
+        if (source == OpenSource.ALERT_NOTIFICATION) {
+            analytics.log(
+                AnalyticsEvent.ALERT_NOTIFICATION_OPENED,
+                AnalyticsParam.SEVERITY to intent.getStringExtra(EXTRA_ALERT_SEVERITY),
+            )
+        }
     }
 
     /** The app can restart its screen before the place is shown, to change the theme for example. */
@@ -89,5 +121,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_ALERT_LOCATION_ID = "alert_location_id"
+        const val EXTRA_ALERT_SEVERITY = "alert_severity"
     }
 }

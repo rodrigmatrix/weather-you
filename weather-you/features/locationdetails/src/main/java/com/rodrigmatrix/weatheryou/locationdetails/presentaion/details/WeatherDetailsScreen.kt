@@ -198,6 +198,7 @@ fun WeatherDetailsScreen(
                         },
                         onOpenAlertsClick = { alerts ->
                             alertsOverlayList = alerts
+                            conditionsViewModel.onAlertsOpened(alerts)
                         },
                         onFullScreenModeChange = {
                             viewModel.onFullScreenModeChange(it)

@@ -19,7 +19,7 @@ object AddLocationModule {
                 getFamousLocationsUseCase = get(),
                 searchLocationUseCase = get(),
                 adsManager = get(),
-                firebaseAnalytics = get(),
+                analytics = get(),
                 firebaseCrashlytics = FirebaseCrashlytics.getInstance(),
                 getLocationSizeUseCase = get(),
             )

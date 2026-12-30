@@ -75,6 +75,9 @@ import com.rodrigmatrix.weatheryou.core.compose.LaunchViewEffect
 import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.R as Strings
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.City
 import com.rodrigmatrix.weatheryou.domain.model.SearchAutocompleteLocation
 import com.rodrigmatrix.weatheryou.tv.components.TvCard
@@ -82,6 +85,7 @@ import com.rodrigmatrix.weatheryou.tv.components.TvLocationLimitDialog
 import com.rodrigmatrix.weatheryou.tv.presentation.navigation.TvRoutes
 import com.rodrigmatrix.weatheryou.tv.presentation.theme.WeatherYouTvTheme
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 private fun SearchAutocompleteLocation.selectionKey(): String = "${name}_${lat}_${long}"
 
@@ -90,6 +94,7 @@ internal fun SearchLocationScreen(
     navController: NavController,
     onLocationAdded: (latitude: Double, longitude: Double) -> Unit,
     viewModel: AddLocationViewModel = koinViewModel(),
+    analytics: Analytics = koinInject(),
 ) {
     val viewState by viewModel.viewState.collectAsState()
     val context = LocalContext.current
@@ -130,6 +135,7 @@ internal fun SearchLocationScreen(
                         } else {
                             ReviewManagerFactory.create(activity)
                         }
+                        viewModel.onReviewRequested()
                         val request = manager.requestReviewFlow()
                         request.addOnCompleteListener { task ->
                             if (task.isSuccessful) {
@@ -167,8 +173,12 @@ internal fun SearchLocationScreen(
     locationLimit?.let { limit ->
         TvLocationLimitDialog(
             limit = limit,
-            onDismiss = { locationLimit = null },
+            onDismiss = {
+                locationLimit = null
+                analytics.log(AnalyticsEvent.LOCATION_LIMIT_ACTION, AnalyticsParam.ACTION to "close")
+            },
             onOpenUpgrade = {
+                analytics.log(AnalyticsEvent.LOCATION_LIMIT_ACTION, AnalyticsParam.ACTION to "upgrade")
                 locationLimit = null
                 navController.navigate(TvRoutes.About)
             },

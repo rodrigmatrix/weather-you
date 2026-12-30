@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -60,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,7 +85,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.android.billingclient.api.ProductDetails
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.rodrigmatrix.weatheryou.BuildConfig
 import com.rodrigmatrix.weatheryou.billing.DonationBillingManager
 import com.rodrigmatrix.weatheryou.billing.DonationCatalogState
@@ -96,12 +95,17 @@ import com.rodrigmatrix.weatheryou.billing.donationBillingModule
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainStrings
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
+import com.rodrigmatrix.weatheryou.domain.analytics.UserProperty
 import com.rodrigmatrix.weatheryou.domain.model.PaywallOfferVariant
 import com.rodrigmatrix.weatheryou.domain.model.PlusPlanLimits
 import com.rodrigmatrix.weatheryou.domain.model.PremiumPlanTier
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import com.rodrigmatrix.weatheryou.domain.usecase.GetPlusPlanLimitsUseCase
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.core.component.KoinComponent
@@ -110,30 +114,8 @@ import org.koin.core.context.loadKoinModules
 
 internal const val REMOTE_CONFIG_PAYWALL_OFFER_VARIANT = "paywall_offer_variant"
 
-private const val USER_PROP_PAYWALL_VARIANT = "paywall_variant"
-private const val USER_PROP_PLAN_TIER = "plan_tier"
-
-private const val EVENT_PAYWALL_VIEWED = "paywall_viewed"
-private const val EVENT_PAYWALL_PLAN_SELECTED = "paywall_plan_selected"
-private const val EVENT_PAYWALL_PURCHASE_STARTED = "paywall_purchase_started"
-private const val EVENT_PAYWALL_PURCHASE_COMPLETED = "paywall_purchase_completed"
-private const val EVENT_PAYWALL_PURCHASE_FAILED = "paywall_purchase_failed"
-private const val EVENT_PAYWALL_RESTORE_CLICKED = "paywall_restore_clicked"
-
-private const val PARAM_VARIANT = "variant"
-private const val PARAM_CURRENT_TIER = "current_tier"
-private const val PARAM_PLATFORM = "platform"
-private const val PARAM_PRODUCT_ID = "product_id"
-private const val PARAM_BASE_PLAN_ID = "base_plan_id"
-private const val PARAM_HAS_TRIAL = "has_trial"
-private const val PARAM_PLAN_TIER = "plan_tier"
-private const val PARAM_REASON = "reason"
-private const val PARAM_TRIGGER = "trigger"
-
-private const val TRIGGER_ABOUT = "about"
-
-private const val PLATFORM_ANDROID = "android"
 private const val LIFETIME_BASE_PLAN_VALUE = "lifetime"
+private const val PRICES_WAIT_MILLIS = 5_000L
 
 private const val DEBUG_FALLBACK_YEARLY_PRICE = "$19.99 / year"
 private const val DEBUG_FALLBACK_MONTHLY_PRICE = "$2.49 / month"
@@ -155,7 +137,11 @@ private data class ResolvedSubscriptionPlan(
     val formattedPrice: String?,
     val hasFreeTrial: Boolean,
     val isDebugPreview: Boolean,
+    val priceMicros: Long? = null,
+    val currency: String? = null,
 )
+
+private fun Long.toPrice(): Double = this / 1_000_000.0
 
 private data class PaywallBenefit(
     val icon: ImageVector,
@@ -166,13 +152,13 @@ private data class PaywallBenefit(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DonationFeatureContent(
-    triggerSource: String = TRIGGER_ABOUT,
+    triggerSource: String,
     customHeader: (@Composable (PaywallOfferVariant) -> Unit)? = null,
     customBenefits: (@Composable (PaywallOfferVariant) -> Unit)? = null,
     billingManager: DonationBillingManager = koinInject(),
     settingsRepository: SettingsRepository = koinInject(),
     remoteConfigRepository: RemoteConfigRepository = koinInject(),
-    firebaseAnalytics: FirebaseAnalytics = koinInject(),
+    analytics: Analytics = koinInject(),
     getPlusPlanLimitsUseCase: GetPlusPlanLimitsUseCase = koinInject(),
 ) {
     val context = LocalContext.current
@@ -183,7 +169,9 @@ fun DonationFeatureContent(
     val products by billingManager.products.collectAsState()
     val subscriptionProducts by billingManager.subscriptionProducts.collectAsState()
     val billingPlanTier by billingManager.planTier.collectAsState()
-    val planTier by settingsRepository.getPremiumPlanTier().collectAsState(initial = billingPlanTier)
+    val planTierFlow = remember(settingsRepository) { settingsRepository.getPremiumPlanTier() }
+    val savedPlanTier by planTierFlow.collectAsState(initial = null)
+    val planTier = savedPlanTier ?: billingPlanTier
     val catalogState by billingManager.catalogState.collectAsState()
     val purchaseState by billingManager.purchaseState.collectAsState()
     val restoreState by billingManager.restoreState.collectAsState()
@@ -218,58 +206,66 @@ fun DonationFeatureContent(
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
 
-    // Analytics: User properties for Firebase A/B Testing & audience segmentation
-    LaunchedEffect(activeVariant, planTier) {
-        firebaseAnalytics.setUserProperty(USER_PROP_PAYWALL_VARIANT, activeVariant.remoteValue)
-        firebaseAnalytics.setUserProperty(USER_PROP_PLAN_TIER, planTier.name.lowercase())
+    LaunchedEffect(activeVariant) {
+        analytics.setUserProperty(UserProperty.PAYWALL_VARIANT, activeVariant.remoteValue)
+    }
+    fun logPaywall(event: String, vararg params: Pair<String, Any?>) = analytics.log(
+        event,
+        AnalyticsParam.VARIANT to activeVariant.remoteValue,
+        AnalyticsParam.TRIGGER to triggerSource,
+        *params,
+    )
+
+    // Kept through a rotation, so one visit counts once.
+    var viewedVariant by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeVariant, savedPlanTier) {
+        // Null until it is loaded, so people who already pay are not counted.
+        if (savedPlanTier?.isPremium != false || viewedVariant == activeVariant.remoteValue) return@LaunchedEffect
+        viewedVariant = activeVariant.remoteValue
+        logPaywall(AnalyticsEvent.PAYWALL_VIEWED)
     }
 
-    // Analytics: Paywall impression when displayed for a non-premium user
-    LaunchedEffect(activeVariant, planTier.isPremium, triggerSource) {
-        if (!planTier.isPremium) {
-            firebaseAnalytics.logEvent(
-                EVENT_PAYWALL_VIEWED,
-                Bundle().apply {
-                    putString(PARAM_VARIANT, activeVariant.remoteValue)
-                    putString(PARAM_CURRENT_TIER, planTier.name.lowercase())
-                    putString(PARAM_PLATFORM, PLATFORM_ANDROID)
-                    putString(PARAM_TRIGGER, triggerSource)
-                },
-            )
-        }
+    var loggedMissingPrices by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(catalogState, savedPlanTier) {
+        if (catalogState != DonationCatalogState.UNAVAILABLE || loggedMissingPrices) return@LaunchedEffect
+        if (savedPlanTier?.isPremium != false) return@LaunchedEffect
+        // Can still be the result of an older try while a new one runs, which then restarts this.
+        delay(PRICES_WAIT_MILLIS)
+        loggedMissingPrices = true
+        logPaywall(AnalyticsEvent.PAYWALL_PRICES_UNAVAILABLE)
     }
 
-    // Analytics: Purchase outcome transitions
+    fun logPurchaseFailed() = logPaywall(
+        AnalyticsEvent.PAYWALL_PURCHASE_FAILED,
+        AnalyticsParam.REASON to
+            if (acknowledgementIssue) "acknowledgement_pending" else billingManager.failureReason,
+    )
+
+    /** A second failure in a row leaves the state as it was, so the effect below does not see it. */
+    fun logRepeatedFailure(stateBefore: DonationPurchaseState) {
+        val failed = DonationPurchaseState.FAILED
+        if (stateBefore == failed && billingManager.purchaseState.value == failed) logPurchaseFailed()
+    }
+
     LaunchedEffect(purchaseState) {
         val prev = previousPurchaseState
         previousPurchaseState = purchaseState
-        when {
-            purchaseState == DonationPurchaseState.ACTIVE && prev != DonationPurchaseState.ACTIVE -> {
+        if (purchaseState == prev) return@LaunchedEffect
+        when (purchaseState) {
+            DonationPurchaseState.ACTIVE -> {
                 val resolvedTier = if (planTier.isPremium) planTier else billingManager.planTier.value
-                firebaseAnalytics.logEvent(
-                    EVENT_PAYWALL_PURCHASE_COMPLETED,
-                    Bundle().apply {
-                        putString(PARAM_VARIANT, activeVariant.remoteValue)
-                        putString(PARAM_PLAN_TIER, resolvedTier.name.lowercase())
-                        putString(PARAM_TRIGGER, triggerSource)
-                    },
-                )
+                logPaywall(AnalyticsEvent.PAYWALL_PURCHASE_COMPLETED, AnalyticsParam.PLAN_TIER to resolvedTier)
             }
-            purchaseState == DonationPurchaseState.FAILED && prev != DonationPurchaseState.FAILED -> {
-                val reason = if (acknowledgementIssue) {
-                    "acknowledgement_pending"
+            DonationPurchaseState.FAILED -> logPurchaseFailed()
+            DonationPurchaseState.IDLE -> if (prev == DonationPurchaseState.PROCESSING) {
+                // Google said it was bought before, but no purchase was found.
+                if (billingManager.failureReason == DonationBillingManager.ALREADY_OWNED) {
+                    logPurchaseFailed()
                 } else {
-                    "billing_failed"
+                    logPaywall(AnalyticsEvent.PAYWALL_PURCHASE_CANCELLED)
                 }
-                firebaseAnalytics.logEvent(
-                    EVENT_PAYWALL_PURCHASE_FAILED,
-                    Bundle().apply {
-                        putString(PARAM_VARIANT, activeVariant.remoteValue)
-                        putString(PARAM_REASON, reason)
-                        putString(PARAM_TRIGGER, triggerSource)
-                    },
-                )
             }
+            else -> Unit
         }
     }
 
@@ -282,13 +278,7 @@ fun DonationFeatureContent(
 
     val onRestoreClick: () -> Unit = {
         debugBannerMessage = null
-        firebaseAnalytics.logEvent(
-            EVENT_PAYWALL_RESTORE_CLICKED,
-            Bundle().apply {
-                putString(PARAM_VARIANT, activeVariant.remoteValue)
-                putString(PARAM_TRIGGER, triggerSource)
-            },
-        )
+        logPaywall(AnalyticsEvent.PAYWALL_RESTORE_CLICKED)
         billingManager.restorePurchases()
     }
 
@@ -357,29 +347,25 @@ fun DonationFeatureContent(
                                     onSelectPlan = { basePlanId, hasTrial ->
                                         if (selectedBasePlan != basePlanId) {
                                             selectedBasePlan = basePlanId
-                                            firebaseAnalytics.logEvent(
-                                                EVENT_PAYWALL_PLAN_SELECTED,
-                                                Bundle().apply {
-                                                    putString(PARAM_VARIANT, activeVariant.remoteValue)
-                                                    putString(PARAM_PRODUCT_ID, DonationProducts.PLUS_SUBSCRIPTION)
-                                                    putString(PARAM_BASE_PLAN_ID, basePlanId)
-                                                    putString(PARAM_HAS_TRIAL, hasTrial.toString())
-                                                    putString(PARAM_TRIGGER, triggerSource)
-                                                },
+                                            logPaywall(
+                                                AnalyticsEvent.PAYWALL_PLAN_SELECTED,
+                                                AnalyticsParam.PRODUCT_ID to DonationProducts.PLUS_SUBSCRIPTION,
+                                                AnalyticsParam.BASE_PLAN_ID to basePlanId,
+                                                AnalyticsParam.HAS_TRIAL to hasTrial,
                                             )
                                         }
                                     },
                                     onRetryCatalog = { billingManager.connectAndRefresh() },
                                     onStartPurchase = { resolvedPlan ->
+                                        val stateBefore = purchaseState
                                         debugBannerMessage = null
-                                        firebaseAnalytics.logEvent(
-                                            EVENT_PAYWALL_PURCHASE_STARTED,
-                                            Bundle().apply {
-                                                putString(PARAM_VARIANT, activeVariant.remoteValue)
-                                                putString(PARAM_PRODUCT_ID, DonationProducts.PLUS_SUBSCRIPTION)
-                                                putString(PARAM_BASE_PLAN_ID, resolvedPlan.basePlanId)
-                                                putString(PARAM_TRIGGER, triggerSource)
-                                            },
+                                        logPaywall(
+                                            AnalyticsEvent.PAYWALL_PURCHASE_STARTED,
+                                            AnalyticsParam.PRODUCT_ID to DonationProducts.PLUS_SUBSCRIPTION,
+                                            AnalyticsParam.BASE_PLAN_ID to resolvedPlan.basePlanId,
+                                            AnalyticsParam.HAS_TRIAL to resolvedPlan.hasFreeTrial,
+                                            AnalyticsParam.VALUE to resolvedPlan.priceMicros?.toPrice(),
+                                            AnalyticsParam.CURRENCY to resolvedPlan.currency,
                                         )
                                         if (subscriptionProduct != null && !resolvedPlan.offerToken.isNullOrBlank()) {
                                             context.findActivity()?.let { activity ->
@@ -399,6 +385,7 @@ fun DonationFeatureContent(
                                         } else {
                                             billingManager.reportPurchaseUnavailable()
                                         }
+                                        logRepeatedFailure(stateBefore)
                                     },
                                 )
                             }
@@ -416,15 +403,16 @@ fun DonationFeatureContent(
                                     customBenefits = customBenefits,
                                     onRetryCatalog = { billingManager.connectAndRefresh() },
                                     onStartPurchase = { isDebugPreview ->
+                                        val stateBefore = purchaseState
                                         debugBannerMessage = null
-                                        firebaseAnalytics.logEvent(
-                                            EVENT_PAYWALL_PURCHASE_STARTED,
-                                            Bundle().apply {
-                                                putString(PARAM_VARIANT, activeVariant.remoteValue)
-                                                putString(PARAM_PRODUCT_ID, DonationProducts.PLUS_LIFETIME)
-                                                putString(PARAM_BASE_PLAN_ID, LIFETIME_BASE_PLAN_VALUE)
-                                                putString(PARAM_TRIGGER, triggerSource)
-                                            },
+                                        val offer = lifetimeProduct?.oneTimePurchaseOfferDetails
+                                        logPaywall(
+                                            AnalyticsEvent.PAYWALL_PURCHASE_STARTED,
+                                            AnalyticsParam.PRODUCT_ID to DonationProducts.PLUS_LIFETIME,
+                                            AnalyticsParam.BASE_PLAN_ID to LIFETIME_BASE_PLAN_VALUE,
+                                            AnalyticsParam.HAS_TRIAL to false,
+                                            AnalyticsParam.VALUE to offer?.priceAmountMicros?.toPrice(),
+                                            AnalyticsParam.CURRENCY to offer?.priceCurrencyCode,
                                         )
                                         if (lifetimeProduct != null) {
                                             context.findActivity()?.let { activity ->
@@ -440,6 +428,7 @@ fun DonationFeatureContent(
                                         } else {
                                             billingManager.reportPurchaseUnavailable()
                                         }
+                                        logRepeatedFailure(stateBefore)
                                     },
                                 )
                             }
@@ -1580,9 +1569,8 @@ private fun resolveSubscriptionPlan(
 
         val phases = preferredOffer.pricingPhases.pricingPhaseList
         val hasFreeTrial = phases.any { it.priceAmountMicros == 0L }
-        val recurringPrice = phases.lastOrNull { it.priceAmountMicros > 0L }?.formattedPrice
-            ?: phases.lastOrNull()?.formattedPrice
-        val formattedPrice = recurringPrice?.let { String.format(priceFormat, it) }
+        val recurringPhase = phases.lastOrNull { it.priceAmountMicros > 0L } ?: phases.lastOrNull()
+        val formattedPrice = recurringPhase?.let { String.format(priceFormat, it.formattedPrice) }
 
         return ResolvedSubscriptionPlan(
             basePlanId = basePlanId,
@@ -1590,6 +1578,8 @@ private fun resolveSubscriptionPlan(
             formattedPrice = formattedPrice,
             hasFreeTrial = hasFreeTrial,
             isDebugPreview = false,
+            priceMicros = recurringPhase?.priceAmountMicros,
+            currency = recurringPhase?.priceCurrencyCode,
         )
     }
 

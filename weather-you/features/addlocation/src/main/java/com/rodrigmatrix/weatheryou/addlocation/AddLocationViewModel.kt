@@ -2,11 +2,12 @@ package com.rodrigmatrix.weatheryou.addlocation
 
 import android.app.Activity
 import android.content.pm.ApplicationInfo
-import androidx.core.os.bundleOf
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.rodrigmatrix.weatheryou.core.viewmodel.ViewModel
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.usecase.AddLocationUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetFamousLocationsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.SearchLocationUseCase
@@ -24,13 +25,16 @@ import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationSizeUseCase
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val METHOD_SEARCH = "search"
+private const val METHOD_SUGGESTION = "suggestion"
+
 class AddLocationViewModel(
     private val addLocationUseCase: AddLocationUseCase,
     private val getLocationSizeUseCase: GetLocationSizeUseCase,
     private val getFamousLocationsUseCase: GetFamousLocationsUseCase,
     private val searchLocationUseCase: SearchLocationUseCase,
     private val firebaseCrashlytics: FirebaseCrashlytics,
-    private val firebaseAnalytics: FirebaseAnalytics,
+    private val analytics: Analytics,
     private val adsManager: AdsManager,
     private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): ViewModel<AddLocationViewState, AddLocationViewEffect>(AddLocationViewState()) {
@@ -63,6 +67,7 @@ class AddLocationViewModel(
                 flagId = "location_added_rewarded_interstitial_ad_id",
                 onRewardGranted = {
                     viewModelScope.launch {
+                        val savedBefore = getLocationSizeUseCase().firstOrNull()
                         addLocationUseCase(
                             name = location.name,
                             latitude = location.lat,
@@ -74,8 +79,8 @@ class AddLocationViewModel(
                                 exception.handleError()
                             }
                             .collect {
+                                logAdded(METHOD_SEARCH, savedBefore)
                                 checkForReviewRequest()
-                                firebaseAnalytics.logEvent("ADDED_LOCATION", bundleOf("name" to location.name))
                                 setEffect { LocationAdded(location.lat, location.long) }
                             }
                     }
@@ -88,14 +93,13 @@ class AddLocationViewModel(
         viewModelScope.launch {
             getLocationSizeUseCase().firstOrNull()?.let {
                 if (it >= 2) {
-                    firebaseAnalytics.logEvent("REQUEST_IN_APP_REVIEW", bundleOf(
-                        "locations" to it
-                    ))
                     setEffect { AddLocationViewEffect.RequestInAppReview }
                 }
             }
         }
     }
+
+    fun onReviewRequested() = analytics.log(AnalyticsEvent.REVIEW_REQUESTED)
 
     fun addFamousLocation(city: City, activity: Activity, showAds: Boolean = true) {
         val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -116,6 +120,7 @@ class AddLocationViewModel(
                 flagId = "location_added_rewarded_interstitial_ad_id",
                 onRewardGranted = {
                     viewModelScope.launch {
+                        val savedBefore = getLocationSizeUseCase().firstOrNull()
                         addLocationUseCase(
                             name = activity.getString(city.name),
                             latitude = city.lat,
@@ -124,12 +129,11 @@ class AddLocationViewModel(
                         ).flowOn(coroutineDispatcher)
                             .onStart { setState { it.copy(isLoading = true) } }
                             .catch { exception ->
-                                firebaseAnalytics.logEvent("ADD_FAMOUS_LOCATION_ERROR", bundleOf("error" to exception.localizedMessage))
                                 exception.handleError()
                             }
                             .collect {
+                                logAdded(METHOD_SUGGESTION, savedBefore)
                                 checkForReviewRequest()
-                                firebaseAnalytics.logEvent("ADDED_FAMOUS_LOCATION", bundleOf("countryCode" to city.countryCode))
                                 setEffect { LocationAdded(city.lat, city.long) }
                             }
                     }
@@ -173,11 +177,11 @@ class AddLocationViewModel(
                     }
                 }
                 .catch { exception ->
-                    firebaseAnalytics.logEvent("ERROR_SEARCHED_LOCATION", bundleOf("error" to exception.localizedMessage))
+                    analytics.logError(AnalyticsEvent.LOCATION_SEARCH_FAILED, exception)
                     exception.logError()
                 }
                 .collect { locations ->
-                    firebaseAnalytics.logEvent("SEARCHED_LOCATION", bundleOf("name" to viewState.value.searchText))
+                    analytics.log(AnalyticsEvent.LOCATION_SEARCHED, AnalyticsParam.RESULT_COUNT to locations.size)
                     setState {
                         it.copy(
                             locationsList = locations,
@@ -190,11 +194,18 @@ class AddLocationViewModel(
         }
     }
 
+    /**
+     * Counts from before, because reading it again here would delay [LocationAdded]. An effect is lost
+     * when it arrives together with another one.
+     */
+    private fun logAdded(method: String, savedBefore: Int?) = analytics.log(
+        AnalyticsEvent.LOCATION_ADDED,
+        AnalyticsParam.METHOD to method,
+        AnalyticsParam.LOCATION_COUNT to savedBefore?.plus(1),
+    )
+
     private fun handleLocationLimitReached(limit: Int) {
-        firebaseAnalytics.logEvent(
-            "location_limit_reached",
-            bundleOf("limit" to limit),
-        )
+        analytics.log(AnalyticsEvent.LOCATION_LIMIT_REACHED, AnalyticsParam.LIMIT to limit)
         setEffect { AddLocationViewEffect.LocationLimitReached(limit) }
         setState {
             it.copy(
@@ -210,7 +221,7 @@ class AddLocationViewModel(
             return
         }
         firebaseCrashlytics.recordException(this)
-        firebaseAnalytics.logEvent("ADD_LOCATION_ERROR", bundleOf("error" to this.localizedMessage))
+        analytics.logError(AnalyticsEvent.LOCATION_ADD_FAILED, this)
         setEffect { ShowError(R.string.add_location_error) }
         setState { it.copy(isLoading = false) }
     }

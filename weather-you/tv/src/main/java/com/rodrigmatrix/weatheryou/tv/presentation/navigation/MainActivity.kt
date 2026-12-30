@@ -68,8 +68,13 @@ import com.rodrigmatrix.weatheryou.components.theme.ThemeMode
 import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.core.compose.ScreenViewEffect
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
+import com.rodrigmatrix.weatheryou.domain.analytics.OpenSource
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
@@ -88,10 +93,14 @@ class MainActivity : AppCompatActivity() {
     private val getAppSettingsUseCase by inject<GetAppSettingsUseCase>()
     private val setAppSettingsUseCase by inject<SetAppSettingsUseCase>()
     private val appThemeManager: AppThemeManager by inject()
+    private val analytics: Analytics by inject()
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            analytics.log(AnalyticsEvent.APP_OPENED, AnalyticsParam.SOURCE to OpenSource.LAUNCHER)
+        }
         setContent {
             val defaultSettings = LocalWeatherYouAppSettings.current
             var colorMode by remember { mutableStateOf(ColorMode.Default) }
@@ -129,6 +138,10 @@ class MainActivity : AppCompatActivity() {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination?.route
                 ?: TvRoutes.Home.javaClass.canonicalName.orEmpty()
+            ScreenViewEffect(
+                analytics = analytics,
+                screen = if (onboarding != null) "onboarding" else tvScreenName(currentDestination),
+            )
             val infiniteTransition = rememberInfiniteTransition(label = "particleTick")
             val particleTick by infiniteTransition.animateFloat(
                 initialValue = 0f,
@@ -174,8 +187,20 @@ class MainActivity : AppCompatActivity() {
                                 },
                                 onFinish = { hasLocation ->
                                     OnboardingStore.markSeen(this@MainActivity)
+                                    analytics.log(
+                                        AnalyticsEvent.ONBOARDING_COMPLETED,
+                                        AnalyticsParam.RETURNING_USER to scenario.isReturningUser,
+                                        AnalyticsParam.LOCATION_ALLOWED to hasLocation,
+                                    )
                                     addCity = !hasLocation && !scenario.isReturningUser
                                     onboarding = null
+                                },
+                                onStepViewed = { step ->
+                                    analytics.log(
+                                        AnalyticsEvent.ONBOARDING_STEP_VIEWED,
+                                        AnalyticsParam.STEP to step,
+                                        AnalyticsParam.RETURNING_USER to scenario.isReturningUser,
+                                    )
                                 },
                             )
                         } else {

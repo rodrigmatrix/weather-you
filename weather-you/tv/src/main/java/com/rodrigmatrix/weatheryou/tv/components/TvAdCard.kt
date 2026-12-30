@@ -28,15 +28,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.os.bundleOf
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import com.rodrigmatrix.weatheryou.tv.R
 import com.rodrigmatrix.weatheryou.tv.ads.TV_AD_PLACEMENT_HOME_RAIL
@@ -65,7 +66,7 @@ fun rememberTvAdSlot(
     placement: String = TV_AD_PLACEMENT_HOME_RAIL,
     repository: TvAdRepository = koinInject(),
     settingsRepository: SettingsRepository = koinInject(),
-    firebaseAnalytics: FirebaseAnalytics = koinInject(),
+    analytics: Analytics = koinInject(),
 ): TvAdSlotUi? {
     // Default true until the persisted entitlement loads so premium users never see an ad flash.
     val isPremium by settingsRepository.getIsPremiumUser().collectAsState(initial = true)
@@ -79,18 +80,20 @@ fun rememberTvAdSlot(
 
     LaunchedEffect(active.id) {
         repository.recordImpression(active)
-        firebaseAnalytics.logEvent(
-            "tv_ad_impression",
-            bundleOf("campaign_id" to active.id, "placement" to active.placement),
+        analytics.log(
+            AnalyticsEvent.TV_AD_IMPRESSION,
+            AnalyticsParam.CAMPAIGN_ID to active.id,
+            AnalyticsParam.PLACEMENT to active.placement,
         )
     }
 
     return TvAdSlotUi(
         campaign = active,
         onClick = {
-            firebaseAnalytics.logEvent(
-                "tv_ad_clicked",
-                bundleOf("campaign_id" to active.id, "placement" to active.placement),
+            analytics.log(
+                AnalyticsEvent.TV_AD_CLICKED,
+                AnalyticsParam.CAMPAIGN_ID to active.id,
+                AnalyticsParam.PLACEMENT to active.placement,
             )
             when (active.action) {
                 TvAdAction.OPEN_ABOUT -> onOpenAbout()
@@ -99,9 +102,10 @@ fun rememberTvAdSlot(
         },
         onDismiss = {
             repository.dismiss(active)
-            firebaseAnalytics.logEvent(
-                "tv_ad_dismissed",
-                bundleOf("campaign_id" to active.id, "placement" to active.placement),
+            analytics.log(
+                AnalyticsEvent.TV_AD_DISMISSED,
+                AnalyticsParam.CAMPAIGN_ID to active.id,
+                AnalyticsParam.PLACEMENT to active.placement,
             )
             campaign = null
         },

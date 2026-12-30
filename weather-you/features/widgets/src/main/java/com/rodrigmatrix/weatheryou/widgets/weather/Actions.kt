@@ -7,9 +7,13 @@ import androidx.glance.action.Action
 import androidx.glance.appwidget.action.actionStartActivity
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 
+/** Which kind of widget opened the app. */
+const val EXTRA_WIDGET_KIND = "widget_kind"
+
 fun openMainActivity(
     context: Context,
     weatherLocation: WeatherLocation?,
+    widgetKind: String,
 ): Action {
     val isDebuggable = 0 != context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE
     val packageName = if (isDebuggable) {
@@ -18,6 +22,7 @@ fun openMainActivity(
         "com.rodrigmatrix.weatheryou"
     }
     val intent = context.packageManager.getLaunchIntentForPackage(packageName)?.apply {
+        putExtra(EXTRA_WIDGET_KIND, widgetKind)
         weatherLocation?.let {
             putExtra("latitude", weatherLocation.latitude)
             putExtra("longitude", weatherLocation.longitude)

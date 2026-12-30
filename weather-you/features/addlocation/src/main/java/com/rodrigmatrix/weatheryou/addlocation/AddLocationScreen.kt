@@ -73,6 +73,7 @@ fun AddLocationScreen(
                         } else {
                             ReviewManagerFactory.create(activity)
                         }
+                        viewModel.onReviewRequested()
                         val request = manager.requestReviewFlow()
                         request.addOnCompleteListener { task ->
                             if (task.isSuccessful) {

@@ -62,11 +62,15 @@ import com.rodrigmatrix.weatheryou.components.extensions.getStaticIcon
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.core.state.WeatherYouAppState
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
@@ -83,7 +87,7 @@ private const val LIKELY_RAIN = 30.0
 
 /** Small live map of one city. Tapping it opens the full map on the same kind of weather. */
 @Composable
-internal fun WeatherMapCard(location: WeatherLocation) {
+internal fun WeatherMapCard(location: WeatherLocation, analytics: Analytics = koinInject()) {
     val context = LocalContext.current
     val view = LocalView.current
     val settings = WeatherYouAppState.appSettings
@@ -136,7 +140,10 @@ internal fun WeatherMapCard(location: WeatherLocation) {
         Spacer(Modifier.height(12.dp))
         LayerPicker(
             selected = layer,
-            onSelect = { chosenLayer = it },
+            onSelect = {
+                chosenLayer = it
+                if (it != layer) analytics.log(AnalyticsEvent.WEATHER_MAP_LAYER_CHANGED, AnalyticsParam.LAYER to it)
+            },
             restingColor = WeatherYouExpressiveTokens.trackColor(),
         )
         Text(

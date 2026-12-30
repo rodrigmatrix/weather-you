@@ -139,7 +139,7 @@ fun CurrentWeatherWidgetConfigurationScreen(
         onLocationClicked = viewModel::selectLocation,
         onLookClicked = viewModel::selectLook,
         onShapeStyleChanged = viewModel::selectShapeStyle,
-        onSaveClick = { viewModel.save(widgetId) },
+        onSaveClick = { viewModel.save(widgetId, WeatherWidgets.kind(context, widgetId.toInt())) },
         onCloseClick = onConfigurationCancelled,
         modifier = modifier,
     )
@@ -148,6 +148,7 @@ fun CurrentWeatherWidgetConfigurationScreen(
     }
     LaunchedEffect(Unit) {
         if (!viewModel.start(widgetId)) return@LaunchedEffect
+        runCatching { if (WeatherWidgets.isSetUp(context, widgetId.toInt())) viewModel.onEditing() }
         runCatching { WeatherWidgets.getLook(context, widgetId.toInt()) }.onSuccess(viewModel::selectLook)
         runCatching { WeatherWidgets.getShapeStyle(context, widgetId.toInt()) }.onSuccess(viewModel::selectShapeStyle)
     }

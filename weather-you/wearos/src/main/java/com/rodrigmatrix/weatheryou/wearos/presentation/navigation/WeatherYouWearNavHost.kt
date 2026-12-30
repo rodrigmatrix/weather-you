@@ -9,11 +9,18 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.wear.compose.navigation.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.rodrigmatrix.weatheryou.core.compose.ScreenViewEffect
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
+import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import com.rodrigmatrix.weatheryou.domain.model.severityLevel
 import com.rodrigmatrix.weatheryou.wearos.presentation.editlocations.EditLocationsScreen
 import com.rodrigmatrix.weatheryou.wearos.presentation.details.WearDetailSection
 import com.rodrigmatrix.weatheryou.wearos.presentation.details.WearDetailsScreen
@@ -25,6 +32,7 @@ import com.rodrigmatrix.weatheryou.wearos.presentation.location.SearchLocationSc
 import com.rodrigmatrix.weatheryou.wearos.surfaces.PageRequest
 import com.rodrigmatrix.weatheryou.wearos.presentation.settings.SettingsScreen
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -35,7 +43,16 @@ fun WeatherYouWearNavHost(
     onPageOpened: () -> Unit = {},
     navController: NavHostController = rememberSwipeDismissableNavController(),
     addLocationViewModel: AddLocationViewModel = koinViewModel<AddLocationViewModel>(),
+    analytics: Analytics = koinInject(),
 ) {
+    val currentEntry by navController.currentBackStackEntryAsState()
+    ScreenViewEffect(
+        analytics = analytics,
+        screen = when (val route = currentEntry?.destination?.route?.substringBefore('/')) {
+            WeatherYouNavigation.Home.route -> "locations"
+            else -> route
+        },
+    )
     // The navigation graph keeps the first value it was built with, a state stays current.
     val currentRequest by rememberUpdatedState(requestedPage)
     LaunchedEffect(requestedPage) {
@@ -105,8 +122,20 @@ fun WeatherYouWearNavHost(
             val locationId = entry.arguments?.getInt(WeatherYouNavigation.LOCATION_ID)
             val section = WearDetailSection.valueOf(entry.arguments?.getString(WeatherYouNavigation.SECTION).orEmpty())
             homeState.weatherLocations.firstOrNull { it.id == locationId }?.let { location ->
+                LaunchedEffect(section) { analytics.logSectionViewed(section, location) }
                 WearDetailsScreen(section = section, location = location)
             }
         }
     }
+}
+
+private fun Analytics.logSectionViewed(section: WearDetailSection, location: WeatherLocation) {
+    if (section == WearDetailSection.Alerts) {
+        val worst = location.alerts.maxOfOrNull { it.severityLevel } ?: return
+        log(AnalyticsEvent.WEATHER_ALERT_VIEWED, AnalyticsParam.SEVERITY to worst)
+        return
+    }
+    // The phone calls this page by another name.
+    val metric = if (section == WearDetailSection.Sun) "sunrise_sunset" else section
+    log(AnalyticsEvent.WEATHER_METRIC_VIEWED, AnalyticsParam.METRIC to metric)
 }

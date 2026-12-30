@@ -4,7 +4,11 @@ import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.AlertPlacesPreference
+import com.rodrigmatrix.weatheryou.domain.model.severityLevel
 import com.rodrigmatrix.weatheryou.domain.usecase.FetchAlertsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
 import kotlinx.coroutines.CancellationException
@@ -28,6 +32,7 @@ class AlertCheckWorker(
 
     private val getAppSettings by inject<GetAppSettingsUseCase>()
     private val fetchAlerts by inject<FetchAlertsUseCase>()
+    private val analytics by inject<Analytics>()
 
     override suspend fun doWork(): Result = checkMutex.withLock {
         try {
@@ -59,5 +64,9 @@ class AlertCheckWorker(
         plan.outdated.forEach(notifier::remove)
         plan.notifications.forEach(notifier::show)
         store.write(plan.notified)
+        // Silent ones replace a notification that was counted before.
+        plan.notifications.filterNot { it.isSilent }.forEach {
+            analytics.log(AnalyticsEvent.ALERT_NOTIFICATION_SHOWN, AnalyticsParam.SEVERITY to it.alert.severityLevel)
+        }
     }
 }

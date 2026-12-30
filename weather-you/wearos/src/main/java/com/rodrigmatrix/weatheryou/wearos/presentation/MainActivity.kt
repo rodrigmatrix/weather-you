@@ -52,6 +52,10 @@ import com.rodrigmatrix.weatheryou.components.theme.ThemeSettings
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouAppSettings
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouCurrentDestination
 import com.rodrigmatrix.weatheryou.core.state.LocalWeatherYouParticleState
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
+import com.rodrigmatrix.weatheryou.domain.analytics.OpenSource
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.repository.SettingsRepository
 import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
@@ -64,7 +68,9 @@ import com.rodrigmatrix.weatheryou.wearos.surfaces.pageRequest
 import com.rodrigmatrix.weatheryou.wearos.sync.EntitlementRefreshResult
 import com.rodrigmatrix.weatheryou.wearos.sync.refreshEntitlementFromPhone
 import com.rodrigmatrix.weatheryou.wearos.theme.WeatherYouTheme
+import kotlinx.coroutines.flow.first
 import org.koin.android.ext.android.get
+import org.koin.compose.koinInject
 
 class MainActivity : ComponentActivity() {
 
@@ -74,7 +80,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestedPage = intent.pageRequest()
+        if (savedInstanceState == null) {
+            requestedPage = intent.pageRequest()
+            logOpened()
+        }
         val settingsRepository = get<SettingsRepository>()
         val getAppSettingsUseCase = get<GetAppSettingsUseCase>()
         setContent {
@@ -125,7 +134,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         requestedPage = intent.pageRequest()
+        // The launcher only brings the running app back, which is not a new start.
+        if (requestedPage != null) logOpened()
     }
+
+    private fun logOpened() = get<Analytics>().log(
+        AnalyticsEvent.APP_OPENED,
+        AnalyticsParam.SOURCE to if (requestedPage != null) OpenSource.WATCH_SURFACE else OpenSource.LAUNCHER,
+    )
 
     /** New weather, another city or other units may have been picked in the app. */
     override fun onStop() {
@@ -147,6 +163,7 @@ class MainActivity : ComponentActivity() {
 private fun WatchEntitlementGate(
     settingsRepository: SettingsRepository,
     content: @Composable () -> Unit,
+    analytics: Analytics = koinInject(),
 ) {
     if (BuildConfig.DEBUG) {
         content()
@@ -167,6 +184,15 @@ private fun WatchEntitlementGate(
     }
 
     LaunchedEffect(Unit) { refreshEntitlement() }
+
+    // People who wanted the watch app and did not get it, which is a reason to buy Plus.
+    LaunchedEffect(refreshResult) {
+        val result = refreshResult ?: return@LaunchedEffect
+        // The app also opens with the plan it knew before, when the phone does not answer.
+        if (result != EntitlementRefreshResult.ENTITLED && !settingsRepository.getIsPremiumUser().first()) {
+            analytics.log(AnalyticsEvent.WATCH_PLUS_REQUIRED_VIEWED, AnalyticsParam.REASON to result)
+        }
+    }
 
     if (isDonor) {
         content()

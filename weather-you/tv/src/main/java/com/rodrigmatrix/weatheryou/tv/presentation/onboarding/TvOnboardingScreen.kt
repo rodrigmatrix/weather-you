@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rodrigmatrix.weatheryou.components.onboarding.OnboardingStepViews
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.expressive.isExpressiveMotionEnabled
@@ -132,6 +133,7 @@ internal fun TvOnboardingScreen(
     onSettingsChange: (AppSettings) -> Unit,
     onFinish: (hasLocation: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onStepViewed: (OnboardingStep) -> Unit = {},
 ) {
     val location = rememberOnboardingPermission(scenario.permissions, LocationPermissions)
     // Decided once, so the step does not disappear the moment location is allowed.
@@ -141,6 +143,7 @@ internal fun TvOnboardingScreen(
     val steps = stepNames.map(OnboardingStep::valueOf)
     var index by rememberSaveable(scenario) { mutableIntStateOf(0) }
     val step = steps[index]
+    OnboardingStepViews(index, step, onStepViewed)
     val isSky = settings.enableWeatherAnimations
     BackHandler(enabled = index > 0) { index-- }
 

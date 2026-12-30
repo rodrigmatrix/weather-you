@@ -24,15 +24,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.os.bundleOf
 import androidx.tv.material3.Border
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouSpacing
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.domain.analytics.Analytics
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsEvent
+import com.rodrigmatrix.weatheryou.domain.analytics.AnalyticsParam
 import com.rodrigmatrix.weatheryou.domain.model.PLUS_AVAILABLE
 import com.rodrigmatrix.weatheryou.domain.model.PaywallOfferVariant
 import com.rodrigmatrix.weatheryou.domain.repository.RemoteConfigRepository
@@ -52,7 +53,7 @@ fun TvUpgradeBannerCard(
     modifier: Modifier = Modifier,
     remoteConfigRepository: RemoteConfigRepository = koinInject(),
     settingsRepository: SettingsRepository = koinInject(),
-    firebaseAnalytics: FirebaseAnalytics = koinInject(),
+    analytics: Analytics = koinInject(),
 ) {
     if (!PLUS_AVAILABLE) return
 
@@ -82,9 +83,9 @@ fun TvUpgradeBannerCard(
     }
 
     LaunchedEffect(variant.remoteValue) {
-        firebaseAnalytics.logEvent(
-            "tv_upgrade_banner_viewed",
-            bundleOf("variant" to variant.remoteValue),
+        analytics.log(
+            AnalyticsEvent.TV_UPGRADE_BANNER_VIEWED,
+            AnalyticsParam.VARIANT to variant.remoteValue,
         )
     }
 
@@ -93,9 +94,9 @@ fun TvUpgradeBannerCard(
 
     TvCard(
         onClick = {
-            firebaseAnalytics.logEvent(
-                "tv_upgrade_banner_clicked",
-                bundleOf("variant" to variant.remoteValue),
+            analytics.log(
+                AnalyticsEvent.TV_UPGRADE_BANNER_CLICKED,
+                AnalyticsParam.VARIANT to variant.remoteValue,
             )
             onClick()
         },

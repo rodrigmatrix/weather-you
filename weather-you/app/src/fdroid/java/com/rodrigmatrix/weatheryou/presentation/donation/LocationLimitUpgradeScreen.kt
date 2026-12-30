@@ -9,6 +9,7 @@ fun LocationLimitUpgradeScreen(
     onDismiss: () -> Unit,
     onManageLocations: () -> Unit,
     initialLimit: Int = PremiumPlanTier.FREE.defaultLocationLimit,
+    @Suppress("UNUSED_PARAMETER") onPlusActive: () -> Unit = onDismiss,
 ) = LocationLimitScreen(
     onDismiss = onDismiss,
     onManageLocations = onManageLocations,
