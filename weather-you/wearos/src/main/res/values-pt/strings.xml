@@ -30,7 +30,7 @@
     <string name="uv_index_complication_label">Índice UV</string>
     <string name="precipitation_chance_complication_label">Chance de chuva</string>
     <string name="high_low_complication_label">Máxima e mínima</string>
-    <string name="surface_open_app">Abra o WeatherYou para ver o clima aqui.</string>
+    <string name="surface_open_app">Abra o Weather You para ver o clima aqui.</string>
     <string name="surface_open">Abrir</string>
     <string name="surface_uv">UV</string>
     <string name="surface_high_low">Máxima %1$s, mínima %2$s</string>

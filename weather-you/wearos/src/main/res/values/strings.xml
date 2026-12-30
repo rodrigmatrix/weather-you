@@ -16,11 +16,11 @@
     <string name="day_weather_complication_label">Current Weather</string>
     <string name="uv_index_complication_label">UV Index</string>
     <string name="precipitation_chance_complication_label">Precipitation Chance</string>
-    <string name="watch_plus_title">WeatherYou Plus</string>
-    <string name="watch_donation_required">Unlock WeatherYou Plus in the phone app to access the watch app.</string>
+    <string name="watch_plus_title">Weather You Plus</string>
+    <string name="watch_donation_required">Unlock Weather You Plus in the phone app to access the watch app.</string>
     <string name="watch_check_entitlement">Check again</string>
     <string name="watch_checking_entitlement">Checking with your phone…</string>
-    <string name="watch_phone_not_synced">Open WeatherYou on your paired phone, then check again.</string>
+    <string name="watch_phone_not_synced">Open Weather You on your paired phone, then check again.</string>
     <string name="watch_phone_unavailable">Could not check right now. Connect your watch to your phone and retry.</string>
     <string name="watch_add_location">Add Location</string>
     <string name="watch_manage_locations">Locations</string>
@@ -47,7 +47,7 @@
     <string name="watch_min">Lowest</string>
     <string name="watch_unavailable">This information isn\'t available right now.</string>
     <string name="high_low_complication_label">High and Low</string>
-    <string name="surface_open_app">Open WeatherYou to see the weather here.</string>
+    <string name="surface_open_app">Open Weather You to see the weather here.</string>
     <string name="surface_open">Open</string>
     <string name="surface_uv">UV</string>
     <string name="surface_high_low">High %1$s, low %2$s</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_loading">天気を読み込み中…</string>
-    <string name="widget_no_data">タップして WeatherYou を開く</string>
+    <string name="widget_no_data">タップして Weather You を開く</string>
     <string name="widget_rain_from">%1$sから雨</string>
     <string name="widget_rain_until">%1$sまで雨</string>
     <string name="widget_snow_from">%1$sから雪</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_loading">جارٍ تحميل الطقس…</string>
-    <string name="widget_no_data">اضغط لفتح WeatherYou</string>
+    <string name="widget_no_data">اضغط لفتح Weather You</string>
     <string name="widget_rain_from">مطر من %1$s</string>
     <string name="widget_rain_until">مطر حتى %1$s</string>
     <string name="widget_snow_from">ثلج من %1$s</string>

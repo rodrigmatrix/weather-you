@@ -3,6 +3,6 @@
     <string name="tv_onboarding_look_text">你隨時可以在設定中變更。</string>
     <string name="tv_onboarding_point_cities">在大螢幕上查看所有城市</string>
     <string name="tv_onboarding_remote">使用遙控器的方向鍵移動，按 OK 選擇。</string>
-    <string name="tv_onboarding_blocked">WeatherYou 的這項權限已關閉。你可以在電視的設定中開啟。</string>
+    <string name="tv_onboarding_blocked">Weather You 的這項權限已關閉。你可以在電視的設定中開啟。</string>
     <string name="tv_onboarding_denied">沒關係，你可以在下一個畫面新增城市。</string>
 </resources>

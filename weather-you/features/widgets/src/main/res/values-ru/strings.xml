@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_loading">Загрузка погоды…</string>
-    <string name="widget_no_data">Нажмите, чтобы открыть WeatherYou</string>
+    <string name="widget_no_data">Нажмите, чтобы открыть Weather You</string>
     <string name="widget_rain_from">Дождь с %1$s</string>
     <string name="widget_rain_until">Дождь до %1$s</string>
     <string name="widget_snow_from">Снег с %1$s</string>

@@ -59,10 +59,10 @@ class TvAdRepository(
             [
               {
                 "id": "debug_preview_sample",
-                "headline": "Your brand here on WeatherYou TV",
+                "headline": "Your brand here on Weather You TV",
                 "body": "Debug preview of the TV ad slot. Configure campaigns remotely with the tv_ad_campaigns parameter.",
-                "sponsor": "WeatherYou Demo",
-                "cta": "See WeatherYou Plus",
+                "sponsor": "Weather You Demo",
+                "cta": "See Weather You Plus",
                 "placement": "home_rail",
                 "action": "open_about",
                 "priority": 0,

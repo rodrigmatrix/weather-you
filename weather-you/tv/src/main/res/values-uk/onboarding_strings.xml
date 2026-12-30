@@ -3,6 +3,6 @@
     <string name="tv_onboarding_look_text">Це можна змінити в налаштуваннях будь-коли.</string>
     <string name="tv_onboarding_point_cities">Усі ваші міста на великому екрані</string>
     <string name="tv_onboarding_remote">Переміщуйтеся стрілками на пульті та вибирайте кнопкою OK.</string>
-    <string name="tv_onboarding_blocked">Для WeatherYou це вимкнено. Увімкнути можна в налаштуваннях телевізора.</string>
+    <string name="tv_onboarding_blocked">Для Weather You це вимкнено. Увімкнути можна в налаштуваннях телевізора.</string>
     <string name="tv_onboarding_denied">Нічого страшного. Місто можна додати на наступному екрані.</string>
 </resources>

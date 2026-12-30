@@ -3,6 +3,6 @@
     <string name="tv_onboarding_look_text">Modifiable à tout moment dans les paramètres.</string>
     <string name="tv_onboarding_point_cities">Toutes vos villes sur grand écran</string>
     <string name="tv_onboarding_remote">Utilisez les flèches de la télécommande pour vous déplacer et OK pour choisir.</string>
-    <string name="tv_onboarding_blocked">Cette option est désactivée pour WeatherYou. Vous pouvez l\'activer dans les paramètres du téléviseur.</string>
+    <string name="tv_onboarding_blocked">Cette option est désactivée pour Weather You. Vous pouvez l\'activer dans les paramètres du téléviseur.</string>
     <string name="tv_onboarding_denied">Pas de problème. Vous pourrez ajouter votre ville sur l\'écran suivant.</string>
 </resources>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_welcome_new_title">Te damos la bienvenida a WeatherYou</string>
+    <string name="onboarding_welcome_new_title">Te damos la bienvenida a Weather You</string>
     <string name="onboarding_welcome_new_text">Vamos a configurarla a tu gusto. Solo tardarás un minuto.</string>
-    <string name="onboarding_welcome_update_title">WeatherYou estrena diseño</string>
+    <string name="onboarding_welcome_update_title">Weather You estrena diseño</string>
     <string name="onboarding_welcome_update_text">Descubre las novedades y elige unas pocas opciones. Tus ciudades siguen aquí.</string>
     <string name="onboarding_point_look">Dos estilos para elegir</string>
     <string name="onboarding_point_widgets">Nuevos widgets para la pantalla de inicio</string>
@@ -19,13 +19,13 @@
     <string name="onboarding_location_text">Permite el acceso a la ubicación para ver el pronóstico del lugar en el que estás. También puedes añadir ciudades.</string>
     <string name="onboarding_location_allow">Permitir ubicación</string>
     <string name="onboarding_background_title">Mantén los widgets al día</string>
-    <string name="onboarding_background_text">WeatherYou puede usar tu ubicación aunque la aplicación esté cerrada, para que los widgets muestren el tiempo donde estás. Elige «Permitir todo el tiempo» en la siguiente pantalla.</string>
+    <string name="onboarding_background_text">Weather You puede usar tu ubicación aunque la aplicación esté cerrada, para que los widgets muestren el tiempo donde estás. Elige «Permitir todo el tiempo» en la siguiente pantalla.</string>
     <string name="onboarding_background_allow">Continuar</string>
     <string name="onboarding_notifications_title">Mantente al día</string>
-    <string name="onboarding_notifications_text">Recibe de vez en cuando un mensaje sobre nuevas funciones y novedades de WeatherYou.</string>
+    <string name="onboarding_notifications_text">Recibe de vez en cuando un mensaje sobre nuevas funciones y novedades de Weather You.</string>
     <string name="onboarding_notifications_allow">Permitir notificaciones</string>
     <string name="onboarding_allowed">Permitido</string>
-    <string name="onboarding_blocked">Está desactivado para WeatherYou. Puedes activarlo en los ajustes del teléfono.</string>
+    <string name="onboarding_blocked">Está desactivado para Weather You. Puedes activarlo en los ajustes del teléfono.</string>
     <string name="onboarding_denied">No pasa nada. Puedes activarlo más tarde en los ajustes del teléfono.</string>
     <string name="onboarding_open_settings">Abrir ajustes</string>
     <string name="onboarding_start">Empezar</string>

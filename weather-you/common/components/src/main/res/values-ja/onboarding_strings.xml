@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_welcome_new_title">WeatherYou へようこそ</string>
+    <string name="onboarding_welcome_new_title">Weather You へようこそ</string>
     <string name="onboarding_welcome_new_text">お好みに合わせて設定しましょう。1分ほどで終わります。</string>
-    <string name="onboarding_welcome_update_title">WeatherYou が新しくなりました</string>
+    <string name="onboarding_welcome_update_title">Weather You が新しくなりました</string>
     <string name="onboarding_welcome_update_text">新機能を確認して、いくつか選ぶだけです。登録した都市はそのままです。</string>
     <string name="onboarding_point_look">2種類の外観から選べます</string>
     <string name="onboarding_point_widgets">ホーム画面の新しいウィジェット</string>
@@ -22,10 +22,10 @@
     <string name="onboarding_background_text">アプリを閉じているときも位置情報を使い、ウィジェットに現在地の天気を表示します。次の画面で「常に許可」を選んでください。</string>
     <string name="onboarding_background_allow">続ける</string>
     <string name="onboarding_notifications_title">最新情報を受け取る</string>
-    <string name="onboarding_notifications_text">新機能や WeatherYou のお知らせをときどきお届けします。</string>
+    <string name="onboarding_notifications_text">新機能や Weather You のお知らせをときどきお届けします。</string>
     <string name="onboarding_notifications_allow">通知を許可</string>
     <string name="onboarding_allowed">許可済み</string>
-    <string name="onboarding_blocked">WeatherYou ではオフになっています。端末の設定でオンにできます。</string>
+    <string name="onboarding_blocked">Weather You ではオフになっています。端末の設定でオンにできます。</string>
     <string name="onboarding_denied">問題ありません。あとでスマートフォンの設定からオンにできます。</string>
     <string name="onboarding_open_settings">設定を開く</string>
     <string name="onboarding_start">はじめる</string>

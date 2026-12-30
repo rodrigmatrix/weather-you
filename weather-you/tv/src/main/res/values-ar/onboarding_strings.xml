@@ -3,6 +3,6 @@
     <string name="tv_onboarding_look_text">يمكنك تغيير ذلك في أي وقت من الإعدادات.</string>
     <string name="tv_onboarding_point_cities">كل مدنك على الشاشة الكبيرة</string>
     <string name="tv_onboarding_remote">استخدم أسهم جهاز التحكم للتنقل وزر OK للاختيار.</string>
-    <string name="tv_onboarding_blocked">هذا الخيار متوقف لتطبيق WeatherYou. يمكنك تفعيله من إعدادات التلفزيون.</string>
+    <string name="tv_onboarding_blocked">هذا الخيار متوقف لتطبيق Weather You. يمكنك تفعيله من إعدادات التلفزيون.</string>
     <string name="tv_onboarding_denied">لا بأس. يمكنك إضافة مدينتك في الشاشة التالية.</string>
 </resources>

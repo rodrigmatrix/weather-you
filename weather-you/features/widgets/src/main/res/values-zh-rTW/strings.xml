@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_loading">正在載入天氣…</string>
-    <string name="widget_no_data">點一下即可開啟 WeatherYou</string>
+    <string name="widget_no_data">點一下即可開啟 Weather You</string>
     <string name="widget_rain_from">%1$s 起有雨</string>
     <string name="widget_rain_until">雨持續到 %1$s</string>
     <string name="widget_snow_from">%1$s 起有雪</string>

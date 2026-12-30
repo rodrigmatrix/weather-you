@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_loading">Carregando o clima…</string>
-    <string name="widget_no_data">Toque para abrir o WeatherYou</string>
+    <string name="widget_no_data">Toque para abrir o Weather You</string>
     <string name="widget_rain_from">Chuva a partir de %1$s</string>
     <string name="widget_rain_until">Chuva até %1$s</string>
     <string name="widget_snow_from">Neve a partir de %1$s</string>

@@ -3,6 +3,6 @@
     <string name="tv_onboarding_look_text">Você pode mudar quando quiser nas Configurações.</string>
     <string name="tv_onboarding_point_cities">Todas as suas cidades na tela grande</string>
     <string name="tv_onboarding_remote">Use as setas do controle para se mover e OK para escolher.</string>
-    <string name="tv_onboarding_blocked">Isso está desativado para o WeatherYou. Você pode ativar nas configurações da TV.</string>
+    <string name="tv_onboarding_blocked">Isso está desativado para o Weather You. Você pode ativar nas configurações da TV.</string>
     <string name="tv_onboarding_denied">Tudo bem. Você pode adicionar sua cidade na próxima tela.</string>
 </resources>

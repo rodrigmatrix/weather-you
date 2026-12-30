@@ -393,7 +393,7 @@ fun DonationFeatureContent(
                                             coroutineScope.launch {
                                                 billingManager.simulatePlanTierForDebug(PremiumPlanTier.SUBSCRIPTION)
                                             }
-                                            val message = "Debug preview: WeatherYou Plus Subscription activated"
+                                            val message = "Debug preview: Weather You Plus Subscription activated"
                                             debugBannerMessage = message
                                             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                         } else {
@@ -434,7 +434,7 @@ fun DonationFeatureContent(
                                             coroutineScope.launch {
                                                 billingManager.simulatePlanTierForDebug(PremiumPlanTier.LIFETIME)
                                             }
-                                            val message = "Debug preview: WeatherYou Plus Lifetime activated"
+                                            val message = "Debug preview: Weather You Plus Lifetime activated"
                                             debugBannerMessage = message
                                             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                         } else {

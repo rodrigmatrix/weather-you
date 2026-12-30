@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="face_name" translatable="false">WeatherYou</string>
+    <string name="face_name" translatable="false">Weather You</string>
     <string name="setting_style">Style</string>
     <string name="style_sky">Sky</string>
     <string name="style_cookie">Cookie</string>

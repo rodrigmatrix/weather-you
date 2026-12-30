@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_loading">Loading weather…</string>
-    <string name="widget_no_data">Tap to open WeatherYou</string>
+    <string name="widget_no_data">Tap to open Weather You</string>
     <string name="widget_rain_from">Rain from %1$s</string>
     <string name="widget_rain_until">Rain until %1$s</string>
     <string name="widget_snow_from">Snow from %1$s</string>

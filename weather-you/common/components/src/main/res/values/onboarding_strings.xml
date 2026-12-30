@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_welcome_new_title">Welcome to WeatherYou</string>
+    <string name="onboarding_welcome_new_title">Welcome to Weather You</string>
     <string name="onboarding_welcome_new_text">Let\'s set it up the way you like it. It takes about a minute.</string>
-    <string name="onboarding_welcome_update_title">WeatherYou has a new look</string>
+    <string name="onboarding_welcome_update_title">Weather You has a new look</string>
     <string name="onboarding_welcome_update_text">See what\'s new and make a few quick choices. Your cities are still here.</string>
     <string name="onboarding_point_look">Two looks to choose from</string>
     <string name="onboarding_point_widgets">New home screen widgets</string>
@@ -19,13 +19,13 @@
     <string name="onboarding_location_text">Allow location to see the forecast for the place you\'re in. You can also add cities yourself.</string>
     <string name="onboarding_location_allow">Allow location</string>
     <string name="onboarding_background_title">Keep widgets up to date</string>
-    <string name="onboarding_background_text">WeatherYou can use your location even when the app is closed, so widgets show the weather where you are. Choose “Allow all the time” on the next screen.</string>
+    <string name="onboarding_background_text">Weather You can use your location even when the app is closed, so widgets show the weather where you are. Choose “Allow all the time” on the next screen.</string>
     <string name="onboarding_background_allow">Continue</string>
     <string name="onboarding_notifications_title">Stay in the loop</string>
-    <string name="onboarding_notifications_text">Get a message now and then about new features and WeatherYou news.</string>
+    <string name="onboarding_notifications_text">Get a message now and then about new features and Weather You news.</string>
     <string name="onboarding_notifications_allow">Allow notifications</string>
     <string name="onboarding_allowed">Allowed</string>
-    <string name="onboarding_blocked">This is turned off for WeatherYou. You can turn it on in your phone\'s settings.</string>
+    <string name="onboarding_blocked">This is turned off for Weather You. You can turn it on in your phone\'s settings.</string>
     <string name="onboarding_denied">That\'s fine. You can turn this on later in your phone\'s settings.</string>
     <string name="onboarding_open_settings">Open settings</string>
     <string name="onboarding_start">Get started</string>

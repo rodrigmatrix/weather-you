@@ -43,7 +43,7 @@ private const val FLAG_TV_SHOW_UPGRADE_BANNER = "tv_show_upgrade_banner"
 private const val FLAG_PAYWALL_OFFER_VARIANT = "paywall_offer_variant"
 
 /**
- * AdMob-policy-safe non-intrusive WeatherYou Plus upgrade banner for Android TV.
+ * AdMob-policy-safe non-intrusive Weather You Plus upgrade banner for Android TV.
  * Uses zero AdMob/GMA SDK code and navigates to the TV About / Pro info screen on D-pad select.
  */
 @Composable
@@ -73,11 +73,11 @@ fun TvUpgradeBannerCard(
 
     val (headline, subtitle) = when (variant) {
         PaywallOfferVariant.SUBSCRIPTION -> {
-            "WeatherYou Plus" to "Up to 20 cities, synced with your phone and watch. 7-day free trial"
+            "Weather You Plus" to "Up to 20 cities, synced with your phone and watch. 7-day free trial"
         }
 
         PaywallOfferVariant.ONE_TIME -> {
-            "WeatherYou Plus: pay once" to "Up to 10 cities, synced with your phone and watch. Yours forever"
+            "Weather You Plus: pay once" to "Up to 10 cities, synced with your phone and watch. Yours forever"
         }
     }
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_loading">Завантаження погоди…</string>
-    <string name="widget_no_data">Торкніться, щоб відкрити WeatherYou</string>
+    <string name="widget_no_data">Торкніться, щоб відкрити Weather You</string>
     <string name="widget_rain_from">Дощ з %1$s</string>
     <string name="widget_rain_until">Дощ до %1$s</string>
     <string name="widget_snow_from">Сніг з %1$s</string>

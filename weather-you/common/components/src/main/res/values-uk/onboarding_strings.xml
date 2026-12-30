@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_welcome_new_title">Вітаємо у WeatherYou</string>
+    <string name="onboarding_welcome_new_title">Вітаємо у Weather You</string>
     <string name="onboarding_welcome_new_text">Налаштуймо застосунок під вас. Це займе близько хвилини.</string>
-    <string name="onboarding_welcome_update_title">WeatherYou має новий дизайн</string>
+    <string name="onboarding_welcome_update_title">Weather You має новий дизайн</string>
     <string name="onboarding_welcome_update_text">Дізнайтеся, що нового, і виберіть кілька налаштувань. Ваші міста на місці.</string>
     <string name="onboarding_point_look">Два варіанти оформлення</string>
     <string name="onboarding_point_widgets">Нові віджети для головного екрана</string>
@@ -19,13 +19,13 @@
     <string name="onboarding_location_text">Дозвольте доступ до місцезнаходження, щоб бачити прогноз там, де ви є. Міста можна додати й вручну.</string>
     <string name="onboarding_location_allow">Дозволити місцезнаходження</string>
     <string name="onboarding_background_title">Оновлювати віджети</string>
-    <string name="onboarding_background_text">WeatherYou може використовувати місцезнаходження, навіть коли застосунок закрито, щоб віджети показували погоду там, де ви є. На наступному екрані виберіть «Дозволити завжди».</string>
+    <string name="onboarding_background_text">Weather You може використовувати місцезнаходження, навіть коли застосунок закрито, щоб віджети показували погоду там, де ви є. На наступному екрані виберіть «Дозволити завжди».</string>
     <string name="onboarding_background_allow">Продовжити</string>
     <string name="onboarding_notifications_title">Будьте в курсі</string>
-    <string name="onboarding_notifications_text">Час від часу отримуйте повідомлення про нові функції та новини WeatherYou.</string>
+    <string name="onboarding_notifications_text">Час від часу отримуйте повідомлення про нові функції та новини Weather You.</string>
     <string name="onboarding_notifications_allow">Дозволити сповіщення</string>
     <string name="onboarding_allowed">Дозволено</string>
-    <string name="onboarding_blocked">Для WeatherYou це вимкнено. Увімкнути можна в налаштуваннях телефону.</string>
+    <string name="onboarding_blocked">Для Weather You це вимкнено. Увімкнути можна в налаштуваннях телефону.</string>
     <string name="onboarding_denied">Нічого страшного. Це можна ввімкнути пізніше в налаштуваннях телефону.</string>
     <string name="onboarding_open_settings">Відкрити налаштування</string>
     <string name="onboarding_start">Почати</string>
