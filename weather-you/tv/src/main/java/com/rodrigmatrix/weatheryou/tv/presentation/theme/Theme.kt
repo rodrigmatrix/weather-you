@@ -1,6 +1,7 @@
 package com.rodrigmatrix.weatheryou.tv.presentation.theme
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -103,45 +104,47 @@ fun WeatherYouTvTheme(
     themeMode: ThemeMode = ThemeMode.Dark,
     colorMode: ColorMode = ColorMode.Default,
     themeSettings: ThemeSettings = ThemeSettings(),
+    /** Off while something else animates the change, like [com.rodrigmatrix.weatheryou.components.theme.ThemeRevealState]. */
+    animateColors: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val darkTheme = themeMode in listOf(ThemeMode.Dark, ThemeMode.System)
     val colorScheme = when (colorMode) {
         ColorMode.Dynamic -> when {
-            darkTheme -> TvDarkColorScheme.switch()
-            else -> TvLightColorScheme.switch()
+            darkTheme -> TvDarkColorScheme.switch(animateColors)
+            else -> TvLightColorScheme.switch(animateColors)
         }
         ColorMode.Default -> when {
-            darkTheme -> TvDarkColorScheme.switch()
-            else -> TvLightColorScheme.switch()
+            darkTheme -> TvDarkColorScheme.switch(animateColors)
+            else -> TvLightColorScheme.switch(animateColors)
         }
         ColorMode.Mosque -> when {
-            darkTheme -> mosqueDarkScheme.switch()
-            else -> mosqueLightScheme.switch()
+            darkTheme -> mosqueDarkScheme.switch(animateColors)
+            else -> mosqueLightScheme.switch(animateColors)
         }
         ColorMode.DarkFern -> when {
-            darkTheme -> darkFernDarkScheme.switch()
-            else -> darkFernLightScheme.switch()
+            darkTheme -> darkFernDarkScheme.switch(animateColors)
+            else -> darkFernLightScheme.switch(animateColors)
         }
         ColorMode.FreshEggplant -> when {
-            darkTheme -> freshEggplantDarkScheme.switch()
-            else -> freshEggplantLightScheme.switch()
+            darkTheme -> freshEggplantDarkScheme.switch(animateColors)
+            else -> freshEggplantLightScheme.switch(animateColors)
         }
         ColorMode.Carmine -> when {
-            darkTheme -> carmineDarkScheme.switch()
-            else -> carmineLightScheme.switch()
+            darkTheme -> carmineDarkScheme.switch(animateColors)
+            else -> carmineLightScheme.switch(animateColors)
         }
         ColorMode.Cinnamon -> when {
-            darkTheme -> cinnamonDarkScheme.switch()
-            else -> cinnamonLightScheme.switch()
+            darkTheme -> cinnamonDarkScheme.switch(animateColors)
+            else -> cinnamonLightScheme.switch(animateColors)
         }
         ColorMode.PeruTan -> when {
-            darkTheme -> peruTanDarkScheme.switch()
-            else -> peruTanLightScheme.switch()
+            darkTheme -> peruTanDarkScheme.switch(animateColors)
+            else -> peruTanLightScheme.switch(animateColors)
         }
         ColorMode.Gigas -> when {
-            darkTheme -> gigasDarkScheme.switch()
-            else -> gigasLightScheme.switch()
+            darkTheme -> gigasDarkScheme.switch(animateColors)
+            else -> gigasLightScheme.switch(animateColors)
         }
     }
     val typography = WeatherYouTypography(
@@ -177,37 +180,37 @@ fun WeatherYouTvTheme(
 
 
 @Composable
-private fun animateColor(targetValue: Color) =
+private fun animateColor(targetValue: Color, animate: Boolean) =
     animateColorAsState(
         targetValue = targetValue,
-        animationSpec = tween(durationMillis = 2000),
+        animationSpec = if (animate) tween(durationMillis = 2000) else snap(),
     ).value
 
 @Composable
-fun ColorScheme.switch(): ColorScheme = copy(
-    primary = animateColor(primary),
-    onPrimary = animateColor(onPrimary),
-    primaryContainer = animateColor(primaryContainer),
-    onPrimaryContainer = animateColor(onPrimaryContainer),
-    secondary = animateColor(secondary),
-    onSecondary = animateColor(onSecondary),
-    secondaryContainer = animateColor(secondaryContainer),
-    onSecondaryContainer = animateColor(onSecondaryContainer),
-    tertiary = animateColor(tertiary),
-    onTertiary = animateColor(onTertiary),
-    tertiaryContainer = animateColor(tertiaryContainer),
-    onTertiaryContainer = animateColor(onTertiaryContainer),
-    background = animateColor(background),
-    onBackground = animateColor(onBackground),
-    surface = animateColor(surface),
-    onSurface = animateColor(onSurface),
-    surfaceVariant = animateColor(surfaceVariant),
-    onSurfaceVariant = animateColor(onSurfaceVariant),
-    surfaceTint = animateColor(surfaceTint),
-    inverseSurface = animateColor(inverseSurface),
-    inverseOnSurface = animateColor(inverseOnSurface),
-    error = animateColor(error),
-    onError = animateColor(onError),
-    errorContainer = animateColor(errorContainer),
-    onErrorContainer = animateColor(onErrorContainer),
+fun ColorScheme.switch(animate: Boolean = true): ColorScheme = copy(
+    primary = animateColor(primary, animate),
+    onPrimary = animateColor(onPrimary, animate),
+    primaryContainer = animateColor(primaryContainer, animate),
+    onPrimaryContainer = animateColor(onPrimaryContainer, animate),
+    secondary = animateColor(secondary, animate),
+    onSecondary = animateColor(onSecondary, animate),
+    secondaryContainer = animateColor(secondaryContainer, animate),
+    onSecondaryContainer = animateColor(onSecondaryContainer, animate),
+    tertiary = animateColor(tertiary, animate),
+    onTertiary = animateColor(onTertiary, animate),
+    tertiaryContainer = animateColor(tertiaryContainer, animate),
+    onTertiaryContainer = animateColor(onTertiaryContainer, animate),
+    background = animateColor(background, animate),
+    onBackground = animateColor(onBackground, animate),
+    surface = animateColor(surface, animate),
+    onSurface = animateColor(onSurface, animate),
+    surfaceVariant = animateColor(surfaceVariant, animate),
+    onSurfaceVariant = animateColor(onSurfaceVariant, animate),
+    surfaceTint = animateColor(surfaceTint, animate),
+    inverseSurface = animateColor(inverseSurface, animate),
+    inverseOnSurface = animateColor(inverseOnSurface, animate),
+    error = animateColor(error, animate),
+    onError = animateColor(onError, animate),
+    errorContainer = animateColor(errorContainer, animate),
+    onErrorContainer = animateColor(onErrorContainer, animate),
 )

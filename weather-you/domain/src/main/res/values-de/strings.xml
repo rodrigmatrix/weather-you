@@ -313,8 +313,6 @@
     <string name="sun_highest">Sonne am höchsten Punkt</string>
     <string name="sun_chart_description">Sonnenverlauf über 24 Stunden. Sonnenaufgang um %1$s, Sonnenuntergang um %2$s. Angezeigt: %3$s, %4$s.</string>
     <string name="refresh">Aktualisieren</string>
-    <string name="previous_location">Vorheriger Standort</string>
-    <string name="next_location">Nächster Standort</string>
     <string name="menu_expanded">Ausgeklappt</string>
     <string name="menu_collapsed">Eingeklappt</string>
     <string name="menu_expand">Menü ausklappen</string>

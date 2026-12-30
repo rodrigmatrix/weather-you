@@ -321,8 +321,6 @@
     <string name="sun_highest">Сонце в найвищій точці</string>
     <string name="sun_chart_description">Шлях сонця за 24 години. Схід о %1$s, захід о %2$s. Показано: %3$s, %4$s.</string>
     <string name="refresh">Оновити</string>
-    <string name="previous_location">Попереднє місце</string>
-    <string name="next_location">Наступне місце</string>
     <string name="menu_expanded">Розгорнуто</string>
     <string name="menu_collapsed">Згорнуто</string>
     <string name="menu_expand">Розгорнути меню</string>

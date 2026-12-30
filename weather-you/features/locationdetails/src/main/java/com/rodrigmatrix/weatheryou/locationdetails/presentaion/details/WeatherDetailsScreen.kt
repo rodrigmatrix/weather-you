@@ -78,7 +78,6 @@ fun WeatherDetailsScreen(
     weatherLocation: WeatherLocation?,
     isUpdating: Boolean,
     onCloseClick: () -> Unit,
-    onDeleteLocationClicked: () -> Unit,
     onFullScreenModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onSwipeRefresh: () -> Unit = { },
@@ -186,7 +185,6 @@ fun WeatherDetailsScreen(
                         isUpdating = isUpdating,
                         onExpandedButtonClick = viewModel::onFutureWeatherButtonClick,
                         onCloseClick = onCloseClick,
-                        onDeleteClick = onDeleteLocationClicked,
                         onOpenConditionsClick = { day, type, temperatureType ->
                             coroutineScope.launch {
                                 conditionsViewModel.setConditions(
@@ -261,7 +259,6 @@ fun WeatherDetailsScreen(
     onFullScreenModeChange: (Boolean) -> Unit,
     onWeatherCardListOrderChange: (List<WeatherCard>) -> Unit,
     onCloseClick: () -> Unit,
-    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
     onSwipeRefresh: () -> Unit = { },
     onOpenAlertsClick: ((List<WeatherAlert>) -> Unit)? = null,
@@ -453,7 +450,6 @@ fun WeatherDetailsScreenPreview() {
             isUpdating = true,
             onExpandedButtonClick = { },
             onCloseClick = {},
-            onDeleteClick = {},
             onOpenConditionsClick = { _, _, _ -> },
             onFullScreenModeChange = { },
             onWeatherCardListOrderChange = { },

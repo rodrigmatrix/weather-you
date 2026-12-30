@@ -1,6 +1,8 @@
 package com.rodrigmatrix.weatheryou.presentation.app
 
 import android.app.Activity
+import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
@@ -33,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
@@ -120,9 +121,12 @@ fun WeatherYouMobileApp(
         getAppSettingsUseCase().collect {
             colorMode = it.colorMode()
             themeMode = it.themeMode()
-            appThemeManager.setAppTheme(enableFollowSystem = true)
             appSettings = it
         }
+    }
+    LaunchedEffect(onboarding == null, appSettings.appThemePreference) {
+        // It can restart the activity, which would cut off the color animation of the setup.
+        if (onboarding == null) appThemeManager.setAppTheme(enableFollowSystem = true)
     }
 
     navController.addOnDestinationChangedListener { _, destination, _ ->
@@ -161,12 +165,13 @@ fun WeatherYouMobileApp(
             particleTick = 0L,
         ) {
             WeatherYouTheme(
-                themeMode = themeMode,
+                themeMode = if (onboarding == null) themeMode else themeMode.withoutOverride(),
                 colorMode = colorMode,
                 themeSettings = ThemeSettings(
                     showWeatherAnimations = appSettings.enableWeatherAnimations,
                     enableThemeColorForWeatherAnimations = appSettings.enableThemeColorWithWeatherAnimations,
-                )
+                ),
+                animateColors = onboarding == null,
             ) {
                 onboarding?.let { scenario ->
                     OnboardingScreen(
@@ -289,6 +294,17 @@ fun WeatherYouMobileApp(
         }
     }
 }
+
+/**
+ * The device's own light or dark for [ThemeMode.System]. During the setup the activity can still be held on
+ * the theme it was started with, which [androidx.compose.foundation.isSystemInDarkTheme] would return.
+ */
+internal fun ThemeMode.withoutOverride(): ThemeMode {
+    if (this != ThemeMode.System) return this
+    val night = Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    return if (night == Configuration.UI_MODE_NIGHT_YES) ThemeMode.Dark else ThemeMode.Light
+}
+
 internal fun AppSettings.colorMode(): ColorMode = when (appColorPreference) {
     AppColorPreference.DYNAMIC -> ColorMode.Dynamic
     AppColorPreference.DEFAULT -> ColorMode.Default

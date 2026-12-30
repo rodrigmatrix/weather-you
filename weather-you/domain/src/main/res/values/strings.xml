@@ -360,8 +360,6 @@
     <string name="sun_highest">Sun at its highest</string>
     <string name="sun_chart_description">Path of the sun over 24 hours. Sunrise at %1$s, sunset at %2$s. Showing %3$s, %4$s.</string>
     <string name="refresh">Refresh</string>
-    <string name="previous_location">Previous location</string>
-    <string name="next_location">Next location</string>
     <string name="menu_expanded">Expanded</string>
     <string name="menu_collapsed">Collapsed</string>
     <string name="menu_expand">Expand menu</string>

@@ -73,7 +73,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -179,6 +181,7 @@ fun ExpressiveWeatherLocationList(
         view.performExpressiveHaptic(HapticAction.VirtualKey)
     }
 
+    val deleteLabel = stringResource(DomainR.string.delete_location)
     LazyVerticalGrid(
         columns = GridCells.Fixed(1),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -250,6 +253,15 @@ fun ExpressiveWeatherLocationList(
                                 onClick = { onItemClick(item) },
                                 alwaysStaticIcon = alwaysStaticIcons,
                                 modifier = Modifier
+                                    // The swipe is out of reach for screen readers.
+                                    .semantics {
+                                        customActions = listOf(
+                                            CustomAccessibilityAction(deleteLabel) {
+                                                onDismiss(item)
+                                                true
+                                            },
+                                        )
+                                    }
                                     .longPressDraggableHandle(
                                         onDragStarted = {
                                             view.performExpressiveHaptic(HapticAction.DragStart)

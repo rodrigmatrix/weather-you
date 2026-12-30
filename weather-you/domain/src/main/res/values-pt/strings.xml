@@ -323,8 +323,6 @@
     <string name="sun_highest">Sol no ponto mais alto</string>
     <string name="sun_chart_description">Trajeto do sol em 24 horas. Nascer do sol às %1$s, pôr do sol às %2$s. Mostrando %3$s, %4$s.</string>
     <string name="refresh">Atualizar</string>
-    <string name="previous_location">Local anterior</string>
-    <string name="next_location">Próximo local</string>
     <string name="menu_expanded">Expandido</string>
     <string name="menu_collapsed">Recolhido</string>
     <string name="menu_expand">Expandir menu</string>

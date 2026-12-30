@@ -12,29 +12,24 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -44,27 +39,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarExitDirection
-import androidx.compose.material3.FloatingToolbarScrollBehavior
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -86,7 +69,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.LocalActivity
@@ -110,6 +92,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -117,9 +100,7 @@ import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
-import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.home.presentation.navigation.homeNavigationSuiteType
-import com.rodrigmatrix.weatheryou.home.presentation.navigation.isShortWindow
 import com.rodrigmatrix.weatheryou.components.WeatherIcon
 import com.rodrigmatrix.weatheryou.components.expressive.LocalPagerMotionOffset
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
@@ -130,6 +111,7 @@ import com.rodrigmatrix.weatheryou.core.extensions.toast
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.WeatherCondition
 import com.rodrigmatrix.weatheryou.domain.model.WeatherLocation
+import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.MetricsColumnMinPaneWidth
 import com.rodrigmatrix.weatheryou.locationdetails.presentaion.details.WeatherDetailsScreen
 import kotlin.math.abs
 import kotlinx.coroutines.coroutineScope
@@ -149,7 +131,6 @@ fun HomeScreen(
     onDialogStateChanged: (HomeDialogState) -> Unit,
     onSwipeRefresh: () -> Unit,
     onDeleteLocation: (WeatherLocation) -> Unit,
-    onDeleteLocationConfirmButtonClicked: () -> Unit,
     onAddLocation: () -> Unit,
     onPermissionGranted: () -> Unit,
     onOrderChanged: (List<WeatherLocation>) -> Unit,
@@ -276,15 +257,8 @@ fun HomeScreen(
                 },
             )
         }
-        HomeDialogState.DeleteLocation -> {
-            DeleteLocationDialog(
-                onDismiss = {
-                    onDialogStateChanged(HomeDialogState.Hidden)
-                },
-                onDeleteLocationClicked = onDeleteLocationConfirmButtonClicked,
-            )
-        }
-        HomeDialogState.Hidden -> Unit
+        // The phone app deletes with a swipe and does not ask.
+        HomeDialogState.DeleteLocation, HomeDialogState.Hidden -> Unit
     }
 
     HomeScreen(
@@ -296,9 +270,6 @@ fun HomeScreen(
         onLocationSelected = onLocationSelected,
         onSwipeRefresh = onSwipeRefresh,
         onDeleteLocation = onDeleteLocation,
-        onDeleteLocationClicked = {
-            onDialogStateChanged(HomeDialogState.DeleteLocation)
-        },
         onAddLocation = onAddLocation,
         onRequestPermission = locationPermissionState::launchMultiplePermissionRequest,
         onOrderChanged = onOrderChanged,
@@ -430,7 +401,6 @@ fun HomeScreen(
     onLocationSelected: (WeatherLocation?) -> Unit,
     onSwipeRefresh: () -> Unit,
     onDeleteLocation: (WeatherLocation) -> Unit,
-    onDeleteLocationClicked: () -> Unit,
     onAddLocation: () -> Unit,
     onRequestPermission: () -> Unit,
     onOrderChanged: (List<WeatherLocation>) -> Unit,
@@ -443,27 +413,12 @@ fun HomeScreen(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    // Very wide windows give the details pane room for its own second column.
-    val listPaneProportion = if (LocalConfiguration.current.screenWidthDp >= 1200) 0.28f else 0.35f
-    val paneExpansionState = rememberPaneExpansionState(
-        keyProvider = navigator.scaffoldValue,
-        anchors = listOf(
-            PaneExpansionAnchor.Proportion(listPaneProportion),
-            PaneExpansionAnchor.Proportion(0.55f),
-        ),
-    )
     var showDragHandle by remember { mutableStateOf(true) }
-    LaunchedEffect(listPaneProportion) {
-        if (showDragHandle) paneExpansionState.setFirstPaneProportion(listPaneProportion)
-    }
     val paneInteractionSource = remember { MutableInteractionSource() }
     val isPaneDragging by paneInteractionSource.collectIsDraggedAsState()
     val navSuiteType = homeNavigationSuiteType(adaptiveInfo)
-    // In a short window the toolbar would cover a third of the weather. With the city list beside
-    // it, tapping and swiping a city already do the same things.
     val usesCityButton = navSuiteType != NavigationSuiteType.NavigationRail &&
         navigator.scaffoldDirective.maxHorizontalPartitions == 1
-    val showToolbar = !usesCityButton && !(adaptiveInfo.isShortWindow() && navigator.scaffoldDirective.maxHorizontalPartitions > 1)
 
     BackHandler(navigator.canNavigateBack()) {
         coroutineScope.launch {
@@ -476,11 +431,21 @@ fun HomeScreen(
     val cityButtonScroll = remember { CityButtonScrollConnection(context) }
     LaunchedEffect(pagerState.currentPage) { cityButtonScroll.isShown = true }
 
-    val exitAlwaysScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
-        exitDirection = FloatingToolbarExitDirection.Bottom,
-        snapAnimationSpec = spring(),
-    )
-    Box {
+    BoxWithConstraints {
+        val listProportions = remember(maxWidth) { listPaneProportions(maxWidth) }
+        val paneExpansionState = rememberPaneExpansionState(
+            keyProvider = navigator.scaffoldValue,
+            anchors = remember(listProportions) { listProportions.all.map { PaneExpansionAnchor.Proportion(it) } },
+        )
+        // Where the user left the divider. A turned screen can have other places for it.
+        var pickedProportion by rememberSaveable { mutableStateOf<Float?>(null) }
+        val restingProportion = pickedProportion?.takeIf { it in listProportions.all } ?: listProportions.default
+        LaunchedEffect(paneExpansionState, listProportions) {
+            if (showDragHandle) paneExpansionState.setFirstPaneProportion(restingProportion)
+            snapshotFlow { paneExpansionState.currentAnchor }.collect { anchor ->
+                if (anchor is PaneExpansionAnchor.Proportion) pickedProportion = anchor.proportion
+            }
+        }
         ListDetailPaneScaffold(
             value = navigator.scaffoldValue,
             directive = navigator.scaffoldDirective,
@@ -522,7 +487,7 @@ fun HomeScreen(
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .nestedScroll(if (usesCityButton) cityButtonScroll else exitAlwaysScrollBehavior),
+                                .then(if (usesCityButton) Modifier.nestedScroll(cityButtonScroll) else Modifier),
                         ) {
                             val view = LocalView.current
                             val density = LocalDensity.current
@@ -571,67 +536,22 @@ fun HomeScreen(
                                             }
                                         },
                                         onFullScreenModeChange = { fullScreen ->
-                                            showDragHandle = fullScreen.not()
-                                            if (fullScreen) {
-                                                paneExpansionState.setFirstPaneProportion(0f)
-                                            } else {
-                                                paneExpansionState.setFirstPaneProportion(listPaneProportion)
+                                            // The cities next to this one report too, and all of them again after a restart.
+                                            if (page == pagerState.currentPage && showDragHandle == fullScreen) {
+                                                showDragHandle = !fullScreen
+                                                paneExpansionState.setFirstPaneProportion(
+                                                    if (fullScreen) 0f else restingProportion,
+                                                )
                                             }
                                         },
                                         animatedVisibilityScope = animatedVisibilityScope,
                                         sharedTransitionScope = sharedTransitionScope,
-                                        onDeleteLocationClicked = onDeleteLocationClicked,
                                         onSwipeRefresh = onSwipeRefresh,
                                         nativeAdSlot = detailsNativeAdSlot,
                                         modifier = pageModifier,
                                     )
                                     }
                                 }
-                            }
-                            val navBarBottomPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-                            val extraHiddenOffsetPx = with(density) { (navBarBottomPadding + 28.dp).toPx() }
-                            AnimatedVisibility(
-                                visible = showDragHandle && showToolbar,
-                                enter = slideInVertically { it } + fadeIn(),
-                                exit = slideOutVertically { it } + fadeOut(),
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = navBarBottomPadding)
-                                    .graphicsLayer {
-                                        val limit = exitAlwaysScrollBehavior.state.offsetLimit
-                                        val exitFraction = if (limit < 0f) {
-                                            (exitAlwaysScrollBehavior.state.offset / limit).coerceIn(0f, 1f)
-                                        } else {
-                                            0f
-                                        }
-                                        translationY = exitFraction * extraHiddenOffsetPx
-                                        alpha = 1f - ((exitFraction - 0.75f) / 0.25f).coerceIn(0f, 1f)
-                                    },
-                            ) {
-                                LocationBottomToolbar(
-                                    isCurrentLocation = homeUiState.selectedWeatherLocation?.isCurrentLocation == true,
-                                    canNavigateBack = pagerState.canScrollBackward,
-                                    canNavigateForward = pagerState.canScrollForward,
-                                    onNavigateBack = {
-                                        coroutineScope.launch {
-                                            navigator.navigateBack()
-                                            onLocationSelected(null)
-                                        }
-                                    },
-                                    scrollBehavior = exitAlwaysScrollBehavior,
-                                    onDeleteLocationClicked = onDeleteLocationClicked,
-                                    onPreviousLocationClicked = {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                        }
-                                    },
-                                    navSuiteType = navSuiteType,
-                                    onNextLocationClicked = {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                        }
-                                    },
-                                )
                             }
                         }
                     }
@@ -703,6 +623,25 @@ fun HomeScreen(
     }
 }
 
+/** The places the divider can rest at, as the share of the width left of it. */
+internal data class ListPaneProportions(val default: Float, val all: List<Float>)
+
+/** Keeps the weather wide enough for its two columns whenever the city list still fits beside them. */
+internal fun listPaneProportions(width: Dp): ListPaneProportions {
+    val preferred = if (width >= 1100.dp) 0.28f else 0.35f
+    val twoColumns = (width - MetricsColumnMinPaneWidth - PaneGap) / width
+    val listWidth = width * twoColumns
+    return when {
+        twoColumns >= preferred || listWidth < 210.dp -> ListPaneProportions(preferred, listOf(preferred, 0.55f))
+        listWidth >= 260.dp -> ListPaneProportions(twoColumns, listOf(twoColumns, 0.55f))
+        // City names get cut off, so this is only for those who drag the divider there.
+        else -> ListPaneProportions(preferred, listOf(twoColumns, preferred, 0.55f))
+    }
+}
+
+/** The space between the panes, with some room to spare. */
+private val PaneGap = 30.dp
+
 /** Moves the city button out of the way while reading down and brings it back on the way up. */
 private class CityButtonScrollConnection(context: Context) : NestedScrollConnection {
     var isShown by mutableStateOf(true)
@@ -717,91 +656,6 @@ private class CityButtonScrollConnection(context: Context) : NestedScrollConnect
         if (travelled > threshold) isShown = true
         if (travelled < -threshold && accessibility?.isTouchExplorationEnabled != true) isShown = false
         return Offset.Zero
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun LocationBottomToolbar(
-    isCurrentLocation: Boolean,
-    canNavigateBack: Boolean,
-    canNavigateForward: Boolean,
-    onNavigateBack: () -> Unit,
-    navSuiteType: NavigationSuiteType ,
-    scrollBehavior: FloatingToolbarScrollBehavior,
-    onDeleteLocationClicked: () -> Unit,
-    onPreviousLocationClicked: () -> Unit,
-    onNextLocationClicked: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = WeatherYouTheme.colorScheme
-    val toolbarContentColor = colors.onSurface
-    HorizontalFloatingToolbar(
-        expanded = true,
-        leadingContent = {
-            AnimatedVisibility(navSuiteType != NavigationSuiteType.NavigationRail) {
-                FilledIconButton(
-                    onClick = onNavigateBack,
-                    shapes = IconButtonDefaults.shapes(),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                    ),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.List,
-                        tint = colors.onPrimary,
-                        contentDescription = stringResource(DomainR.string.locations),
-                    )
-                }
-            }
-        },
-        trailingContent = {
-            AnimatedVisibility(!isCurrentLocation) {
-                IconButton(
-                    onClick = onDeleteLocationClicked,
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        tint = toolbarContentColor,
-                        contentDescription = stringResource(DomainR.string.delete_location)
-                    )
-                }
-            }
-        },
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = colors.surfaceContainerHigh,
-            toolbarContentColor = toolbarContentColor,
-        ),
-        expandedShadowElevation = 15.dp,
-        scrollBehavior = scrollBehavior,
-        modifier = modifier.padding(bottom = 16.dp),
-    ) {
-        if (canNavigateBack || canNavigateForward) {
-            IconButton(
-                onClick = onPreviousLocationClicked,
-                enabled = canNavigateBack,
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    tint = toolbarContentColor.copy(alpha = if (canNavigateBack) 1f else 0.38f),
-                    contentDescription = stringResource(DomainR.string.previous_location)
-                )
-            }
-            IconButton(
-                onClick = onNextLocationClicked,
-                enabled = canNavigateForward,
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    tint = toolbarContentColor.copy(alpha = if (canNavigateForward) 1f else 0.38f),
-                    contentDescription = stringResource(DomainR.string.next_location)
-                )
-            }
-        }
     }
 }
 
@@ -883,30 +737,6 @@ fun RequestLocationPermission(
 }
 
 @Composable
-fun DeleteLocationDialog(
-    onDeleteLocationClicked: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(text = stringResource(R.string.delete_location_title))
-        },
-        confirmButton = {
-            TextButton(onClick = onDeleteLocationClicked) {
-                Text(text = stringResource(R.string.delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        }
-    )
-}
-
-
-@Composable
 fun SearchLocationBar(
     onSearchLocationClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -961,7 +791,6 @@ fun HomeScreenPreview() {
                 onLocationSelected = { },
                 onSwipeRefresh = { },
                 onDeleteLocation = { },
-                onDeleteLocationClicked = { },
                 onAddLocation = { },
                 onRequestPermission = { },
                 onOrderChanged = { },
@@ -993,7 +822,6 @@ fun HomeScreenWithLocationPreview() {
                 onLocationSelected = { },
                 onSwipeRefresh = { },
                 onDeleteLocation = { },
-                onDeleteLocationClicked = { },
                 onAddLocation = { },
                 onRequestPermission = { },
                 onOrderChanged = { },

@@ -14,6 +14,7 @@ import com.rodrigmatrix.weatheryou.components.onboarding.onboardingSteps
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -96,6 +97,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -110,12 +112,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import androidx.core.view.WindowCompat
 import com.rodrigmatrix.weatheryou.components.R
 import com.rodrigmatrix.weatheryou.R as AppR
 import com.rodrigmatrix.weatheryou.components.expressive.expressiveSectionMotion
 import com.rodrigmatrix.weatheryou.components.expressive.isExpressiveMotionEnabled
+import com.rodrigmatrix.weatheryou.components.theme.RevealSpot
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.components.theme.rememberThemeRevealState
+import com.rodrigmatrix.weatheryou.components.theme.revealSpot
+import com.rodrigmatrix.weatheryou.components.theme.themeReveal
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
@@ -192,11 +199,21 @@ internal fun OnboardingScreen(
             onFinish()
         }
     }
+    val reveal = rememberThemeRevealState(settings.themeKey())
+    // Includes choices that are not saved yet, so tapping quickly keeps all of them.
+    var latestSettings by remember(settings) { mutableStateOf(settings) }
+    val onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit = { spot, change ->
+        val newSettings = latestSettings.change()
+        latestSettings = newSettings
+        reveal.play(newSettings.themeKey(), spot) { onSettingsChange(newSettings) }
+    }
+    SystemBarIconsEffect()
     val goNext: () -> Unit = { if (index == steps.lastIndex) isLeaving = true else index++ }
 
     BoxWithConstraints(
         modifier
             .fillMaxSize()
+            .themeReveal(reveal, edge = colors.primary)
             .background(colors.background)
             .graphicsLayer {
                 alpha = 1f - leave.value
@@ -252,6 +269,7 @@ internal fun OnboardingScreen(
                             scenario = scenario,
                             settings = settings,
                             onSettingsChange = onSettingsChange,
+                            onThemeChange = onThemeChange,
                             location = location,
                             background = background.takeIf { asksBackground },
                             notifications = notifications,
@@ -303,6 +321,23 @@ internal fun OnboardingScreen(
                     onNext = goNext,
                 )
             }
+        }
+    }
+}
+
+private fun AppSettings.themeKey() = appColorPreference to appThemePreference
+
+/** The activity only follows the picked theme after the setup, so its bars are kept readable here. */
+@Composable
+private fun SystemBarIconsEffect() {
+    val activity = LocalActivity.current
+    val view = LocalView.current
+    val isDarkTheme = WeatherYouTheme.isDarkTheme
+    LaunchedEffect(activity, view, isDarkTheme) {
+        val window = activity?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !isDarkTheme
+            isAppearanceLightNavigationBars = !isDarkTheme
         }
     }
 }
@@ -442,6 +477,7 @@ private fun SharedTransitionScope.StepBody(
     scenario: OnboardingScenario,
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
+    onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit,
     location: OnboardingPermission,
     background: OnboardingPermission?,
     notifications: OnboardingPermission,
@@ -480,9 +516,9 @@ private fun SharedTransitionScope.StepBody(
                 LookOption(true, isSky, isCompact = true, pane, Modifier.weight(1f).fillMaxHeight()) { onLookChange(true) }
                 LookOption(false, !isSky, isCompact = true, pane, Modifier.weight(1f).fillMaxHeight()) { onLookChange(false) }
             }
-            Box(Modifier.expressiveSectionMotion(index = 2, animationKey = Unit)) { ThemePicker(settings, onSettingsChange) }
+            Box(Modifier.expressiveSectionMotion(index = 2, animationKey = Unit)) { ThemePicker(settings, onThemeChange) }
             Box(Modifier.expressiveSectionMotion(index = 4, animationKey = Unit)) {
-                ColorPicker(settings, scenario.supportsDynamicColors, onSettingsChange)
+                ColorPicker(settings, scenario.supportsDynamicColors, onThemeChange)
             }
         }
         OnboardingStep.Location -> {
@@ -652,13 +688,14 @@ private fun SelectedBadge() {
 }
 
 @Composable
-private fun ThemePicker(settings: AppSettings, onSettingsChange: (AppSettings) -> Unit) {
+private fun ThemePicker(settings: AppSettings, onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit) {
     val options = AppThemePreferenceOption.entries
     Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { position, option ->
+            val spot = remember { RevealSpot() }
             ToggleButton(
                 checked = settings.appThemePreference == option.option,
-                onCheckedChange = { onSettingsChange(settings.copy(appThemePreference = option.option)) },
+                onCheckedChange = { onThemeChange(spot) { copy(appThemePreference = option.option) } },
                 shapes = when (position) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -666,6 +703,7 @@ private fun ThemePicker(settings: AppSettings, onSettingsChange: (AppSettings) -
                 },
                 modifier = Modifier
                     .weight(1f)
+                    .revealSpot(spot)
                     .heightIn(min = 72.dp)
                     .semantics { role = Role.RadioButton },
             ) {
@@ -686,7 +724,7 @@ private fun ThemePicker(settings: AppSettings, onSettingsChange: (AppSettings) -
 private fun ColorPicker(
     settings: AppSettings,
     supportsDynamicColors: Boolean,
-    onSettingsChange: (AppSettings) -> Unit,
+    onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit,
 ) {
     val options = remember(supportsDynamicColors) {
         AppColorPreferenceOption.entries.filter { supportsDynamicColors || it != AppColorPreferenceOption.DYNAMIC }
@@ -706,7 +744,7 @@ private fun ColorPicker(
                 option = option,
                 selected = option.option == current,
                 modifier = Modifier.weight(1f),
-            ) { onSettingsChange(settings.copy(appColorPreference = option.option)) }
+            ) { spot -> onThemeChange(spot) { copy(appColorPreference = option.option) } }
         }
         // Keeps the last row's items the same width as the others.
         repeat((perRow - options.size % perRow) % perRow) { Spacer(Modifier.weight(1f)) }
@@ -718,9 +756,10 @@ private fun ColorOption(
     option: AppColorPreferenceOption,
     selected: Boolean,
     modifier: Modifier,
-    onClick: () -> Unit,
+    onClick: (RevealSpot) -> Unit,
 ) {
     val colors = WeatherYouTheme.colorScheme
+    val spot = remember { RevealSpot() }
     val scheme = option.previewColorScheme()
     val corner by animateDpAsState(
         if (selected) 28.dp else 16.dp,
@@ -738,12 +777,13 @@ private fun ColorOption(
         modifier = modifier
             .clip(RoundedCornerShape(corner.coerceAtLeast(0.dp)))
             .background(if (selected) colors.secondaryContainer else Color.Transparent)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton) { onClick(spot) }
             .padding(horizontal = 2.dp, vertical = 8.dp),
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
+                .revealSpot(spot)
                 .size(48.dp)
                 .graphicsLayer {
                     val scale = 0.86f + 0.14f * picked.value
