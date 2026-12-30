@@ -387,4 +387,12 @@
     <string name="alert_channel_severe">Schwere Wetterwarnungen</string>
     <string name="alert_channel_other">Andere Wetterwarnungen</string>
     <string name="alert_from">Ab %s</string>
+  <string name="ad_offer_title">Werbung ansehen, um %1$s hinzuzufügen?</string>
+  <string name="ad_offer_message">Durch Werbung bleibt Weather You kostenlos. Die Stadt wird nach einer kurzen Werbung hinzugefügt.</string>
+  <string name="ad_offer_watch">Werbung ansehen</string>
+  <string name="ad_closed_early">Die Werbung wurde zu früh geschlossen, daher wurde die Stadt nicht hinzugefügt</string>
+  <string name="ad_privacy_title">Datenschutz bei Werbung</string>
+  <string name="ad_privacy_description">Ändern, wie deine Daten für Werbung genutzt werden</string>
+  <string name="about_privacy_policy">Datenschutzerklärung</string>
+  <string name="about_privacy_policy_description">Welche Daten die App nutzt und warum</string>
 </resources>

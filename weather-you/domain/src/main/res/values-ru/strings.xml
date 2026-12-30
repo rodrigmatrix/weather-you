@@ -388,4 +388,12 @@
     <string name="alert_channel_severe">Серьёзные погодные предупреждения</string>
     <string name="alert_channel_other">Другие погодные предупреждения</string>
     <string name="alert_from">С %s</string>
+  <string name="ad_offer_title">Посмотреть рекламу, чтобы добавить %1$s?</string>
+  <string name="ad_offer_message">Благодаря рекламе Weather You остаётся бесплатным. Город добавится после короткой рекламы.</string>
+  <string name="ad_offer_watch">Смотреть</string>
+  <string name="ad_closed_early">Реклама была закрыта раньше времени, поэтому город не добавлен</string>
+  <string name="ad_privacy_title">Конфиденциальность рекламы</string>
+  <string name="ad_privacy_description">Изменить использование данных для рекламы</string>
+  <string name="about_privacy_policy">Политика конфиденциальности</string>
+  <string name="about_privacy_policy_description">Какие данные использует приложение и зачем</string>
 </resources>

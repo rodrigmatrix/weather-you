@@ -48,6 +48,8 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -115,6 +117,7 @@ private enum class AboutSegmentedPosition {
 fun ExpressiveAboutScreen(
     donationContent: @Composable () -> Unit = {},
     showTvDonationNotice: Boolean = false,
+    onAdPrivacyClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val colors = WeatherYouTheme.colorScheme
@@ -240,7 +243,7 @@ fun ExpressiveAboutScreen(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = 24.dp),
-                ) { AboutCards(donationContent, openUrl) }
+                ) { AboutCards(donationContent, openUrl, onAdPrivacyClick) }
             }
         } else {
             Column(
@@ -253,7 +256,7 @@ fun ExpressiveAboutScreen(
                 AboutStaggeredSection(index = 0) {
                     AboutHero(appDisplayName, versionName, Modifier.padding(bottom = 12.dp))
                 }
-                AboutCards(donationContent, openUrl)
+                AboutCards(donationContent, openUrl, onAdPrivacyClick)
             }
         }
     }
@@ -314,7 +317,11 @@ private fun AboutHero(appName: String, versionName: String, modifier: Modifier =
 }
 
 @Composable
-private fun AboutCards(donationContent: @Composable () -> Unit, openUrl: (String) -> Unit) {
+private fun AboutCards(
+    donationContent: @Composable () -> Unit,
+    openUrl: (String) -> Unit,
+    onAdPrivacyClick: (() -> Unit)?,
+) {
     val colors = WeatherYouTheme.colorScheme
     if (PLUS_AVAILABLE) AboutStaggeredSection(index = 1) { donationContent() }
     AboutStaggeredSection(index = 2) { DeveloperRow() }
@@ -328,7 +335,7 @@ private fun AboutCards(donationContent: @Composable () -> Unit, openUrl: (String
                 iconContainerColor = colors.secondaryContainer,
                 iconTint = colors.onSecondaryContainer,
                 position = AboutSegmentedPosition.Top,
-                onClick = { openUrl("https://github.com/rodrigmatrix/WeatherYou") },
+                onClick = { openUrl("https://github.com/rodrigmatrix/weather-you") },
             )
             AboutSegmentedVectorRow(
                 title = stringResource(Strings.string.apple_weather),
@@ -336,9 +343,29 @@ private fun AboutCards(donationContent: @Composable () -> Unit, openUrl: (String
                 iconContent = { Icon(Icons.Rounded.Cloud, null, Modifier.size(22.dp)) },
                 iconContainerColor = colors.secondaryContainer,
                 iconTint = colors.onSecondaryContainer,
-                position = AboutSegmentedPosition.Bottom,
+                position = AboutSegmentedPosition.Middle,
                 onClick = { openUrl("https://weatherkit.apple.com/legal-attribution.html") },
             )
+            AboutSegmentedVectorRow(
+                title = stringResource(Strings.string.about_privacy_policy),
+                subtitle = stringResource(Strings.string.about_privacy_policy_description),
+                iconContent = { Icon(Icons.Rounded.PrivacyTip, null, Modifier.size(22.dp)) },
+                iconContainerColor = colors.secondaryContainer,
+                iconTint = colors.onSecondaryContainer,
+                position = if (onAdPrivacyClick == null) AboutSegmentedPosition.Bottom else AboutSegmentedPosition.Middle,
+                onClick = { openUrl("https://rodrigmatrix.github.io/weather-you/") },
+            )
+            if (onAdPrivacyClick != null) {
+                AboutSegmentedVectorRow(
+                    title = stringResource(Strings.string.ad_privacy_title),
+                    subtitle = stringResource(Strings.string.ad_privacy_description),
+                    iconContent = { Icon(Icons.Rounded.Tune, null, Modifier.size(22.dp)) },
+                    iconContainerColor = colors.secondaryContainer,
+                    iconTint = colors.onSecondaryContainer,
+                    position = AboutSegmentedPosition.Bottom,
+                    onClick = onAdPrivacyClick,
+                )
+            }
         }
     }
 }
@@ -481,12 +508,12 @@ private fun AboutProjectAndDataGroup(
     ) {
         AboutSegmentedDrawableRow(
             title = stringResource(Strings.string.about_open_source),
-            subtitle = "github.com/rodrigmatrix/WeatherYou",
+            subtitle = "github.com/rodrigmatrix/weather-you",
             iconRes = R.drawable.ic_github,
             iconContainerColor = colors.primaryContainer,
             iconTint = colors.onPrimaryContainer,
             position = AboutSegmentedPosition.Top,
-            onClick = { openUrl("https://github.com/rodrigmatrix/WeatherYou") },
+            onClick = { openUrl("https://github.com/rodrigmatrix/weather-you") },
         )
         AboutSegmentedVectorRow(
             title = stringResource(Strings.string.apple_weather),
@@ -500,8 +527,17 @@ private fun AboutProjectAndDataGroup(
             },
             iconContainerColor = colors.secondaryContainer,
             iconTint = colors.onSecondaryContainer,
-            position = AboutSegmentedPosition.Bottom,
+            position = AboutSegmentedPosition.Middle,
             onClick = { openUrl("https://weatherkit.apple.com/legal-attribution.html") },
+        )
+        AboutSegmentedVectorRow(
+            title = stringResource(Strings.string.about_privacy_policy),
+            subtitle = "rodrigmatrix.github.io/weather-you",
+            iconContent = { Icon(Icons.Rounded.PrivacyTip, null, Modifier.size(20.dp)) },
+            iconContainerColor = colors.secondaryContainer,
+            iconTint = colors.onSecondaryContainer,
+            position = AboutSegmentedPosition.Bottom,
+            onClick = { openUrl("https://rodrigmatrix.github.io/weather-you/") },
         )
     }
 }

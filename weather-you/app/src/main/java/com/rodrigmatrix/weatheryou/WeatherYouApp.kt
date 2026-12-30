@@ -3,7 +3,6 @@ package com.rodrigmatrix.weatheryou
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
-import com.google.android.gms.ads.MobileAds
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.remoteconfig.ktx.remoteConfig
 import com.google.firebase.remoteconfig.ktx.remoteConfigSettings
@@ -21,7 +20,6 @@ import com.rodrigmatrix.weatheryou.presentation.di.WeatherYouAppModules
 import com.rodrigmatrix.weatheryou.settings.di.SettingsModule
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
@@ -48,7 +46,6 @@ class WeatherYouApp: Application() {
         get<UserPropertiesTracker>().start()
         onFirstActivity {
             if (PLUS_AVAILABLE) connectDonationFeature()
-            startAdMob()
         }
         initRemoteConfig()
         setAppTheme()
@@ -73,7 +70,7 @@ class WeatherYouApp: Application() {
         }
     }
 
-    /** Widgets also start this process. They need neither ads nor billing, and should not wait for them. */
+    /** Widgets also start this process. They do not need billing, and should not wait for them. */
     private fun onFirstActivity(action: () -> Unit) {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
@@ -87,11 +84,5 @@ class WeatherYouApp: Application() {
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
-    }
-
-    private fun startAdMob() {
-        mainScope.launch(Dispatchers.IO) {
-            MobileAds.initialize(this@WeatherYouApp)
-        }
     }
 }

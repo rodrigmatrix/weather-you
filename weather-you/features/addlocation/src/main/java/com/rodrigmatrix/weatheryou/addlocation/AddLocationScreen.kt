@@ -86,6 +86,13 @@ fun AddLocationScreen(
             }
         }
     }
+    viewState.adOfferCity?.let { city ->
+        AdOfferDialog(
+            city = city,
+            onAccept = { viewModel.onAdAccepted(context as Activity) },
+            onDecline = viewModel::onAdDeclined,
+        )
+    }
     AddLocationScreen(
         viewState,
         onQueryChanged = viewModel::onQueryChanged,

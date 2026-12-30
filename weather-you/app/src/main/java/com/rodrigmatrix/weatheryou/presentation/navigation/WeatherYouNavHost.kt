@@ -2,6 +2,10 @@
 
 package com.rodrigmatrix.weatheryou.presentation.navigation
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.rodrigmatrix.weatheryou.ads.consent.AdConsent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -115,11 +119,15 @@ fun SharedTransitionScope.WeatherHomeNavHost(
             )
         }
         composable(HomeEntry.About.route) {
-            if (PLUS_AVAILABLE) {
-                AboutScreen(donationContent = { PlusCard(onClick = { navController.openPlus(PlusTrigger.ABOUT) }) })
-            } else {
-                AboutScreen()
-            }
+            val activity = LocalActivity.current
+            val adConsent: AdConsent = koinInject()
+            val hasPrivacyOptions by adConsent.hasPrivacyOptions.collectAsState()
+            AboutScreen(
+                donationContent = {
+                    if (PLUS_AVAILABLE) PlusCard(onClick = { navController.openPlus(PlusTrigger.ABOUT) })
+                },
+                onAdPrivacyClick = activity?.takeIf { hasPrivacyOptions }?.let { { adConsent.showPrivacyOptions(it) } },
+            )
         }
         if (PLUS_AVAILABLE) {
             composable(NavigationEntries.PLUS_ROUTE) { backStackEntry ->

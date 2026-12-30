@@ -36,6 +36,7 @@ object AnalyticsEvent {
     const val AD_NATIVE_IMPRESSION = "ad_native_impression"
     const val AD_NATIVE_REMOVE_ADS_CLICKED = "ad_native_remove_ads_clicked"
     const val AD_REWARDED_SHOWN = "ad_rewarded_shown"
+    const val AD_REWARDED_DECLINED = "ad_rewarded_declined"
     const val AD_REWARDED_CLOSED = "ad_rewarded_closed"
     const val AD_LOAD_FAILED = "ad_load_failed"
     const val AD_PAID = "ad_paid"
@@ -101,6 +102,7 @@ object AnalyticsParam {
 
 /** What someone is like, attached to all of their events. Firebase allows 24 characters. */
 object UserProperty {
+    const val AD_CONSENT = "ad_consent"
     const val FORM_FACTOR = "form_factor"
     const val PLAN_TIER = "plan_tier"
     const val PAYWALL_VARIANT = "paywall_variant"

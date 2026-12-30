@@ -10,6 +10,8 @@ data class AddLocationViewState(
     val showKeepTyping: Boolean = false,
     val showEmptyState: Boolean = false,
     val showClickToSearch: Boolean = false,
+    /** The city that is added after an ad, while the user decides about it. */
+    val adOfferCity: String? = null,
     val locationsList: List<SearchAutocompleteLocation> = emptyList(),
     val famousLocationsList: List<City> = emptyList(),
     /**

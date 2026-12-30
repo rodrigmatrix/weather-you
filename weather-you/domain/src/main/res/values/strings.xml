@@ -408,4 +408,12 @@
     <string name="alert_channel_severe">Severe weather alerts</string>
     <string name="alert_channel_other">Other weather alerts</string>
     <string name="alert_from">From %s</string>
+    <string name="ad_offer_title">Watch an ad to add %1$s?</string>
+    <string name="ad_offer_message">Ads keep Weather You free. The city is added after a short ad.</string>
+    <string name="ad_offer_watch">Watch ad</string>
+    <string name="ad_closed_early">The ad was closed early, so the city was not added</string>
+    <string name="ad_privacy_title">Ad privacy choices</string>
+    <string name="ad_privacy_description">Change how your data is used for ads</string>
+    <string name="about_privacy_policy">Privacy policy</string>
+    <string name="about_privacy_policy_description">What data the app uses and why</string>
 </resources>

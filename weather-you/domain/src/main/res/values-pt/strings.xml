@@ -398,4 +398,12 @@
     <string name="alert_channel_severe">Alertas meteorológicos severos</string>
     <string name="alert_channel_other">Outros alertas meteorológicos</string>
     <string name="alert_from">A partir de %s</string>
+  <string name="ad_offer_title">Ver um anúncio para adicionar %1$s?</string>
+  <string name="ad_offer_message">Os anúncios mantêm o Weather You gratuito. A cidade é adicionada depois de um anúncio curto.</string>
+  <string name="ad_offer_watch">Ver anúncio</string>
+  <string name="ad_closed_early">O anúncio foi fechado antes do fim, então a cidade não foi adicionada</string>
+  <string name="ad_privacy_title">Privacidade dos anúncios</string>
+  <string name="ad_privacy_description">Mude como seus dados são usados nos anúncios</string>
+  <string name="about_privacy_policy">Política de privacidade</string>
+  <string name="about_privacy_policy_description">Quais dados o app usa e por quê</string>
 </resources>

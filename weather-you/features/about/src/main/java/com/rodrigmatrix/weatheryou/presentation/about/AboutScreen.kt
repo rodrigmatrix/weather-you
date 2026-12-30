@@ -10,10 +10,12 @@ import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 fun AboutScreen(
     donationContent: @Composable () -> Unit = {},
     showTvDonationNotice: Boolean = false,
+    onAdPrivacyClick: (() -> Unit)? = null,
 ) {
     ExpressiveAboutScreen(
         donationContent = donationContent,
         showTvDonationNotice = showTvDonationNotice,
+        onAdPrivacyClick = onAdPrivacyClick,
     )
 }
 

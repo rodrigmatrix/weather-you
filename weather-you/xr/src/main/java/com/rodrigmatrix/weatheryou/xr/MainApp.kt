@@ -1,7 +1,6 @@
 package com.rodrigmatrix.weatheryou.xr
 
 import android.app.Application
-import com.google.android.gms.ads.MobileAds
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.remoteconfig.ktx.remoteConfig
 import com.google.firebase.remoteconfig.ktx.remoteConfigSettings
@@ -14,7 +13,6 @@ import com.rodrigmatrix.weatheryou.locationdetails.di.LocationDetailsModule
 import com.rodrigmatrix.weatheryou.settings.di.SettingsModule
 import com.rodrigmatrix.weatheryou.settings.utils.AppThemeManager
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
@@ -36,7 +34,6 @@ class MainApp : Application() {
             SettingsModule.loadModules()
             WeatherYouAdsModule.loadModules()
         }
-        startAdMob()
         initRemoteConfig()
         setAppTheme()
     }
@@ -54,12 +51,6 @@ class MainApp : Application() {
     private fun setAppTheme() {
         mainScope.launch {
             get<AppThemeManager>().setAppTheme()
-        }
-    }
-
-    private fun startAdMob() {
-        mainScope.launch(Dispatchers.IO) {
-            MobileAds.initialize(this@MainApp)
         }
     }
 }

@@ -56,6 +56,7 @@ import com.google.android.gms.ads.nativead.NativeAdView
 import com.rodrigmatrix.weatheryou.ads.BuildConfig
 import com.rodrigmatrix.weatheryou.ads.analytics.logAdLoadFailed
 import com.rodrigmatrix.weatheryou.ads.analytics.logAdPaid
+import com.rodrigmatrix.weatheryou.ads.consent.AdConsent
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouExpressiveTokens
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
 import com.rodrigmatrix.weatheryou.domain.R as DomainR
@@ -100,13 +101,14 @@ fun ExpressiveNativeAdCard(
     val remoteConfigRepository: RemoteConfigRepository = koinInject()
     val settingsRepository: SettingsRepository = koinInject()
     val analytics: Analytics = koinInject()
+    val canRequestAds by koinInject<AdConsent>().canRequestAds.collectAsState()
 
     // Default true until persisted entitlement loads so premium users never see an ad flash.
     val isPremium by settingsRepository.getIsPremiumUser().collectAsState(initial = true)
     val showAds = remoteConfigRepository.getBoolean(FLAG_SHOW_ADS)
     val placementFlag = remoteConfigRepository.getString(FLAG_AD_NATIVE_PLACEMENT).trim().lowercase()
     val placementMatches = placementFlag == "both" || placementFlag == placement.key
-    val isEnabled = !isPremium && placementMatches && (showAds || BuildConfig.DEBUG)
+    val isEnabled = canRequestAds && !isPremium && placementMatches && (showAds || BuildConfig.DEBUG)
 
     val adUnitId = if (BuildConfig.DEBUG) {
         TEST_NATIVE_AD_UNIT_ID

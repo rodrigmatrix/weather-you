@@ -42,6 +42,8 @@ dependencies {
     implementation(libs.kotlin.stdlib)
     implementation(libs.androidx.ktx)
     implementation(libs.google.play.ads)
+    implementation(libs.google.ads.consent)
+    implementation(libs.compose.activity)
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
     implementation(platform(libs.compose.bom))

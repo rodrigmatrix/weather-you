@@ -386,4 +386,12 @@
     <string name="alert_channel_severe">嚴重天氣警報</string>
     <string name="alert_channel_other">其他天氣警報</string>
     <string name="alert_from">從 %s 起</string>
+  <string name="ad_offer_title">要觀看廣告以新增%1$s嗎？</string>
+  <string name="ad_offer_message">廣告讓 Weather You 保持免費。短片廣告結束後就會新增城市。</string>
+  <string name="ad_offer_watch">觀看廣告</string>
+  <string name="ad_closed_early">廣告提早關閉，因此未新增城市</string>
+  <string name="ad_privacy_title">廣告隱私選項</string>
+  <string name="ad_privacy_description">變更廣告如何使用你的資料</string>
+  <string name="about_privacy_policy">隱私權政策</string>
+  <string name="about_privacy_policy_description">應用程式使用哪些資料及原因</string>
 </resources>

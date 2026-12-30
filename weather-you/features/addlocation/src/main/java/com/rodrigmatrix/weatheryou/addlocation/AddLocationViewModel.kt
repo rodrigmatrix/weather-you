@@ -16,17 +16,28 @@ import com.rodrigmatrix.weatheryou.addlocation.AddLocationViewEffect.ShowError
 import com.rodrigmatrix.weatheryou.ads.manager.AdsManager
 import com.rodrigmatrix.weatheryou.domain.exception.LocationLimitException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import com.rodrigmatrix.weatheryou.domain.R
 import com.rodrigmatrix.weatheryou.domain.model.City
 import com.rodrigmatrix.weatheryou.domain.model.SearchAutocompleteLocation
 import com.rodrigmatrix.weatheryou.domain.usecase.GetLocationSizeUseCase
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val METHOD_SEARCH = "search"
 private const val METHOD_SUGGESTION = "suggestion"
+
+private class NewCity(
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val countryCode: String,
+    val method: String,
+)
 
 class AddLocationViewModel(
     private val addLocationUseCase: AddLocationUseCase,
@@ -37,57 +48,110 @@ class AddLocationViewModel(
     private val analytics: Analytics,
     private val adsManager: AdsManager,
     private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
-): ViewModel<AddLocationViewState, AddLocationViewEffect>(AddLocationViewState()) {
+): ViewModel<AddLocationViewState, AddLocationViewEffect>(
+    initialState = AddLocationViewState(),
+    // The screen can be gone for a moment behind an ad, for example when the phone is turned.
+    effectCapacity = Channel.BUFFERED,
+) {
+
+    /** Waits for an answer about the ad. */
+    private var cityBehindAd: NewCity? = null
+
+    /** From accepting an ad until it is over. The cities stay locked, so that a second one can not be picked. */
+    private var isAdPending = false
 
     init {
         getFamousLocations()
     }
 
-    fun addLocation(
-        location: SearchAutocompleteLocation?,
-        activity: Activity,
-        showAds: Boolean = true,
-    ) {
+    fun addLocation(location: SearchAutocompleteLocation?, activity: Activity, showAds: Boolean = true) {
         if (location == null) return
-        val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         viewModelScope.launch {
-            if (withContext(coroutineDispatcher) { addLocationUseCase.isSaved(location.lat, location.long) }) {
-                setEffect { LocationAdded(location.lat, location.long) }
-                return@launch
-            }
-            val reachedLimit = withContext(coroutineDispatcher) { addLocationUseCase.reachedLimit() }
-            if (reachedLimit != null) {
-                handleLocationLimitReached(reachedLimit)
-                return@launch
-            }
-            setState { it.copy(isLoading = true) }
-            adsManager.showRewardedInterstitial(
-                activity = activity,
-                showAd = !isDebugApp && showAds && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1,
-                flagId = "location_added_rewarded_interstitial_ad_id",
-                onRewardGranted = {
-                    viewModelScope.launch {
-                        val savedBefore = getLocationSizeUseCase().firstOrNull()
-                        addLocationUseCase(
-                            name = location.name,
-                            latitude = location.lat,
-                            longitude = location.long,
-                            countryCode = location.countryCode,
-                        ).flowOn(coroutineDispatcher)
-                            .onStart { setState { it.copy(isLoading = true) } }
-                            .catch { exception ->
-                                exception.handleError()
-                            }
-                            .collect {
-                                logAdded(METHOD_SEARCH, savedBefore)
-                                checkForReviewRequest()
-                                setEffect { LocationAdded(location.lat, location.long) }
-                            }
-                    }
-                }
+            add(
+                city = NewCity(location.name, location.lat, location.long, location.countryCode, METHOD_SEARCH),
+                mayShowAd = showAds && !activity.isDebugApp() && (getLocationSizeUseCase().firstOrNull() ?: 0) > 1,
             )
         }
     }
+
+    fun addFamousLocation(city: City, activity: Activity, showAds: Boolean = true) {
+        val newCity = NewCity(activity.getString(city.name), city.lat, city.long, city.countryCode, METHOD_SUGGESTION)
+        viewModelScope.launch { add(newCity, mayShowAd = showAds && !activity.isDebugApp()) }
+    }
+
+    private suspend fun add(city: NewCity, mayShowAd: Boolean) {
+        if (withContext(coroutineDispatcher) { addLocationUseCase.isSaved(city.latitude, city.longitude) }) {
+            setEffect { LocationAdded(city.latitude, city.longitude) }
+            return
+        }
+        val reachedLimit = withContext(coroutineDispatcher) { addLocationUseCase.reachedLimit() }
+        if (reachedLimit != null) {
+            handleLocationLimitReached(reachedLimit)
+            return
+        }
+        if (mayShowAd && adsManager.canShowAds()) {
+            cityBehindAd = city
+            setState { it.copy(adOfferCity = city.name) }
+        } else {
+            save(city)
+        }
+    }
+
+    fun onAdAccepted(activity: Activity) {
+        val city = takeCityBehindAd() ?: return
+        isAdPending = true
+        setState { it.copy(isLoading = true) }
+        adsManager.showRewardedInterstitial(
+            activity = activity,
+            flagId = "location_added_rewarded_interstitial_ad_id",
+            // False when the user left the screen while the ad was loading.
+            isStillWanted = { viewModelScope.isActive },
+            onRewardGranted = {
+                isAdPending = false
+                save(city)
+            },
+            onClosedEarly = {
+                isAdPending = false
+                setState { it.copy(isLoading = false) }
+                setEffect { ShowError(R.string.ad_closed_early) }
+            },
+        )
+    }
+
+    fun onAdDeclined() {
+        takeCityBehindAd()
+        // Makes the cities on the screen available again.
+        setState { it.copy(addAttemptFinishedTick = it.addAttemptFinishedTick + 1) }
+        analytics.log(AnalyticsEvent.AD_REWARDED_DECLINED, AnalyticsParam.PLACEMENT to "add_location")
+    }
+
+    private fun takeCityBehindAd(): NewCity? {
+        setState { it.copy(adOfferCity = null) }
+        return cityBehindAd.also { cityBehindAd = null }
+    }
+
+    private fun save(city: NewCity) {
+        // Android can close the screen behind an ad. The city is still added then, as the ad was watched.
+        val scope = if (viewModelScope.isActive) viewModelScope else CoroutineScope(Dispatchers.Main)
+        scope.launch {
+            val savedBefore = getLocationSizeUseCase().firstOrNull()
+            addLocationUseCase(
+                name = city.name,
+                latitude = city.latitude,
+                longitude = city.longitude,
+                countryCode = city.countryCode,
+            ).flowOn(coroutineDispatcher)
+                .onStart { setState { it.copy(isLoading = true) } }
+                .catch { exception -> exception.handleError() }
+                .collect {
+                    logAdded(city.method, savedBefore)
+                    checkForReviewRequest()
+                    setEffect { LocationAdded(city.latitude, city.longitude) }
+                }
+        }
+    }
+
+    private fun Activity.isDebugApp() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     private fun checkForReviewRequest() {
         viewModelScope.launch {
@@ -100,47 +164,6 @@ class AddLocationViewModel(
     }
 
     fun onReviewRequested() = analytics.log(AnalyticsEvent.REVIEW_REQUESTED)
-
-    fun addFamousLocation(city: City, activity: Activity, showAds: Boolean = true) {
-        val isDebugApp = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        viewModelScope.launch {
-            if (withContext(coroutineDispatcher) { addLocationUseCase.isSaved(city.lat, city.long) }) {
-                setEffect { LocationAdded(city.lat, city.long) }
-                return@launch
-            }
-            val reachedLimit = withContext(coroutineDispatcher) { addLocationUseCase.reachedLimit() }
-            if (reachedLimit != null) {
-                handleLocationLimitReached(reachedLimit)
-                return@launch
-            }
-            setState { it.copy(isLoading = true) }
-            adsManager.showRewardedInterstitial(
-                activity = activity,
-                showAd = !isDebugApp && showAds,
-                flagId = "location_added_rewarded_interstitial_ad_id",
-                onRewardGranted = {
-                    viewModelScope.launch {
-                        val savedBefore = getLocationSizeUseCase().firstOrNull()
-                        addLocationUseCase(
-                            name = activity.getString(city.name),
-                            latitude = city.lat,
-                            longitude = city.long,
-                            countryCode = city.countryCode,
-                        ).flowOn(coroutineDispatcher)
-                            .onStart { setState { it.copy(isLoading = true) } }
-                            .catch { exception ->
-                                exception.handleError()
-                            }
-                            .collect {
-                                logAdded(METHOD_SUGGESTION, savedBefore)
-                                checkForReviewRequest()
-                                setEffect { LocationAdded(city.lat, city.long) }
-                            }
-                    }
-                }
-            )
-        }
-    }
 
     private fun getFamousLocations() {
         viewModelScope.launch {
@@ -159,7 +182,7 @@ class AddLocationViewModel(
         setState {
             it.copy(
                 searchText = searchText,
-                isLoading = false,
+                isLoading = isAdPending,
                 showKeepTyping = searchText.length < 3 && searchText.isNotEmpty(),
                 showClickToSearch = searchText.length >= 3,
                 showEmptyState = false,
@@ -187,17 +210,14 @@ class AddLocationViewModel(
                             locationsList = locations,
                             showEmptyState = locations.isEmpty(),
                             showClickToSearch = false,
-                            isLoading = false,
+                            isLoading = isAdPending,
                         )
                     }
                 }
         }
     }
 
-    /**
-     * Counts from before, because reading it again here would delay [LocationAdded]. An effect is lost
-     * when it arrives together with another one.
-     */
+    /** Counts from before, because reading it again here would delay [LocationAdded]. */
     private fun logAdded(method: String, savedBefore: Int?) = analytics.log(
         AnalyticsEvent.LOCATION_ADDED,
         AnalyticsParam.METHOD to method,
@@ -229,6 +249,6 @@ class AddLocationViewModel(
     private fun Throwable.logError() {
         firebaseCrashlytics.recordException(this)
         setEffect { AddLocationViewEffect.ShowErrorString(this.toString()) }
-        setState { it.copy(isLoading = false) }
+        setState { it.copy(isLoading = isAdPending) }
     }
 }

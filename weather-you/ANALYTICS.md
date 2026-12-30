@@ -23,6 +23,7 @@ User properties, attached to every event. Kept current by `UserPropertiesTracker
 | `widget_count` | Widgets on the home screen |
 | `location_access` | `none`, `while_in_use`, `always` |
 | `notifications_allowed` | `true`, `false` |
+| `ad_consent` | `not_required`, `obtained`, `required` (not answered) or `failed_<code>`. Only phones, and not with Plus. No ads load for `required` and `failed` |
 | `weather_alerts` | Alert notifications turned on in the app |
 | `sky_mode`, `color_theme`, `app_theme`, `temperature_unit` | Current setting |
 
@@ -70,9 +71,10 @@ User properties, attached to every event. Kept current by `UserPropertiesTracker
 | --- | --- | --- |
 | `ad_native_impression` | `placement`, `variant` | Ad card shown in `home` or `details` |
 | `ad_native_remove_ads_clicked` | `placement`, `variant` | |
+| `ad_rewarded_declined` | `placement` | Chose not to watch the ad, so the city was not added |
 | `ad_rewarded_shown` | `placement` | Full-screen ad before adding a city |
 | `ad_rewarded_closed` | `placement`, `reward_earned` | `false` means the ad was closed early and the city was not added |
-| `ad_load_failed` | `ad_format`, `placement`, `reason` | `no_fill` means Google had no ad to show |
+| `ad_load_failed` | `ad_format`, `placement`, `reason` | `no_fill` means Google had no ad to show, `not_shown_<code>` that a loaded ad could not open, `timeout` that the ad for a new city took over 10 seconds |
 | `ad_paid` | `ad_format`, `placement`, `value`, `currency` | What one ad earned, as estimated by AdMob |
 | `tv_ad_impression`, `tv_ad_clicked`, `tv_ad_dismissed` | `campaign_id`, `placement` | Own campaigns on TV |
 

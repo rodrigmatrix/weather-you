@@ -41,6 +41,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.rodrigmatrix.weatheryou.R
+import com.rodrigmatrix.weatheryou.ads.consent.AdConsentEffect
 import com.rodrigmatrix.weatheryou.components.expressive.ExpressiveWeatherSkyBackdrop
 import com.rodrigmatrix.weatheryou.components.expressive.LocalSharedSky
 import com.rodrigmatrix.weatheryou.components.expressive.SharedSkyState
@@ -227,6 +228,7 @@ fun WeatherYouMobileApp(
                     )
                     return@WeatherYouTheme
                 }
+                AdConsentEffect(screen = currentDestination)
                 val skyLocation = homeViewState.getSelectedOrFirstLocation().takeIf {
                     WeatherYouTheme.themeSettings.showWeatherAnimations &&
                         navSuiteType == NavigationSuiteType.NavigationRail

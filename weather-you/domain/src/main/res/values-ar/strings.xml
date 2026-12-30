@@ -391,4 +391,12 @@
     <string name="alert_channel_severe">تنبيهات الطقس الحادة</string>
     <string name="alert_channel_other">تنبيهات الطقس الأخرى</string>
     <string name="alert_from">من %s</string>
+  <string name="ad_offer_title">هل تريد مشاهدة إعلان لإضافة %1$s؟</string>
+  <string name="ad_offer_message">تُبقي الإعلانات Weather You مجانيًا. تُضاف المدينة بعد إعلان قصير.</string>
+  <string name="ad_offer_watch">مشاهدة الإعلان</string>
+  <string name="ad_closed_early">أُغلق الإعلان مبكرًا، لذلك لم تتم إضافة المدينة</string>
+  <string name="ad_privacy_title">خيارات خصوصية الإعلانات</string>
+  <string name="ad_privacy_description">غيّر طريقة استخدام بياناتك في الإعلانات</string>
+  <string name="about_privacy_policy">سياسة الخصوصية</string>
+  <string name="about_privacy_policy_description">ما البيانات التي يستخدمها التطبيق ولماذا</string>
 </resources>

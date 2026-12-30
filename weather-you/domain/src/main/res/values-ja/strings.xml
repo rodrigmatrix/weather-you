@@ -386,4 +386,12 @@
     <string name="alert_channel_severe">重大な気象警報</string>
     <string name="alert_channel_other">その他の気象警報</string>
     <string name="alert_from">%sから</string>
+  <string name="ad_offer_title">広告を見て%1$sを追加しますか？</string>
+  <string name="ad_offer_message">広告のおかげでWeather Youは無料です。短い広告のあとに都市が追加されます。</string>
+  <string name="ad_offer_watch">広告を見る</string>
+  <string name="ad_closed_early">広告が途中で閉じられたため、都市は追加されませんでした</string>
+  <string name="ad_privacy_title">広告のプライバシー設定</string>
+  <string name="ad_privacy_description">広告でのデータの使われ方を変更</string>
+  <string name="about_privacy_policy">プライバシーポリシー</string>
+  <string name="about_privacy_policy_description">アプリが使うデータとその理由</string>
 </resources>
