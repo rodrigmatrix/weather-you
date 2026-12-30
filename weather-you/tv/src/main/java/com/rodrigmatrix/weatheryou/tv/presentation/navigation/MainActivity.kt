@@ -116,12 +116,15 @@ class MainActivity : AppCompatActivity() {
                         AppThemePreference.DARK -> ThemeMode.Dark
                     }
 
-                    appThemeManager.setAppTheme(enableFollowSystem = false)
                     appSettings = it
                 }
             }
             var onboarding by rememberSaveable { mutableStateOf(OnboardingStore.pendingScenario(this)) }
             var addCity by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(onboarding == null, appSettings.appThemePreference) {
+                // It can restart the activity, which would cut off the color animation of the setup.
+                if (onboarding == null) appThemeManager.setAppTheme(enableFollowSystem = false)
+            }
             val navController = rememberNavController()
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination?.route
@@ -152,6 +155,7 @@ class MainActivity : AppCompatActivity() {
                         showWeatherAnimations = appSettings.enableWeatherAnimations,
                         enableThemeColorForWeatherAnimations = appSettings.enableThemeColorWithWeatherAnimations,
                     ),
+                    animateColors = onboarding == null,
                 ) {
                     AnimatedContent(
                         targetState = onboarding,
@@ -178,10 +182,11 @@ class MainActivity : AppCompatActivity() {
                             TvAppContent(navController, currentDestination)
                             LaunchedEffect(Unit) {
                                 if (!addCity) return@LaunchedEffect
-                                addCity = false
                                 // The navigation graph is set once the first screen is drawn.
                                 withFrameNanos { }
                                 navController.navigate(TvRoutes.Search) { launchSingleTop = true }
+                                // Last, so it still happens when the theme restarts the activity before.
+                                addCity = false
                             }
                         }
                     }

@@ -318,8 +318,6 @@
     <string name="sun_highest">太陽が最も高い時刻</string>
     <string name="sun_chart_description">24時間の太陽の動き。日の出%1$s、日の入り%2$s。表示中: %3$s、%4$s。</string>
     <string name="refresh">更新</string>
-    <string name="previous_location">前の場所</string>
-    <string name="next_location">次の場所</string>
     <string name="menu_expanded">展開済み</string>
     <string name="menu_collapsed">折りたたみ済み</string>
     <string name="menu_expand">メニューを展開</string>

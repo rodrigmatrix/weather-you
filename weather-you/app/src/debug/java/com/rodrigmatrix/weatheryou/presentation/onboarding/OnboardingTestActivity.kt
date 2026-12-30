@@ -19,6 +19,7 @@ import com.rodrigmatrix.weatheryou.domain.usecase.GetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.domain.usecase.SetAppSettingsUseCase
 import com.rodrigmatrix.weatheryou.presentation.app.colorMode
 import com.rodrigmatrix.weatheryou.presentation.app.themeMode
+import com.rodrigmatrix.weatheryou.presentation.app.withoutOverride
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
@@ -38,9 +39,10 @@ class OnboardingTestActivity : AppCompatActivity() {
             val settings = saved ?: return@setContent
             CompositionLocalProvider(LocalWeatherYouAppSettings provides settings) {
                 WeatherYouTheme(
-                    themeMode = settings.themeMode(),
+                    themeMode = settings.themeMode().withoutOverride(),
                     colorMode = settings.colorMode(),
                     themeSettings = ThemeSettings(showWeatherAnimations = settings.enableWeatherAnimations),
+                    animateColors = false,
                 ) {
                     OnboardingScreen(
                         scenario = scenario,

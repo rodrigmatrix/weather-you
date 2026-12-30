@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -97,7 +96,11 @@ import com.rodrigmatrix.weatheryou.components.onboarding.StageScene
 import com.rodrigmatrix.weatheryou.components.onboarding.SwatchShape
 import com.rodrigmatrix.weatheryou.components.onboarding.onboardingSteps
 import com.rodrigmatrix.weatheryou.components.onboarding.rememberOnboardingPermission
+import com.rodrigmatrix.weatheryou.components.theme.RevealSpot
 import com.rodrigmatrix.weatheryou.components.theme.WeatherYouTheme
+import com.rodrigmatrix.weatheryou.components.theme.rememberThemeRevealState
+import com.rodrigmatrix.weatheryou.components.theme.revealSpot
+import com.rodrigmatrix.weatheryou.components.theme.themeReveal
 import com.rodrigmatrix.weatheryou.domain.model.AppColorPreference
 import com.rodrigmatrix.weatheryou.domain.model.AppSettings
 import com.rodrigmatrix.weatheryou.domain.model.AppThemePreference
@@ -156,7 +159,18 @@ internal fun TvOnboardingScreen(
         }
     }
 
-    SharedTransitionLayout(modifier.fillMaxSize().background(WeatherYouTheme.colorScheme.background)) {
+    val reveal = rememberThemeRevealState(settings.themeKey())
+    // Includes choices that are not saved yet, so tapping quickly keeps all of them.
+    var latestSettings by remember(settings) { mutableStateOf(settings) }
+    val onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit = { spot, change ->
+        val newSettings = latestSettings.change()
+        latestSettings = newSettings
+        reveal.play(newSettings.themeKey(), spot) { onSettingsChange(newSettings) }
+    }
+    val colors = WeatherYouTheme.colorScheme
+    SharedTransitionLayout(
+        modifier.fillMaxSize().themeReveal(reveal, edge = colors.primary).background(colors.background),
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(44.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -195,7 +209,7 @@ internal fun TvOnboardingScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        StepBody(steps[shownIndex], scenario, settings, onSettingsChange, location)
+                        StepBody(steps[shownIndex], scenario, settings, onSettingsChange, onThemeChange, location)
                     }
                 }
                 StepButtons(
@@ -210,6 +224,8 @@ internal fun TvOnboardingScreen(
         }
     }
 }
+
+private fun AppSettings.themeKey() = appColorPreference to appThemePreference
 
 @Composable
 private fun StepPager(index: Int, modifier: Modifier, content: @Composable (Int) -> Unit) {
@@ -252,6 +268,7 @@ private fun StepBody(
     scenario: OnboardingScenario,
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
+    onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit,
     location: OnboardingPermission,
 ) {
     val isSky = settings.enableWeatherAnimations
@@ -298,13 +315,8 @@ private fun StepBody(
                 ComponentsR.string.onboarding_colors_title,
                 if (isSky) ComponentsR.string.onboarding_colors_sky_text else ComponentsR.string.onboarding_colors_text,
             )
-            // Changing the theme restarts the activity, which must not move the focus to the colors.
-            var startsOnTheme by rememberSaveable { mutableStateOf(false) }
-            ThemePicker(settings, picked.takeIf { startsOnTheme }) {
-                startsOnTheme = true
-                onSettingsChange(it)
-            }
-            ColorPicker(settings, picked.takeIf { !startsOnTheme }, onSettingsChange)
+            ThemePicker(settings, onThemeChange)
+            ColorPicker(settings, picked, onThemeChange)
         }
         else -> {
             StepText(ComponentsR.string.onboarding_location_title, ComponentsR.string.onboarding_location_text)
@@ -448,18 +460,19 @@ private fun SelectedBadge() {
 
 /** A TV has no light and dark of its own to follow, so there are only the two. */
 @Composable
-private fun ThemePicker(settings: AppSettings, picked: FocusRequester?, onSettingsChange: (AppSettings) -> Unit) {
+private fun ThemePicker(settings: AppSettings, onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit) {
     val colors = WeatherYouTheme.colorScheme
     val isLight = settings.appThemePreference == AppThemePreference.LIGHT
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.selectableGroup()) {
         listOf(AppThemePreferenceOption.DARK, AppThemePreferenceOption.LIGHT).forEach { option ->
             val isSelected = isLight == (option == AppThemePreferenceOption.LIGHT)
+            val spot = remember { RevealSpot() }
             FocusSurface(
-                onClick = { onSettingsChange(settings.copy(appThemePreference = option.option)) },
+                onClick = { onThemeChange(spot) { copy(appThemePreference = option.option) } },
                 corner = if (isSelected) 24.dp else 12.dp,
                 color = if (isSelected) colors.primaryContainer else colors.surfaceContainerHigh,
                 contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
-                modifier = Modifier.weight(1f).startsFocused(picked.takeIf { isSelected }).semantics {
+                modifier = Modifier.weight(1f).revealSpot(spot).semantics {
                     role = Role.RadioButton
                     selected = isSelected
                 },
@@ -477,10 +490,8 @@ private fun ThemePicker(settings: AppSettings, picked: FocusRequester?, onSettin
     }
 }
 
-private fun Modifier.startsFocused(requester: FocusRequester?) = if (requester != null) focusRequester(requester) else this
-
 @Composable
-private fun ColorPicker(settings: AppSettings, picked: FocusRequester?, onSettingsChange: (AppSettings) -> Unit) {
+private fun ColorPicker(settings: AppSettings, picked: FocusRequester, onThemeChange: (RevealSpot, AppSettings.() -> AppSettings) -> Unit) {
     // Wallpaper colors do not exist on a TV. The app shows its default colors for them.
     val options = remember { AppColorPreferenceOption.entries.filter { it != AppColorPreferenceOption.DYNAMIC } }
     val current = settings.appColorPreference.takeIf { it != AppColorPreference.DYNAMIC } ?: AppColorPreference.DEFAULT
@@ -492,8 +503,8 @@ private fun ColorPicker(settings: AppSettings, picked: FocusRequester?, onSettin
                     ColorOption(
                         option = option,
                         isSelected = isSelected,
-                        modifier = Modifier.weight(1f).startsFocused(picked.takeIf { isSelected }),
-                    ) { onSettingsChange(settings.copy(appColorPreference = option.option)) }
+                        modifier = Modifier.weight(1f).then(if (isSelected) Modifier.focusRequester(picked) else Modifier),
+                    ) { spot -> onThemeChange(spot) { copy(appColorPreference = option.option) } }
                 }
             }
         }
@@ -501,8 +512,9 @@ private fun ColorPicker(settings: AppSettings, picked: FocusRequester?, onSettin
 }
 
 @Composable
-private fun ColorOption(option: AppColorPreferenceOption, isSelected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ColorOption(option: AppColorPreferenceOption, isSelected: Boolean, modifier: Modifier, onClick: (RevealSpot) -> Unit) {
     val colors = WeatherYouTheme.colorScheme
+    val spot = remember { RevealSpot() }
     val scheme = option.tvPreviewColorScheme()
     val progress by animateFloatAsState(
         if (isSelected) 1f else 0f,
@@ -510,7 +522,7 @@ private fun ColorOption(option: AppColorPreferenceOption, isSelected: Boolean, m
         label = "tvColorPicked",
     )
     FocusSurface(
-        onClick = onClick,
+        onClick = { onClick(spot) },
         corner = if (isSelected) 24.dp else 16.dp,
         color = if (isSelected) colors.secondaryContainer else Color.Transparent,
         contentColor = if (isSelected) colors.onSecondaryContainer else colors.onBackground,
@@ -528,6 +540,7 @@ private fun ColorOption(option: AppColorPreferenceOption, isSelected: Boolean, m
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
+                    .revealSpot(spot)
                     .size(36.dp)
                     .graphicsLayer {
                         clip = true

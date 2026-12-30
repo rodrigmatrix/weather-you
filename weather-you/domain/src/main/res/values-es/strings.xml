@@ -315,8 +315,6 @@
     <string name="sun_highest">Sol en su punto más alto</string>
     <string name="sun_chart_description">Recorrido del sol en 24 horas. Amanecer a las %1$s, puesta de sol a las %2$s. Se muestra %3$s, %4$s.</string>
     <string name="refresh">Actualizar</string>
-    <string name="previous_location">Ubicación anterior</string>
-    <string name="next_location">Ubicación siguiente</string>
     <string name="menu_expanded">Expandido</string>
     <string name="menu_collapsed">Contraído</string>
     <string name="menu_expand">Expandir menú</string>

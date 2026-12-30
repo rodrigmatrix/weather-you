@@ -321,8 +321,6 @@
     <string name="sun_highest">Солнце в высшей точке</string>
     <string name="sun_chart_description">Путь солнца за 24 часа. Восход в %1$s, закат в %2$s. Показано: %3$s, %4$s.</string>
     <string name="refresh">Обновить</string>
-    <string name="previous_location">Предыдущее место</string>
-    <string name="next_location">Следующее место</string>
     <string name="menu_expanded">Развёрнуто</string>
     <string name="menu_collapsed">Свёрнуто</string>
     <string name="menu_expand">Развернуть меню</string>

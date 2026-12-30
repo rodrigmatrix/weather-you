@@ -323,8 +323,6 @@
     <string name="sun_highest">الشمس في أعلى نقطة</string>
     <string name="sun_chart_description">مسار الشمس خلال 24 ساعة. الشروق %1$s، والغروب %2$s. المعروض: %3$s، %4$s.</string>
     <string name="refresh">تحديث</string>
-    <string name="previous_location">الموقع السابق</string>
-    <string name="next_location">الموقع التالي</string>
     <string name="menu_expanded">موسّع</string>
     <string name="menu_collapsed">مصغّر</string>
     <string name="menu_expand">توسيع القائمة</string>

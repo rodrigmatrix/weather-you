@@ -317,8 +317,6 @@
     <string name="sun_highest">Sole nel punto più alto</string>
     <string name="sun_chart_description">Percorso del sole in 24 ore. Alba alle %1$s, tramonto alle %2$s. Mostrato: %3$s, %4$s.</string>
     <string name="refresh">Aggiorna</string>
-    <string name="previous_location">Località precedente</string>
-    <string name="next_location">Località successiva</string>
     <string name="menu_expanded">Espanso</string>
     <string name="menu_collapsed">Compresso</string>
     <string name="menu_expand">Espandi menu</string>

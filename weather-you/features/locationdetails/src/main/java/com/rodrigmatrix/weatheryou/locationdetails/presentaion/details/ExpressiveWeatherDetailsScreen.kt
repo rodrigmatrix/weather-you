@@ -104,7 +104,7 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 
 /** Narrowest details pane that fits the forecast and the metrics side by side. */
-private val MetricsColumnMinPaneWidth = 680.dp
+val MetricsColumnMinPaneWidth = 660.dp
 
 private fun WeatherCard.isFullWidthMetric() = this == WeatherCard.CloudCover || this == WeatherCard.Moon
 

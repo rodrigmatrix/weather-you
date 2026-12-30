@@ -312,8 +312,6 @@
     <string name="sun_highest">Soleil au plus haut</string>
     <string name="sun_chart_description">Course du soleil sur 24 heures. Lever à %1$s, coucher à %2$s. Affiché : %3$s, %4$s.</string>
     <string name="refresh">Actualiser</string>
-    <string name="previous_location">Lieu précédent</string>
-    <string name="next_location">Lieu suivant</string>
     <string name="menu_expanded">Développé</string>
     <string name="menu_collapsed">Réduit</string>
     <string name="menu_expand">Développer le menu</string>

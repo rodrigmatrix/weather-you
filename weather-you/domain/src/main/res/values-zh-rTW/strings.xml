@@ -323,8 +323,6 @@
     <string name="sun_highest">太陽位於最高點</string>
     <string name="sun_chart_description">24 小時太陽軌跡。日出 %1$s，日落 %2$s。目前顯示 %3$s，%4$s。</string>
     <string name="refresh">重新整理</string>
-    <string name="previous_location">上一個地點</string>
-    <string name="next_location">下一個地點</string>
     <string name="menu_expanded">已展開</string>
     <string name="menu_collapsed">已收合</string>
     <string name="menu_expand">展開選單</string>

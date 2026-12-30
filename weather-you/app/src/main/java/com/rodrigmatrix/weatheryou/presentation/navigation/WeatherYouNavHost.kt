@@ -76,7 +76,6 @@ fun SharedTransitionScope.WeatherHomeNavHost(
                     onSwipeRefresh = homeViewModel::loadLocations,
                     onLocationSelected = homeViewModel::selectLocation,
                     onDeleteLocation = homeViewModel::deleteLocation,
-                    onDeleteLocationConfirmButtonClicked = homeViewModel::deleteLocation,
                     onOrderChanged = homeViewModel::orderLocations,
                     onUpdateWidgets = onUpdateWidgets,
                     onAddedLocationOpened = homeViewModel::onAddedLocationOpened,
